@@ -168,6 +168,8 @@ fn head(ctx: &Ctx, title: &str) -> String {
     trust: false, strict: false, throwOnError: false
   }});
 }});</script>
+<script>window.goatcounter={{path:function(p){{return location.host+p}}}}</script>
+<script data-goatcounter="https://stats.oiupoyt.space/count" async src="https://stats.oiupoyt.space/count.js"></script>
 </head><body>"##,
         t = esc(title),
         b = ctx.base,
