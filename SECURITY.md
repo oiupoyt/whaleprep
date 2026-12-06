@@ -23,7 +23,9 @@ revisit if an upstream fix lands or if private-key RSA use is added.
 
 ## Data handling
 
-- All data stays on the host's SQLite file. No analytics, no third-party
-  trackers. CDN dependencies (KaTeX, Google Fonts, Google Identity
+- All app data stays on the host's SQLite file. The app has no analytics and
+  no third-party trackers. The public site counts page views with self-hosted
+  GoatCounter (stats.oiupoyt.space): no cookies, no IP storage, no cross-site
+  tracking, nothing shared with third parties. CDN dependencies (KaTeX, Google Fonts, Google Identity
   Services) load from their CDNs only on pages that need them.
 - Daily backups: `deploy/termux-backup.sh` (VACUUM INTO, 7-day rotation).
