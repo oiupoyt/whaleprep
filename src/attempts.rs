@@ -269,11 +269,13 @@ async fn store(tx: &mut SqliteConnection, attempt: &Attempt, items: &[Item]) -> 
         }
     }
 
-    // One statement for all of them, because everyone else waits while this holds the lock.
+    // Everyone else waits while this holds the lock, so all go in one statement. The rows exist; an upsert
+    // finds each by its key, where UPDATE ... FROM would compare every row with every change.
     let changes = changed.iter().filter_map(|qid| slots.get(qid)).map(|slot| (slot.qid, &slot.value, slot.marked, slot.ms, slot.seq));
     sqlx::query(
-        "UPDATE answers SET value=new.value->>1, marked=new.value->>2, ms=new.value->>3, seq=new.value->>4
-         FROM json_each(?1) new WHERE attempt_id=?2 AND qid=new.value->>0",
+        "INSERT INTO answers(attempt_id,qid,value,marked,ms,seq)
+         SELECT ?2, value->>0, value->>1, value->>2, value->>3, value->>4 FROM json_each(?1) WHERE true
+         ON CONFLICT DO UPDATE SET value=excluded.value, marked=excluded.marked, ms=excluded.ms, seq=excluded.seq",
     )
     .bind(sqlx::types::Json(changes.collect::<Vec<_>>()))
     .bind(&attempt.id)
