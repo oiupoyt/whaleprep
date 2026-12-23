@@ -28,6 +28,8 @@ BAD_FIGURES = HERE / "bad_figures.txt"
 DISPUTED = HERE / "disputed.json"  # marked questions whose own solution rejects the key
 OPTION_NAMES = HERE / "option_names.json"  # solutions that name an option by its place before the source shuffled them
 NUMERIC = HERE / "numeric_answers.json"
+ROUND_OFF = HERE / "round_off.json"  # whole-number answers that are rounded, in questions that do not say so
+ROUND_OFF_TEXT = "<p>(Round off to the nearest whole number.)</p>"
 
 sys.path.insert(0, str(ROOT / "scripts"))
 from fix_math import fix_matrix, fix_tex_isms  # noqa: E402
@@ -39,7 +41,7 @@ LETTER = {"1": "A", "2": "B", "3": "C", "4": "D"}  # one question numbers its op
 MIN_MARKABLE = 0.8
 
 SCHEMA = """
-CREATE TABLE units(id INTEGER PRIMARY KEY, subject TEXT NOT NULL CHECK(subject IN('Physics','Chemistry','Maths')), name TEXT NOT NULL, ord INTEGER NOT NULL, UNIQUE(subject,name));
+CREATE TABLE units(id INTEGER PRIMARY KEY, subject TEXT NOT NULL CHECK(subject IN('Physics','Chemistry','Maths')), name TEXT NOT NULL, ord INTEGER NOT NULL, grade INTEGER NOT NULL CHECK(grade IN(11,12)), UNIQUE(subject,name));
 CREATE TABLE topics(id INTEGER PRIMARY KEY, unit_id INTEGER NOT NULL REFERENCES units(id), name TEXT NOT NULL, UNIQUE(unit_id,name));
 CREATE TABLE papers(id INTEGER PRIMARY KEY, title TEXT UNIQUE NOT NULL, date TEXT NOT NULL, shift INTEGER NOT NULL, year INTEGER NOT NULL, minutes INTEGER NOT NULL, expected INTEGER NOT NULL, rules TEXT NOT NULL, published INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE questions(id INTEGER PRIMARY KEY, source_id TEXT UNIQUE NOT NULL, topic_id INTEGER NOT NULL REFERENCES topics(id), paper_id INTEGER REFERENCES papers(id), paper_ord INTEGER, kind TEXT NOT NULL CHECK(kind IN('MCQ','NUM')), stem TEXT NOT NULL, options TEXT NOT NULL DEFAULT '[]', answer TEXT, solution TEXT NOT NULL, difficulty TEXT NOT NULL, year INTEGER NOT NULL, in_syllabus INTEGER NOT NULL);
@@ -240,9 +242,10 @@ def build(source, out, ids_path=IDS, numeric=None, strict_figures=False):
     if numeric is None: numeric = json.loads(NUMERIC.read_text()) if NUMERIC.exists() else {}
     rules = json.loads(RULES.read_text())
     figures, bad = local_figures(), bad_figures()
-    log = {"dropped": [], "bad_figures": [], "repaired": [], "option_names_removed": [], "disputed": _DISPUTED, "difficulty_assumed": [], "dropped_by_nta_numerical": []}
+    log = {"dropped": [], "bad_figures": [], "repaired": [], "option_names_removed": [], "disputed": _DISPUTED, "numerical_notes": [], "round_off_added": [], "difficulty_assumed": [], "dropped_by_nta_numerical": []}
 
     edits = json.loads(OPTION_NAMES.read_text())["edits"]
+    round_off = json.loads(ROUND_OFF.read_text())["add"]
     rows, papers = [], defaultdict(list)
     for index, q in enumerate(source):
         sid, title = q["question_id"], q["paperTitle"]
@@ -262,7 +265,11 @@ def build(source, out, ids_path=IDS, numeric=None, strict_figures=False):
             log["bad_figures"] += [{"source_id": sid, "paper": title, "year": q["year"], "kind": kind, "field": field, "why": why, "figure": name}
                                    for why, name in unusable]
         texts["solution"] = _drop_option_name(sid, texts["solution"], edits, log["option_names_removed"])
+        if sid in round_off:
+            texts["stem"] += ROUND_OFF_TEXT
+            log["round_off_added"].append({"source_id": sid, "before_rounding": round_off[sid]})
         if sid in REPAIRS: log["repaired"].append(sid)
+        if "note" in numeric.get(sid, {}): log["numerical_notes"].append({"source_id": sid, **numeric[sid]})
         if kind == "NUM" and q["isBonus"]: log["dropped_by_nta_numerical"].append(sid)
         if q["difficulty"] is None: log["difficulty_assumed"].append(sid)
         row = {"source_id": sid, "unit": unit, "topic": topic, "paper": None, "ord": None, "kind": kind, "stem": texts["stem"],
@@ -301,7 +308,7 @@ def build(source, out, ids_path=IDS, numeric=None, strict_figures=False):
     try:
         con.execute("PRAGMA foreign_keys=ON")
         con.executescript(SCHEMA)
-        con.executemany("INSERT INTO units VALUES(?,?,?,?)", [(u["id"], u["subject"], u["name"], u["ord"]) for u in _UNITS if u["id"] in used])
+        con.executemany("INSERT INTO units VALUES(?,?,?,?,?)", [(u["id"], u["subject"], u["name"], u["ord"], u["grade"]) for u in _UNITS if u["id"] in used])
         con.executemany("INSERT INTO topics VALUES(?,?,?)", sorted((ids["topics"][k], *v) for k, v in topics.items()))
         con.executemany("INSERT INTO papers VALUES(?,?,?,?,?,?,?,?,?)", sorted(paper_rows))
         con.executemany("INSERT INTO questions VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)", sorted(

@@ -8,6 +8,7 @@
    "id": 1,
    "subject": "Physics",
    "ord": 1,
+   "grade": 11,
    "name": "Units and Measurements",
    "removed": false,
    "topics": {
@@ -26,6 +27,7 @@
    "id": 2,
    "subject": "Physics",
    "ord": 2,
+   "grade": 11,
    "name": "Kinematics",
    "removed": false,
    "topics": {
@@ -80,6 +82,7 @@
    "id": 3,
    "subject": "Physics",
    "ord": 3,
+   "grade": 11,
    "name": "Laws of Motion",
    "removed": false,
    "topics": {
@@ -113,6 +116,7 @@
    "id": 4,
    "subject": "Physics",
    "ord": 4,
+   "grade": 11,
    "name": "Work, Energy and Power",
    "removed": false,
    "topics": {
@@ -140,6 +144,7 @@
    "id": 5,
    "subject": "Physics",
    "ord": 5,
+   "grade": 11,
    "name": "Rotational Motion",
    "removed": false,
    "topics": {
@@ -179,6 +184,7 @@
    "id": 6,
    "subject": "Physics",
    "ord": 6,
+   "grade": 11,
    "name": "Gravitation",
    "removed": false,
    "topics": {
@@ -200,6 +206,7 @@
    "id": 7,
    "subject": "Physics",
    "ord": 7,
+   "grade": 11,
    "name": "Properties of Solids and Liquids",
    "removed": false,
    "topics": {
@@ -236,6 +243,7 @@
    "id": 8,
    "subject": "Physics",
    "ord": 8,
+   "grade": 11,
    "name": "Thermodynamics",
    "removed": false,
    "topics": {
@@ -254,6 +262,7 @@
    "id": 9,
    "subject": "Physics",
    "ord": 9,
+   "grade": 11,
    "name": "Kinetic Theory of Gases",
    "removed": false,
    "topics": {
@@ -269,6 +278,7 @@
    "id": 10,
    "subject": "Physics",
    "ord": 10,
+   "grade": 11,
    "name": "Oscillations and Waves",
    "removed": false,
    "topics": {
@@ -296,6 +306,7 @@
    "id": 11,
    "subject": "Physics",
    "ord": 11,
+   "grade": 12,
    "name": "Electrostatics",
    "removed": false,
    "topics": {
@@ -341,6 +352,7 @@
    "id": 12,
    "subject": "Physics",
    "ord": 12,
+   "grade": 12,
    "name": "Current Electricity",
    "removed": false,
    "topics": {
@@ -386,6 +398,7 @@
    "id": 13,
    "subject": "Physics",
    "ord": 13,
+   "grade": 12,
    "name": "Magnetic Effects of Current and Magnetism",
    "removed": false,
    "topics": {
@@ -425,6 +438,7 @@
    "id": 14,
    "subject": "Physics",
    "ord": 14,
+   "grade": 12,
    "name": "Electromagnetic Induction and Alternating Currents",
    "removed": false,
    "topics": {
@@ -455,6 +469,7 @@
    "id": 15,
    "subject": "Physics",
    "ord": 15,
+   "grade": 12,
    "name": "Electromagnetic Waves",
    "removed": false,
    "topics": {
@@ -470,6 +485,7 @@
    "id": 16,
    "subject": "Physics",
    "ord": 16,
+   "grade": 12,
    "name": "Optics",
    "removed": false,
    "topics": {
@@ -500,6 +516,7 @@
    "id": 17,
    "subject": "Physics",
    "ord": 17,
+   "grade": 12,
    "name": "Dual Nature of Matter and Radiation",
    "removed": false,
    "topics": {
@@ -521,6 +538,7 @@
    "id": 18,
    "subject": "Physics",
    "ord": 18,
+   "grade": 12,
    "name": "Atoms and Nuclei",
    "removed": false,
    "topics": {
@@ -542,6 +560,7 @@
    "id": 19,
    "subject": "Physics",
    "ord": 19,
+   "grade": 12,
    "name": "Electronic Devices",
    "removed": false,
    "topics": {
@@ -560,6 +579,7 @@
    "id": 20,
    "subject": "Physics",
    "ord": 20,
+   "grade": 11,
    "name": "Experimental Skills",
    "removed": false,
    "topics": {
@@ -575,6 +595,7 @@
    "id": 21,
    "subject": "Physics",
    "ord": 21,
+   "grade": 11,
    "name": "Communication Systems",
    "removed": true,
    "topics": {
@@ -590,6 +611,7 @@
    "id": 22,
    "subject": "Chemistry",
    "ord": 1,
+   "grade": 11,
    "name": "Some Basic Concepts in Chemistry",
    "removed": false,
    "topics": {
@@ -614,6 +636,7 @@
    "id": 23,
    "subject": "Chemistry",
    "ord": 2,
+   "grade": 11,
    "name": "Atomic Structure",
    "removed": false,
    "topics": {
@@ -650,6 +673,7 @@
    "id": 24,
    "subject": "Chemistry",
    "ord": 3,
+   "grade": 11,
    "name": "Chemical Bonding and Molecular Structure",
    "removed": false,
    "topics": {
@@ -698,6 +722,7 @@
    "id": 25,
    "subject": "Chemistry",
    "ord": 4,
+   "grade": 11,
    "name": "Chemical Thermodynamics",
    "removed": false,
    "topics": {
@@ -722,6 +747,7 @@
    "id": 26,
    "subject": "Chemistry",
    "ord": 5,
+   "grade": 12,
    "name": "Solutions",
    "removed": false,
    "topics": {
@@ -749,6 +775,7 @@
    "id": 27,
    "subject": "Chemistry",
    "ord": 6,
+   "grade": 11,
    "name": "Equilibrium",
    "removed": false,
    "topics": {
@@ -776,6 +803,7 @@
    "id": 28,
    "subject": "Chemistry",
    "ord": 7,
+   "grade": 11,
    "name": "Redox Reactions and Electrochemistry",
    "removed": false,
    "topics": {
@@ -812,6 +840,7 @@
    "id": 29,
    "subject": "Chemistry",
    "ord": 8,
+   "grade": 12,
    "name": "Chemical Kinetics",
    "removed": false,
    "topics": {
@@ -839,6 +868,7 @@
    "id": 30,
    "subject": "Chemistry",
    "ord": 9,
+   "grade": 11,
    "name": "Classification of Elements and Periodicity in Properties",
    "removed": false,
    "topics": {
@@ -869,6 +899,7 @@
    "id": 31,
    "subject": "Chemistry",
    "ord": 10,
+   "grade": 11,
    "name": "p-Block Elements",
    "removed": false,
    "topics": {
@@ -896,6 +927,7 @@
    "id": 32,
    "subject": "Chemistry",
    "ord": 11,
+   "grade": 12,
    "name": "d- and f-Block Elements",
    "removed": false,
    "topics": {
@@ -914,6 +946,7 @@
    "id": 33,
    "subject": "Chemistry",
    "ord": 12,
+   "grade": 12,
    "name": "Coordination Compounds",
    "removed": false,
    "topics": {
@@ -942,6 +975,7 @@
    "id": 34,
    "subject": "Chemistry",
    "ord": 13,
+   "grade": 11,
    "name": "Purification and Characterisation of Organic Compounds",
    "removed": false,
    "topics": {
@@ -954,6 +988,7 @@
    "id": 35,
    "subject": "Chemistry",
    "ord": 14,
+   "grade": 11,
    "name": "Some Basic Principles of Organic Chemistry",
    "removed": false,
    "topics": {
@@ -981,6 +1016,7 @@
    "id": 36,
    "subject": "Chemistry",
    "ord": 15,
+   "grade": 11,
    "name": "Hydrocarbons",
    "removed": false,
    "topics": {
@@ -1011,6 +1047,7 @@
    "id": 37,
    "subject": "Chemistry",
    "ord": 16,
+   "grade": 12,
    "name": "Organic Compounds Containing Halogens",
    "removed": false,
    "topics": {
@@ -1029,6 +1066,7 @@
    "id": 38,
    "subject": "Chemistry",
    "ord": 17,
+   "grade": 12,
    "name": "Organic Compounds Containing Oxygen",
    "removed": false,
    "topics": {
@@ -1065,6 +1103,7 @@
    "id": 39,
    "subject": "Chemistry",
    "ord": 18,
+   "grade": 12,
    "name": "Organic Compounds Containing Nitrogen",
    "removed": false,
    "topics": {
@@ -1083,6 +1122,7 @@
    "id": 40,
    "subject": "Chemistry",
    "ord": 19,
+   "grade": 12,
    "name": "Biomolecules",
    "removed": false,
    "topics": {
@@ -1101,6 +1141,7 @@
    "id": 41,
    "subject": "Chemistry",
    "ord": 20,
+   "grade": 11,
    "name": "Principles Related to Practical Chemistry",
    "removed": false,
    "topics": {
@@ -1143,6 +1184,7 @@
    "id": 42,
    "subject": "Chemistry",
    "ord": 21,
+   "grade": 11,
    "name": "States of Matter",
    "removed": true,
    "topics": {
@@ -1191,6 +1233,7 @@
    "id": 43,
    "subject": "Chemistry",
    "ord": 22,
+   "grade": 11,
    "name": "Surface Chemistry",
    "removed": true,
    "topics": {
@@ -1209,6 +1252,7 @@
    "id": 44,
    "subject": "Chemistry",
    "ord": 23,
+   "grade": 11,
    "name": "General Principles and Processes of Isolation of Metals",
    "removed": true,
    "topics": {
@@ -1233,6 +1277,7 @@
    "id": 45,
    "subject": "Chemistry",
    "ord": 24,
+   "grade": 11,
    "name": "Hydrogen",
    "removed": true,
    "topics": {
@@ -1257,6 +1302,7 @@
    "id": 46,
    "subject": "Chemistry",
    "ord": 25,
+   "grade": 11,
    "name": "s-Block Elements",
    "removed": true,
    "topics": {
@@ -1278,6 +1324,7 @@
    "id": 47,
    "subject": "Chemistry",
    "ord": 26,
+   "grade": 11,
    "name": "Environmental Chemistry",
    "removed": true,
    "topics": {
@@ -1299,6 +1346,7 @@
    "id": 48,
    "subject": "Chemistry",
    "ord": 27,
+   "grade": 11,
    "name": "Polymers",
    "removed": true,
    "topics": {
@@ -1314,6 +1362,7 @@
    "id": 49,
    "subject": "Chemistry",
    "ord": 28,
+   "grade": 11,
    "name": "Chemistry in Everyday Life",
    "removed": true,
    "topics": {
@@ -1332,6 +1381,7 @@
    "id": 50,
    "subject": "Maths",
    "ord": 1,
+   "grade": 11,
    "name": "Sets, Relations and Functions",
    "removed": false,
    "topics": {
@@ -1374,6 +1424,7 @@
    "id": 51,
    "subject": "Maths",
    "ord": 2,
+   "grade": 11,
    "name": "Complex Numbers and Quadratic Equations",
    "removed": false,
    "topics": {
@@ -1446,6 +1497,7 @@
    "id": 52,
    "subject": "Maths",
    "ord": 3,
+   "grade": 12,
    "name": "Matrices and Determinants",
    "removed": false,
    "topics": {
@@ -1488,6 +1540,7 @@
    "id": 53,
    "subject": "Maths",
    "ord": 4,
+   "grade": 11,
    "name": "Permutations and Combinations",
    "removed": false,
    "topics": {
@@ -1527,6 +1580,7 @@
    "id": 54,
    "subject": "Maths",
    "ord": 5,
+   "grade": 11,
    "name": "Binomial Theorem and Its Simple Applications",
    "removed": false,
    "topics": {
@@ -1560,6 +1614,7 @@
    "id": 55,
    "subject": "Maths",
    "ord": 6,
+   "grade": 11,
    "name": "Sequence and Series",
    "removed": false,
    "topics": {
@@ -1587,6 +1642,7 @@
    "id": 56,
    "subject": "Maths",
    "ord": 7,
+   "grade": 11,
    "name": "Limit, Continuity and Differentiability",
    "removed": false,
    "topics": {
@@ -1660,6 +1716,7 @@
    "id": 57,
    "subject": "Maths",
    "ord": 8,
+   "grade": 12,
    "name": "Integral Calculus",
    "removed": false,
    "topics": {
@@ -1696,6 +1753,7 @@
    "id": 58,
    "subject": "Maths",
    "ord": 9,
+   "grade": 12,
    "name": "Differential Equations",
    "removed": false,
    "topics": {
@@ -1717,6 +1775,7 @@
    "id": 59,
    "subject": "Maths",
    "ord": 10,
+   "grade": 11,
    "name": "Co-ordinate Geometry",
    "removed": false,
    "topics": {
@@ -1870,6 +1929,7 @@
    "id": 60,
    "subject": "Maths",
    "ord": 11,
+   "grade": 11,
    "name": "Three Dimensional Geometry",
    "removed": false,
    "topics": {
@@ -1891,6 +1951,7 @@
    "id": 61,
    "subject": "Maths",
    "ord": 12,
+   "grade": 12,
    "name": "Vector Algebra",
    "removed": false,
    "topics": {}
@@ -1899,6 +1960,7 @@
    "id": 62,
    "subject": "Maths",
    "ord": 13,
+   "grade": 11,
    "name": "Statistics and Probability",
    "removed": false,
    "topics": {
@@ -1938,6 +2000,7 @@
    "id": 63,
    "subject": "Maths",
    "ord": 14,
+   "grade": 11,
    "name": "Trigonometry",
    "removed": false,
    "topics": {
@@ -2019,6 +2082,7 @@
    "id": 64,
    "subject": "Maths",
    "ord": 15,
+   "grade": 11,
    "name": "Mathematical Induction",
    "removed": true,
    "topics": {
@@ -2031,6 +2095,7 @@
    "id": 65,
    "subject": "Maths",
    "ord": 16,
+   "grade": 11,
    "name": "Mathematical Reasoning",
    "removed": true,
    "topics": {

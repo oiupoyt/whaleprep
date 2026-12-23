@@ -47,6 +47,21 @@ def merge(first, second):
     return out
 
 
+class Incomplete(Exception): ...
+
+
+def collect(folder, run):
+    """One whole reading, {id: answer}. Batches of run "b" may be named b-001, b1-001 and so on."""
+    out = {}
+    for batch in sorted(Path(folder).glob(f"{run}*-*.json")):
+        ids = {item["source_id"] for item in json.loads(batch.read_text())}
+        result = batch.parent / "out" / batch.name
+        answers = json.loads(result.read_text()) if result.exists() else {}
+        if answers.keys() != ids: raise Incomplete(f"{batch.name}: {len(ids - answers.keys())} missing, {len(answers.keys() - ids)} unknown")
+        out.update(answers)
+    return out
+
+
 def plain(html):
     """Readable text from the bank's HTML. Maths stays as TeX."""
     text = re.sub(r"<sub>(.*?)</sub>", r"_{\1}", html, flags=re.S)

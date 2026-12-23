@@ -1,5 +1,72 @@
 # Data sourcing — JEE Main question bank
 
+## The rebuilt bank
+
+`tools/import/build_bank.py` builds `bank.db` for the rebuilt site from the
+same source file. It keeps 14,943 of the 14,973 questions, 144 dated papers
+from 2019 to 2025, and maps every topic to an official NTA unit. The sections
+below this one describe the older bank, which the current site still uses.
+
+### Numerical answers (23 December 2026)
+
+The source has no answer field for numerical questions, only a worked solution.
+
+1. Two readers each read the final value from the worked solution of 2,865
+   questions. Neither saw the other's answers, and they were told not to solve
+   the question. They gave the same number for 2,671. The other 194 had at
+   least one "cannot tell". The two never gave different numbers, which is
+   suspiciously close, so treat them as little more than one reading. The
+   evidence that counts is in steps 2 to 5.
+2. Each agreed value was compared with NTA's final answer keys. The keys use
+   NTA's own question ids, which the source lacks, so a value is checked
+   against the official answers for its paper and subject.
+3. The lead checked 150 of the 2,616 values left after step 2, chosen with
+   `random.Random(2026)`. All 150 were right. The bar was 149.
+4. No official key covers 2020, so its 195 values were also solved from scratch
+   by people who had not seen the solutions. 185 matched exactly. Three differed
+   only in the last digit and were kept. Seven became unsure.
+5. The reviewer solved 34 of the stored questions, picked at random, before
+   seeing any answer. All 34 matched.
+
+| Year | Agreed values | Matching the key | Rounded per NTA key | Made unsure |
+|---|---|---|---|---|
+| 2020 | 195 | no key found | - | - |
+| 2021 | 634 | 625 | 2 | 7 |
+| 2022 | 561 | 550 | 2 | 9 |
+| 2023 | 592 | 577 | 2 | 13 |
+| 2024 | 467 | 449 | 12 | 6 |
+| 2025 | 222 | 220 | 1 | 1 |
+| Total | 2,671 | 2,421 | 19 | 36 |
+
+The table shows step 2. One rounded value from 2025 was dropped later, because
+NTA's 0 for a time of 0.01 s teaches nothing. `tools/import/numeric_disputed.json`
+gives the reason for that one and the seven from 2020.
+
+This leaves 2,627 marked numerical questions, 188 of them from 2020. The other
+636 are shown but not marked: 398 were not read because the question figure is
+missing or NTA dropped the question, and 238 are unsure.
+
+"Rounded per NTA key" means the solution stops at a value such as 45.75 and the
+key has 46. It is used only when exactly one official answer fits and no other
+question claims it. The three values that failed that rule are unsure.
+
+A whole-number answer needs an exact match, so 51 questions with a rounded answer
+that did not say so now end with "(Round off to the nearest whole number.)": the 18
+remaining ones rounded per NTA key, and 33 whose solution rounds at the end. They
+are listed in `tools/import/round_off.json` with the value before rounding.
+
+**Errors that may remain.** The key check is by paper and subject, so a wrong
+value can fit by chance: about one in five overall, one in three for whole
+numbers up to 20. We estimate 5 to 10 wrong values among the 2,421 that match.
+This is a rough estimate. The hand check and the reviewer's 34 together only show
+that the error rate is probably below 2%. For 2020, the 188 values left were each confirmed by a separate
+solution, apart from last-digit differences in three of them.
+
+**Sources.** The keys are listed in `tools/import/official_numericals.json`.
+Both 2022 keys are titled "Provisional Final Key". They do not name subjects, so
+the subject order of each shift was worked out from the readings. No official
+Paper 1 key was found for 2020.
+
 ## Status
 
 **`scripts/import_examgoal.py` imports 9,813 real JEE Main PYQs** (2002–2025,
@@ -64,6 +131,9 @@ upstream data carries no answers, so they are excluded until a verified
 answer source exists. The `answer` column for MCQ is a single letter.
 
 ## Why NUM answers are not extracted from explanations
+
+This applies to the older bank. The rebuilt bank does use the worked solutions,
+read twice and checked as described above.
 
 Audited 2026-10-12: integer-question explanations do end with the numeric
 result (`= 80`, `Total 11`, `is 8`), but the phrasing varies per question

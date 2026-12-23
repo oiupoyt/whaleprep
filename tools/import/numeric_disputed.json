@@ -1,0 +1,10 @@
+{
+ "M1cCgSXdzD4c3SuurH7k9k2k5idsa5s": "Solved from scratch in the 2020 check: 5.67 (at 1 bar), not the 5.6 read from the solution.",
+ "mvRWFFO3zxDINChkNj7k9k2k5h74b00": "Solved from scratch in the 2020 check: 0.93 (Nernst equation), not the 1.52 read from the solution.",
+ "JFRS6Oi3mT4XfdvGVi7k9k2k5ldlbd5": "Solved from scratch in the 2020 check: 1818.86, which rounds to 1819, not the 1818 read from the solution.",
+ "ibtOK02U1yIoljgqUKjgy2xukfosjz4m": "Solved from scratch in the 2020 check: 40.93. The solution gives 41, and the expected rounding is unclear.",
+ "Dah43PgzkZABWneNm1jgy2xukf6jbc66": "Solved from scratch in the 2020 check: 10553.14. The solution gives 10553, and the expected rounding is unclear.",
+ "pvJ5PVXRI7ekr4N9IZ7k9k2k5eqx7zx": "Solved from scratch in the 2020 check: 5.23. The solution gives 5.22, and the two are too far apart to accept both.",
+ "LNJbHig5OQrwaXNddxjgy2xukfhqrvfk": "Solved from scratch in the 2020 check: 5.07. The solution gives 5 by taking pi squared as 10, which the question does not say.",
+ "m9fnutvx": "The question asks for a time in seconds and the working gives 0.01. NTA's key has 0, but showing 0 as the answer would teach nothing."
+}

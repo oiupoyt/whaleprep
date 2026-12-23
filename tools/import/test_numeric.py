@@ -3,7 +3,7 @@ import json
 import pytest
 
 from load import SOURCE, read_source
-from numeric import export_batches, merge, plain, same
+from numeric import Incomplete, collect, export_batches, merge, plain, same
 
 
 def test_same(): assert same("2", "2.0") and same("0.250", ".25") and not same("2", "2.1")
@@ -73,3 +73,23 @@ def test_export_does_not_run_over_existing_readings(source, batches):
     (folder / "out").mkdir(exist_ok=True)
     (folder / "out/a-001.json").write_text("{}")
     with pytest.raises(FileExistsError): export_batches(source, folder)
+
+
+def reading(folder, name, ids, answers):
+    (folder / "out").mkdir(exist_ok=True)
+    (folder / f"{name}.json").write_text(json.dumps([{"source_id": i} for i in ids]))
+    if answers is not None: (folder / f"out/{name}.json").write_text(json.dumps(answers))
+
+
+def test_collect_joins_every_batch_of_a_reading(tmp_path):
+    reading(tmp_path, "a-001", ["x", "y"], {"x": "1", "y": None})
+    reading(tmp_path, "b1-001", ["y"], {"y": "2"})
+    reading(tmp_path, "b2-001", ["x"], {"x": "1"})
+    assert collect(tmp_path, "a") == {"x": "1", "y": None}
+    assert collect(tmp_path, "b") == {"x": "1", "y": "2"}
+
+
+@pytest.mark.parametrize("answers", [None, {"x": "1"}, {"x": "1", "y": "2", "z": "3"}])
+def test_collect_refuses_an_incomplete_batch(tmp_path, answers):
+    reading(tmp_path, "a-001", ["x", "y"], answers)
+    with pytest.raises(Incomplete, match="a-001"): collect(tmp_path, "a")
