@@ -2,7 +2,7 @@
 the home page, and on a second visit.
 Pages go through a small HTTP/2 front, because that is how the live site reaches phones. Needs node and openssl.
 
-    .venv/bin/python tests/perf.py --bin target/release/whaleprep --bank bank.db [--static static] [--runs 3] [--json out.json]
+    .venv/bin/python tests/perf.py --bin target/release/whaleprep --bank bank.db [--old-bin before/whaleprep --old-static before/static]
 
 Times are milliseconds from the tap, the middle one of several runs:
   first paint   something is on the screen
@@ -102,42 +102,69 @@ def load(browser, cookies, url, before=None):
     return result
 
 
+COLUMNS = ("first paint", "question", "largest", "busy", "shift", "files", "KB", "files first", "KB first")
+
+
+class Build:
+    """One version of the site, running, with a student who has a practice session and an exam open."""
+    def __init__(self, playwright, binary, bank, static, paper):
+        self.server = Server(binary, bank, static)
+        # Trusted by its fingerprint: with certificate errors merely ignored, Chromium would cache nothing.
+        self.browser = playwright.chromium.launch(args=[f"--ignore-certificate-errors-spki-list={self.server.pin}"])
+        student = self.browser.new_context(ignore_https_errors=True)
+        origin = self.server.origin
+        post = lambda path, **body: student.request.post(origin + path, headers={"origin": origin}, max_redirects=0, **body)
+        post("/test-login", data={"name": "Perf"})
+        post("/welcome", form={"unit": "2"})
+        self.pages = {"front page": "/", "home": "/", "practice": post("/practice", form={"unit": "2"}).headers["location"], "exam": post(f"/papers/real/{paper}").headers["location"]}
+        self.cookies = student.cookies()
+
+    def measure(self, name, how):
+        before = {"empty": None, "from home": "/", "second": self.pages[name]}[how]
+        r = load(self.browser, [] if name == "front page" else self.cookies, self.server.origin + self.pages[name], before and self.server.origin + before)
+        needed = [x for x in r["list"] if x[1] <= r["question"] and x[2]] if r["question"] else []
+        return r | {"files first": len(needed), "KB first": sum(x[2] for x in needed)}
+
+    def close(self):
+        self.browser.close()
+        self.server.close()
+
+
 def main():
     ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ask.add_argument("--bin", required=True)
     ask.add_argument("--bank", required=True)
     ask.add_argument("--static", default="static")
-    ask.add_argument("--runs", type=int, default=3)
+    ask.add_argument("--old-bin", help="another build to compare with; the two take turns, so a busy machine slows both alike")
+    ask.add_argument("--old-static")
+    ask.add_argument("--runs", type=int, default=7)
     ask.add_argument("--json")
-    ask.add_argument("--files", action="store_true", help="list every file of the exam's first visit")
     want = ask.parse_args()
     # A published paper that opens with maths and has figures, the same one every time.
     bank = sqlite3.connect(f"file:{Path(want.bank).resolve()}?mode=ro", uri=True)
     paper, = bank.execute(r"""SELECT p.id FROM papers p JOIN questions q ON q.paper_id=p.id WHERE p.published=1 AND q.paper_ord=(SELECT min(paper_ord) FROM questions WHERE paper_id=p.id) AND q.stem LIKE '%\(%' AND q.stem NOT LIKE '%<img%'
         AND q.options LIKE '%\(%' AND (SELECT count(*) FROM questions f WHERE f.paper_id=p.id AND f.stem||f.options LIKE '%<img%')>=8 ORDER BY p.date DESC, p.shift DESC LIMIT 1""").fetchone()
-    server = Server(want.bin, want.bank, want.static)
     out = {}
-    try:
-        with sync_playwright() as p:
-            # Trusted by its fingerprint: with certificate errors merely ignored, Chromium would cache nothing.
-            browser = p.chromium.launch(args=[f"--ignore-certificate-errors-spki-list={server.pin}"])
-            student = browser.new_context(ignore_https_errors=True)
-            post = lambda path, **body: student.request.post(server.origin + path, headers={"origin": server.origin}, max_redirects=0, **body)
-            post("/test-login", data={"name": "Perf"}); post("/welcome", form={"unit": "2"})
-            pages = {"front page": ("/", False), "home": ("/", True), "practice": (post("/practice", form={"unit": "2"}).headers["location"], True), "exam": (post(f"/papers/real/{paper}").headers["location"], True)}
-            print(f"{'':12}{'cache':10}" + "".join(f"{k:>13}" for k in ("first paint", "question", "largest", "busy", "shift", "files", "KB")))
-            for name, (path, member) in pages.items():
-                for how, before in ("empty", None), ("from home", "/"), ("second", path):
-                    if path == "/" and before == "/" and how != "second": continue
-                    runs = [load(browser, student.cookies() if member else [], server.origin + path, before and server.origin + before) for _ in range(want.runs)]
-                    middle = {k: statistics.median(r[k] for r in runs) for k in runs[0] if k not in ("shifts", "list")}
-                    out[f"{name}, {how}"] = middle | {"shifts": runs[0]["shifts"]}
-                    print(f"{name:12}{how:10}" + "".join(f"{v:>13g}" for v in middle.values()), flush=True)
-                    if want.files and name == "exam" and how == "empty":
-                        for row in runs[0]["list"]: print("   ", *row)
-            browser.close()
-    finally:
-        server.close()
+    with sync_playwright() as p:
+        builds = {"new": Build(p, want.bin, want.bank, want.static, paper)}
+        if want.old_bin:
+            builds = {"old": Build(p, want.old_bin, want.bank, want.old_static or want.static, paper)} | builds
+        try:
+            print("Milliseconds: the middle of", want.runs, "runs, and in brackets the lowest and highest. 'first': what arrived before the question could be read.")
+            print(f"{'':12}{'cache':10}{'build':6}" + "".join(f"{c:>20}" for c in COLUMNS[:4]) + "".join(f"{c:>12}" for c in COLUMNS[4:]))
+            for name, how in [("front page", "empty"), ("front page", "second"), ("home", "empty"), ("home", "second"), *((n, h) for n in ("practice", "exam") for h in ("empty", "from home", "second"))]:
+                runs = {b: [] for b in builds}
+                for turn in range(want.runs):
+                    for b in list(builds) if turn % 2 else reversed(builds):
+                        runs[b].append(builds[b].measure(name, how))
+                for b, rows in runs.items():
+                    middle = {c: statistics.median(r[c] for r in rows) for c in COLUMNS}
+                    spread = {c: [min(r[c] for r in rows), max(r[c] for r in rows)] for c in COLUMNS}
+                    out[f"{name}, {how}, {b}"] = {"middle": middle, "spread": spread, "shifts": rows[0]["shifts"], "list": rows[0]["list"]}
+                    print(f"{name:12}{how:10}{b:6}" + "".join(f"{f'{middle[c]:g} ({spread[c][0]}-{spread[c][1]})':>20}" for c in COLUMNS[:4]) + "".join(f"{middle[c]:>12g}" for c in COLUMNS[4:]), flush=True)
+        finally:
+            for build in builds.values():
+                build.close()
     if want.json:
         Path(want.json).write_text(json.dumps(out, indent=1))
 

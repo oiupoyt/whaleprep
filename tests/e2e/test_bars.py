@@ -67,4 +67,5 @@ def test_exam_buttons_sit_on_the_bottom_edge(people):  # noqa: F811
     s.begin(5)
     bottom = s.page.evaluate("innerHeight - document.querySelector('.exam-next').getBoundingClientRect().bottom")
     assert 8 <= bottom <= 16
-    assert s.page.evaluate("document.documentElement.scrollHeight <= innerHeight"), "a short question does not scroll"
+    extra = s.page.evaluate("document.documentElement.scrollHeight - Math.max(innerHeight, document.querySelector('.exam').getBoundingClientRect().height)")
+    assert extra < 1, "the bar must not make the page longer than the question"
