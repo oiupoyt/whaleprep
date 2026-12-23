@@ -15,8 +15,8 @@ class PaperSite(LearnSite):
         self.sessions_now, self.papers, self.attempts = {}, {}, {}
         self.goal, self.theme, self.deleted = 5, "auto", []
         self.sign_in_ready = False  # Google's script is not wanted here
-        self.real = [Row(id=1, title="JEE Main 2025 (Online) 22nd January Morning Shift", year=2025, minutes=180, expected=75, held=75, unmarked=1),
-                     Row(id=2, title="JEE Main 2024 (Online) 31st January Evening Shift", year=2024, minutes=180, expected=90, held=88, unmarked=0)]
+        self.real = [Row(id=1, title="JEE Main 2025 (Online) 22nd January Morning Shift", year=2025, minutes=180, expected=75, held=75, unmarked=1, day=lambda: "22 January, morning shift"),
+                     Row(id=2, title="JEE Main 2024 (Online) 31st January Evening Shift", year=2024, minutes=180, expected=90, held=88, unmarked=0, day=lambda: "31 January, evening shift")]
 
     def now(self):
         return int(time.time() * 1000)

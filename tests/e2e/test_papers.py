@@ -36,7 +36,7 @@ class Person(Student):
     def begin(self, count=10): self.build(count, 20); self.click("Start now"); self.page.wait_for_selector(".q")
     def open_real_paper(self):
         self.open("/papers")
-        self.page.get_by_text("22nd January Morning Shift").click()
+        self.page.get_by_text("22 January, morning shift").click()
         self.click("Begin this paper")
         self.page.wait_for_selector(".q")
     def palette_groups(self): return self.page.locator(".exam-groups h3").all_inner_texts()
@@ -153,6 +153,21 @@ def test_out_of_range_numbers_are_explained(student):
     assert student.server.papers == {}
 
 
+def test_the_number_beside_a_chapter_is_explained(student):
+    student.new_paper()
+    student.expect_text("The number beside a chapter is how many questions we have.")
+
+
+def test_pages_share_one_left_edge(student):
+    student.finish_exam(right=1, wrong=0)
+    result = student.page.url.removeprefix(student.server.origin)
+    edges = {}
+    for path in ("/", "/practice", "/papers", "/papers/new", "/mistakes", "/you", "/privacy", "/terms", result):
+        student.open(path)
+        edges[path] = round(student.page.locator("h1").first.bounding_box()["x"])
+    assert len(set(edges.values())) == 1, edges
+
+
 def test_whole_subject_in_one_tap(student):
     student.new_paper()
     student.page.get_by_role("checkbox", name="All of Chemistry").check()
@@ -205,11 +220,12 @@ def test_unfinished_paper_can_be_carried_on(student):
 def test_missing_and_unmarked_questions_are_stated(student):
     student.open("/papers")
     assert not student.page.get_by_role("button", name="Begin this paper").is_visible()
-    student.page.get_by_text("22nd January Morning Shift").click()
+    assert "JEE Main 2025" not in student.page.locator(".year").first.inner_text()
+    student.page.get_by_text("22 January, morning shift").click()
     student.expect_text("1 question is not marked, because we could not check the answer.")
     student.expect_text("The 3-hour clock starts as soon as you begin.")
     student.page.get_by_text("2024", exact=True).click()
-    student.page.get_by_text("31st January Evening Shift").click()
+    student.page.get_by_text("31 January, evening shift").click()
     student.expect_text(re.compile(r"\d+ of 90 questions available\."))
 
 
@@ -406,8 +422,9 @@ def test_sign_out(student):
 def test_privacy_names_what_is_stored(student):
     student.open("/privacy")
     text = student.page.locator("main").inner_text().lower()
-    for word in ("class", "name", "email", "google account id", "answers", "delete", "within 30 days", "[contact address]"): assert word in text
-    assert "email form" not in text
+    for word in ("class", "name", "email", "google account id", "answers", "delete", "within 30 days", "kat@oiupoyt.space"): assert word in text
+    assert "email form" not in text and "[" not in text
+    assert student.page.get_by_role("link", name="kat@oiupoyt.space").get_attribute("href") == "mailto:kat@oiupoyt.space"
 
 
 @pytest.mark.parametrize("path", ["/papers", "/papers/new", "/you", "/s/share1", "/privacy", "/terms"])

@@ -68,9 +68,9 @@
 @media (min-width: 1100px), (min-width: 900px) and (min-height: 560px) and (orientation: landscape) {
   .voyage { display: grid; grid-template-columns: minmax(0, 1fr) clamp(290px, 30vw, 340px); min-height: 100vh; }
   .voyage .sea { position: sticky; top: 0; height: 100vh; }
-  .sea-head { padding: 18px 22px 6px; }
+  .sea-head { padding: 18px 22px 6px 40px; } /* the left edge of every other page */
   .sea-title { font-size: 46px; }
-  .sea-list { padding: 0 22px 22px; }
+  .sea-list { padding: 0 22px 22px 40px; }
   .voyage-next { padding: 24px; }
   /* Sized so that the longest word in a chapter name, Thermodynamics, fits the panel. */
   .voyage-next h2 { font-size: clamp(30px, 3.2vw, 37px); margin-top: 26px; }

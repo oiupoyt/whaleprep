@@ -54,6 +54,17 @@
 .summary h1 { margin: 14px 0 16px; font-size: 40px; }
 .summary h1:focus { outline: 0; }
 .summary p { font-size: 19px; }
+.growth { display: flex; gap: 8px; margin: 0 0 12px; padding: 12px 12px 14px; color: var(--sea-ink); background: linear-gradient(165deg, var(--sea-top), var(--sea-mid)); }
+.growth .then { flex: 1; min-width: 0; text-align: center; }
+.growth svg { max-width: 230px; margin: 0 auto; }
+.growth span, .growth b { display: block; }
+.summary-back + .summary-back { margin-top: 24px; }
+.summary-side { margin-top: 32px; }
+.summary h2 { font-size: 24px; }
+.back { margin: 12px 0 0; padding: 0; list-style: none; }
+.back li { padding: 11px 0; border-top: 2px solid var(--line); overflow-wrap: anywhere; }
+.back li:last-child { border-bottom: 2px solid var(--line); }
+.back + p { margin-top: 10px; }
 .summary .btns { margin-top: 24px; }
 .summary .btns > *, .summary form .btn { flex: 1 1 220px; width: 100%; }
 @media (max-width: 899px) {
@@ -77,6 +88,7 @@
 .stages span { align-self: start; }
 .landing-facts h2 { margin-bottom: 14px; }
 .landing-facts dl { margin: 0 0 24px; }
+.landing-facts dl { max-width: 900px; }
 .landing-facts dl > div { padding: 14px 0; border-top: 2px solid var(--line); }
 .landing-facts dt { font: 700 22px/1.2 var(--head); }
 .landing-facts dd { margin: 4px 0 0; color: var(--mute); }
@@ -94,12 +106,17 @@
   .stages li { display: block; }
   .stages b, .stages span { display: block; }
   .landing-facts { max-width: 1240px; }
-  .landing-facts dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+  .landing-facts dl > div { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 32px; align-items: baseline; }
+  .landing-facts dd { margin: 0; }
   .landing-foot { max-width: 1240px; margin: 0 auto; padding: 20px 40px 36px; }
   .welcome-foot { margin: 28px -40px -48px; padding: 14px 40px; }
   .practice-bar { padding: 8px 40px; font-size: 20px; }
   .practice-body { width: 100%; max-width: 840px; padding: 28px 40px; }
   .practice-body .working { max-width: 760px; padding: 18px 20px; }
+  .practice.over .practice-body { max-width: 1040px; }
+  .summary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: start; }
+  .summary-main:only-child { grid-column: 1 / -1; max-width: 560px; }
+  .summary-side { margin-top: 26px; }
   .practice-foot { display: flex; padding: 14px 40px 22px; }
   .practice-foot [data-do="next"] { min-width: 170px; }
 }
@@ -107,7 +124,6 @@
 /* Privacy and terms */
 .words h2 { margin: 28px 0 8px; font-size: 24px; }
 .words ul { margin: 0 0 14px; padding-left: 20px; }
-mark { padding: 0 4px; color: var(--on-sun); background: var(--sun); }
 .words li { margin-bottom: 9px; }
 
 @media (max-height: 480px) { .practice-foot, .welcome-foot { position: static; } }

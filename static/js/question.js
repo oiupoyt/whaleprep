@@ -23,6 +23,26 @@ export function readNumber(typed) {
   return /^-?\d+(\.\d+)?$/.test(value) ? { value, problem: '' } : { value: '', problem: text && 'Not a number yet, so it is not saved.' };
 }
 
+// The start of a question as plain text with its maths, cut between words. Maths counts as roughly its drawn width.
+const WORD = /(?:\$\$[\s\S]*?\$\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\S)+/g, FORMULA = /\$\$([\s\S]*?)\$\$|\\\[([\s\S]*?)\\\]|\\\(([\s\S]*?)\\\)/g;
+export function openingWords(text, most) {
+  const kept = [];
+  let length = -1;
+  for (const [word] of text.matchAll(WORD)) {
+    const width = word.replace(FORMULA, (_, a, b, c) => 'x'.repeat(Math.min(12, Math.ceil((a ?? b ?? c).length / 3)))).length;
+    if (kept.length && length + 1 + width > most) return `${kept.join(' ')} \u2026`;
+    kept.push(word.replace(FORMULA, (_, a, b, c) => `\\(${a ?? b ?? c}\\)`));
+    length += 1 + width;
+  }
+  return kept.join(' ');
+}
+export function stemStart(html, most = 90) {
+  const { body } = new DOMParser().parseFromString(html.replace(/<(?:br|\/p|\/div|\/li|\/td|\/th)\b/gi, ' $&'), 'text/html');
+  // Text alone would turn 10 to the power 19 into 1019.
+  for (const e of body.querySelectorAll('sup, sub')) if (!/[\\{}$%#&_^~]/.test(e.textContent)) e.replaceWith(`\\({}${e.tagName === 'SUP' ? '^' : '_'}{\\text{${e.textContent}}}\\)`);
+  return openingWords(body.textContent, most) || 'A question with a figure';
+}
+
 // Bank HTML is cleaned by the server. Parsing it apart from the page means nothing loads before we listen for failures.
 export function rich(html, className, name) {
   const e = make('div', { className: `rich ${className}`.trim() });

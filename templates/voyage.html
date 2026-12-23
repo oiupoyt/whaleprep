@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Voyage | WhalePrep{% endblock %}
 {% block head %}<link rel="stylesheet" href="/static/css/map.css">{% endblock %}
-{% block top %}<span class="week-days" role="img" aria-label="{{ week.done }} of {{ week.goal }} days this week">{% for on in week.days %}<i{% if on %} class="on"{% endif %}></i>{% endfor %}</span>{% endblock %}
+{% block top %}<span class="week"><span class="week-days" aria-hidden="true">{% for on in week.days %}<i{% if on %} class="on"{% endif %}></i>{% endfor %}</span><span>{{ week.done }} of {{ week.goal }}<span class="hidden"> days this week</span></span></span>{% endblock %}
 {% block main %}
 <script type="application/json" id="voyage-data">{{ data|json|safe }}</script>
 <div class="voyage">
