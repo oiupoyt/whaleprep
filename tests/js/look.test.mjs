@@ -37,7 +37,7 @@ test('templates carry nothing a self-only policy would block', async () => {
     const t = await read(f);
     assert.doesNotMatch(t, /<style|\sstyle=|\son\w+=|javascript:/i, f);
     // Allowed: our own files, data blocks (they never run), and the owner's page counter.
-    for (const [tag] of t.replace(STATS, '').matchAll(/<script[^>]*>/g)) assert.match(tag, /src="\/static\/|type="application\/json"/, f);
+    for (const [tag] of t.replace(STATS, '').matchAll(/<script[^>]*>/g)) assert.match(tag, /src="\{\{ page\.asset\("js\/[\w-]+\.js"\) \}\}"|type="application\/json"/, f);
     assert.doesNotMatch(t, /(?:src|href)="(?:https?:)?\/\//, f);
   }
   const base = await read('templates/base.html');

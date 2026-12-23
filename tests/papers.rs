@@ -138,7 +138,7 @@ async fn removed_topics_and_unverified_answers_stay_out() {
     assert!(got.iter().all(|q| q.unit_id != 2 && ![1, 120, 125].contains(&q.id)));
 
     let page = c.page("/papers/new").await;
-    assert!(page.contains(r#"value="1"><span>Unit 1 <small>24</small>"#) && !page.contains("Unit 2"), "a unit with nothing left is hidden: {page}");
+    assert!(page.contains(r#"value="1"><span>Unit 1</span> <small>24</small>"#) && !page.contains("Unit 2"), "a unit with nothing left is hidden: {page}");
     assert!(page.contains(r#"name="years" value="2025">2025"#), "{page}");
 }
 
