@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="{{ page.theme }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,6 +8,13 @@
 {% block head %}{% endblock %}
 </head>
 <body>
+{% block shell %}
+<header>
+<a href="/"{% if page.active == "voyage" %} aria-current="page"{% endif %}>WhalePrep</a>
+{% block top %}{% endblock %}
+{% if let Some(user) = page.user %}<span>{{ user.name }}</span>{% else %}<a href="/sign-in">Sign in</a>{% endif %}
+</header>
+{% endblock %}
 <main>{% block main %}{% endblock %}</main>
 {% block scripts %}{% endblock %}
 {% if let Some(stats) = page.stats_origin %}<script async src="{{ stats }}/count.js" data-goatcounter="{{ stats }}/count"></script>{% endif %}

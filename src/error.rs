@@ -1,14 +1,16 @@
 use askama::Template;
 use axum::Json;
-use axum::extract::{Request, State};
-use axum::http::StatusCode;
+use axum::extract::{FromRequest, Request, State};
+use axum::http::{Method, StatusCode, Uri};
 use axum::middleware::Next;
-use axum::response::{Html, IntoResponse, Response};
+use axum::response::{Html, IntoResponse, Redirect, Response};
 
 use crate::Ctx;
+use crate::auth::Viewer;
 use crate::web::Page;
 
-/// Everything a handler can fail with. `show_errors` turns it into a page, or JSON under /api.
+/// Everything a handler can fail with. `show_errors` turns it into a page, or JSON under /api, and
+/// sends `SignedOut` visitors of pages to sign in.
 #[derive(Debug)]
 pub enum Error {
     NotFound,
@@ -25,13 +27,26 @@ impl<E: Into<anyhow::Error>> From<E> for Error {
     }
 }
 
+/// Reads a body with `E`, such as `Json<T>`, and reports an unreadable one as `BadInput`.
+pub(crate) struct Checked<E>(pub E);
+
+impl<S: Send + Sync, E: FromRequest<S>> FromRequest<S> for Checked<E> {
+    type Rejection = Error;
+
+    async fn from_request(request: Request, state: &S) -> Result<Self, Error> {
+        match E::from_request(request, state).await {
+            Ok(body) => Ok(Self(body)),
+            Err(_) => Err(Error::BadInput("That request could not be read. Reload the page and try again.".into())),
+        }
+    }
+}
+
 /// Travels on the response to `show_errors`, which knows the path and the settings.
 #[derive(Clone)]
 struct Shown {
     code: &'static str,
     title: &'static str,
     text: String,
-    sign_in: bool,
 }
 
 #[derive(Template)]
@@ -40,12 +55,10 @@ struct ErrorPage<'a> {
     page: Page<'a>,
     title: &'a str,
     text: &'a str,
-    sign_in: bool,
 }
 
 impl IntoResponse for Error {
     fn into_response(self) -> Response {
-        let sign_in = matches!(self, Self::SignedOut);
         let (status, code, title, text) = match self {
             Self::NotFound => (StatusCode::NOT_FOUND, "not_found", "Page not found", "Nothing at this address.".into()),
             Self::SignedOut => (StatusCode::UNAUTHORIZED, "signed_out", "Sign in first", "You are signed out. Sign in to continue.".into()),
@@ -58,33 +71,52 @@ impl IntoResponse for Error {
             }
         };
         let mut response = (status, text.clone()).into_response();
-        response.extensions_mut().insert(Shown { code, title, text, sign_in });
+        response.extensions_mut().insert(Shown { code, title, text });
         response
     }
 }
 
 impl Shown {
     fn html(&self, page: Page) -> askama::Result<String> {
-        ErrorPage { page, title: self.title, text: &self.text, sign_in: self.sign_in }.render()
+        ErrorPage { page, title: self.title, text: &self.text }.render()
     }
 }
 
 pub(crate) async fn show_errors(State(ctx): State<Ctx>, request: Request, next: Next) -> Response {
-    let is_api = request.uri().path().starts_with("/api/");
+    let (method, uri, headers) = (request.method().clone(), request.uri().clone(), request.headers().clone());
     let mut response = next.run(request).await;
     let Some(shown) = response.extensions_mut().remove::<Shown>() else {
         return response;
     };
     let status = response.status();
-    if is_api {
+    if uri.path().starts_with("/api/") {
         return (status, Json(serde_json::json!({ "error": shown.text, "code": shown.code }))).into_response();
     }
-    match shown.html(ctx.page()) {
+    if status == StatusCode::UNAUTHORIZED {
+        return Redirect::to(&sign_in_address(&method, &uri)).into_response();
+    }
+    // The page must still appear when the database is what failed.
+    let viewer = Viewer::read(&ctx, &headers).await.unwrap_or_else(|e| {
+        tracing::error!("cannot tell who is viewing the error page: {e:?}");
+        Viewer::default()
+    });
+    match shown.html(viewer.page(&ctx, "")) {
         Ok(html) => (status, Html(html)).into_response(),
         Err(e) => {
             tracing::error!("cannot render the error page: {e}");
             response
         }
+    }
+}
+
+/// Sends the student back to the page they asked for. A form post cannot be repeated that way.
+fn sign_in_address(method: &Method, uri: &Uri) -> String {
+    match uri.path_and_query() {
+        Some(page) if method == Method::GET => {
+            let query = serde_urlencoded::to_string([("next", page.as_str())]).expect("pairs of strings always encode");
+            format!("/sign-in?{query}")
+        }
+        _ => "/sign-in".into(),
     }
 }
 
@@ -94,7 +126,8 @@ mod tests {
 
     fn shown(e: Error) -> (u16, String) {
         let r = e.into_response();
-        let html = r.extensions().get::<Shown>().unwrap().html(Page::default()).unwrap();
+        let page = Page { theme: "auto", active: "", user: None, stats_origin: None };
+        let html = r.extensions().get::<Shown>().unwrap().html(page).unwrap();
         (r.status().as_u16(), html)
     }
 
@@ -122,7 +155,9 @@ mod tests {
     }
 
     #[test]
-    fn signed_out_page_offers_sign_in() {
-        assert!(shown(Error::SignedOut).1.contains(r#"href="/sign-in""#));
+    fn signing_in_returns_to_the_page_asked_for() {
+        let uri = Uri::from_static("/papers?y=2024&s=1");
+        assert_eq!(sign_in_address(&Method::GET, &uri), "/sign-in?next=%2Fpapers%3Fy%3D2024%26s%3D1");
+        assert_eq!(sign_in_address(&Method::POST, &uri), "/sign-in");
     }
 }

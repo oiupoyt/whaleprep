@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block main %}
+{% if let Some(user) = page.user %}
+<h1>Hello, {{ user.name }}</h1>
+<form method="post" action="/sign-out"><button>Sign out</button></form>
+{% else %}
+<h1>Practise with real JEE Main questions</h1>
+<p><a href="/sign-in">Sign in</a></p>
+{% endif %}
+{% endblock %}

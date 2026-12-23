@@ -55,10 +55,15 @@ impl Config {
         if self.test_login {
             ensure!(is_loopback(host(&self.addr)), "test login is only for a loopback address, not {}", self.addr);
             // A tunnel can make a loopback address public, so the origin must be local too.
-            let origin = Url::parse(&self.origin)?;
-            ensure!(origin.host_str().is_some_and(is_loopback), "test login is not allowed with the public origin {origin}");
+            ensure!(self.is_local(), "test login is not allowed with the public origin {}", self.origin);
         }
         Ok(())
+    }
+
+    /// Whether browsers reach the site on this machine. The live site also listens on loopback,
+    /// behind a tunnel, so `addr` cannot tell.
+    pub fn is_local(&self) -> bool {
+        Url::parse(&self.origin).is_ok_and(|origin| origin.host_str().is_some_and(is_loopback))
     }
 }
 
@@ -70,11 +75,11 @@ fn clean_origin(name: &str, raw: &str) -> anyhow::Result<String> {
     Ok(url.origin().ascii_serialization())
 }
 
-fn host(addr: &str) -> &str {
+pub(crate) fn host(addr: &str) -> &str {
     addr.rsplit_once(':').map_or(addr, |(host, _)| host)
 }
 
-fn is_loopback(host: &str) -> bool {
+pub(crate) fn is_loopback(host: &str) -> bool {
     let host = host.trim_start_matches('[').trim_end_matches(']');
     host == "localhost" || host.parse::<IpAddr>().is_ok_and(|ip| ip.is_loopback())
 }
