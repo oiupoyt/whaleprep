@@ -1,0 +1,60 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WhalePrep direction</title>
+<link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:var(--background,#fff);color:var(--foreground,#171717);font:15px/1.45 var(--font-sans,system-ui)}
+.row{display:flex;flex-wrap:wrap;gap:28px 22px;padding:16px;justify-content:center}
+figure{margin:0;width:330px}figcaption{padding:10px 4px 0;color:var(--muted-foreground,#555)}figcaption b{color:var(--foreground,#171717)}
+.ph{--ink:#10263b;--sea:#f3fafc;--shoal:#c3e4ef;--shoal2:#8ecae0;--land:#f6d580;--mag:#b3146b;--ok:#1f6b45;--mut:#48606f;
+ width:330px;height:676px;box-sizing:border-box;background:var(--sea);color:var(--ink);border:2px solid #10263b;border-radius:26px;overflow:hidden;position:relative;font-family:"Source Sans 3",system-ui;font-size:16px;line-height:1.36;display:flex;flex-direction:column}
+.ph h2,.ph h3,.ph .big{font-family:Gabarito,system-ui;margin:0;line-height:1.08;letter-spacing:-.01em}
+.ph button{font:inherit;color:inherit;cursor:pointer}.ph button:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+.top{display:flex;justify-content:space-between;align-items:center;padding:14px 18px 8px}.top b{font:800 18px Gabarito}
+.go{display:block;width:100%;border:0;border-radius:10px;background:var(--mag);color:#fff!important;font:700 18px Gabarito!important;padding:15px}
+.pad{padding:0 18px}.mut{color:var(--mut)}
+.li{display:flex;justify-content:space-between;gap:10px;align-items:center;border:0;border-top:1.5px solid var(--shoal);background:none;width:100%;text-align:left;padding:12px 0}.li b{display:block}
+.days{display:flex;gap:7px}.days i{width:26px;height:26px;border-radius:50%;border:2px solid var(--shoal2);box-sizing:border-box;font:700 12px/22px "Source Sans 3";text-align:center}.days .y{background:var(--land);border-color:var(--ink)}
+.nav{margin-top:auto;display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-top:2px solid var(--ink)}.nav span{padding:13px 0;text-align:center;font-weight:600;font-size:14px}.nav .on{background:var(--land)}
+.map text{font-family:"Source Sans 3";fill:#10263b}.isle{cursor:pointer}.isle:focus{outline:none}.isle:focus .c0,.isle.sel .c0{stroke:#b3146b;stroke-width:2.5}
+.sheet{background:#fff;border-top:2px solid var(--ink);padding:14px 18px}
+.opt{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:#fff;border:2px solid var(--shoal2);border-radius:10px;padding:11px 13px;margin-bottom:8px;min-height:48px}
+.opt i{font:700 14px/26px Gabarito;width:26px;height:26px;border-radius:50%;border:2px solid var(--ink);text-align:center;flex:none;box-sizing:content-box}
+.opt.good{border-color:var(--ok);background:#e2f3e6}.opt.bad{border-color:#a32020;background:#fbe6e3}
+.fb{background:var(--land);border-radius:10px;padding:12px 14px;margin-top:4px}
+.ex{background:#fff}.ex .bar{display:grid;grid-template-columns:1fr auto;padding:12px 16px;border-bottom:2px solid var(--ink);align-items:center}
+.opt.pick{border-color:var(--ink);background:var(--shoal)}.opt.pick i{background:var(--ink);color:#fff}
+.acts{margin-top:auto;display:grid;grid-template-columns:auto 1fr 1.4fr;gap:8px;padding:12px 14px;border-top:2px solid var(--ink)}.acts button{border:2px solid var(--ink);background:#fff;border-radius:10px;min-height:48px;font-weight:600}.acts .p{background:var(--ink);color:#fff}
+</style></head><body><div class="row">
+<figure><div class="ph"><div class="top"><b>WhalePrep</b><span class="days" aria-label="3 of 5 study days done"><i class="y">M</i><i class="y">T</i><i class="y">W</i><i>T</i><i>F</i></span></div>
+<svg class="map" id="hero" viewBox="0 0 330 236" width="330" height="236" aria-label="Your course to Optics"></svg>
+<div class="pad" style="margin-top:12px"><h2 style="font-size:29px;font-weight:800">Next stop, Optics</h2><p class="mut" style="margin:6px 0 12px">You lost 14 marks here last week. Ten questions, about 15 minutes.</p><button class="go">Start 10 questions</button>
+<button class="li" style="margin-top:14px;border-top:0;border-bottom:0"><span><b>6 mistakes are ready to retry</b><span class="mut">Get each one right twice to clear it</span></span></button><button class="li"><span><b>Sit a real paper</b><span class="mut">7 April 2025, evening shift</span></span></button></div>
+<div class="nav"><span class="on">Today</span><span>Syllabus</span><span>Papers</span><span>You</span></div></div><figcaption><b>Today.</b> One clear next step, picked from your own mistakes.</figcaption></figure>
+<figure><div class="ph"><div class="top"><h2 style="font-size:24px;font-weight:800">Physics</h2><span class="mut">4 of 20 charted</span></div><svg class="map" id="map" viewBox="0 0 330 400" width="330" height="400"></svg>
+<div class="sheet"><h3 id="mn" style="font-size:21px"></h3><p id="mt" class="mut" style="margin:4px 0 10px"></p><button class="go" style="padding:12px">Practise this chapter</button></div>
+<div class="nav"><span>Today</span><span class="on">Syllabus</span><span>Papers</span><span>You</span></div></div><figcaption><b>Syllabus.</b> A sea chart that fills in as you master chapters. Tap an island. There is also a plain list view.</figcaption></figure>
+<figure><div class="ph"><div class="top"><span class="mut">Question 4 of 10</span><span class="mut">Optics, 2023</span></div><div class="pad"><p style="font-size:17px;margin:6px 0 14px">A microscope is focused on an object at the bottom of a bucket. If liquid with refractive index 5/3 is poured inside the bucket, the microscope has to be raised by 30 cm to focus the object again. The height of the liquid in the bucket is:</p><div id="opts"></div><div class="fb" id="fb" aria-live="polite">Pick an answer to try it.</div></div>
+<div class="acts" style="grid-template-columns:1fr"><button class="p" id="again">Try again</button></div></div><figcaption><b>Practice.</b> Instant feedback and the working, while the question is fresh. Try it.</figcaption></figure>
+<figure><div class="ph ex"><div class="bar"><span><b>Question 12 of 75</b><br><span class="mut">Physics. Saved 2 seconds ago</span></span><span class="big" style="font-size:25px;font-weight:700">2:14:08</span></div><div class="pad"><p style="font-size:17px;margin:16px 0 14px">The energy of one photon of light with wavelength 500 nm is closest to (hc = 1240 eV nm):</p><button class="opt"><i>1</i>1.24 eV</button><button class="opt pick"><i>2</i>2.48 eV</button><button class="opt"><i>3</i>4.96 eV</button><button class="opt"><i>4</i>6.20 eV</button><button style="background:none;border:0;text-decoration:underline;padding:10px 0">Clear answer</button></div>
+<div class="acts"><button style="padding:0 14px">Back</button><button>Mark for review</button><button class="p">Save and next</button></div></div><figcaption><b>Exam.</b> Decoration switched off. Whole rows are tappable and the save status is real.</figcaption></figure>
+</div><p style="text-align:center;color:var(--muted-foreground,#555);margin:0 0 14px">Mockup with sample progress data.</p>
+<script>
+const NS='http://www.w3.org/2000/svg';function rnd(s){return()=>(s=(s*16807)%2147483647)/2147483647}
+function blob(x,y,r,seed,k){const f=rnd(seed),n=9,p=[];for(let i=0;i<n;i++){const a=i/n*6.283,q=r*(.8+f()*.4)+k;p.push([x+Math.cos(a)*q*1.2,y+Math.sin(a)*q*.86])}
+ let d='';for(let i=0;i<n;i++){const a=p[i],b=p[(i+1)%n],m=[(a[0]+b[0])/2,(a[1]+b[1])/2];d+=(i?'Q'+a+' '+m:'M'+[(p[n-1][0]+a[0])/2,(p[n-1][1]+a[1])/2]+'Q'+a+' '+m)}return d+'Z'}
+function el(p,t,a,x){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x)e.textContent=x;p.append(e);return e}
+function isle(svg,o){const g=el(svg,'g',{class:'isle'});const s=o.s,r=o.r;
+ if(s>0){el(g,'path',{d:blob(o.x,o.y,r,o.k,15),fill:'#c3e4ef'});el(g,'path',{d:blob(o.x,o.y,r,o.k,7),fill:'#8ecae0'})}
+ el(g,'path',{class:'c0',d:blob(o.x,o.y,r,o.k,0),fill:s>=.7?'#f6d580':s>0?'#fdf3d3':'#f3fafc',stroke:'#10263b','stroke-width':1.5,'stroke-dasharray':s>0?'':'4 4'});
+ if(s>=.4)el(g,'path',{d:blob(o.x,o.y,r,o.k,-r*.38),fill:'none',stroke:'#10263b','stroke-width':1,opacity:.55});
+ (o.n.split('|')).forEach((l,i,a)=>el(g,'text',{x:o.x,y:o.y+r*.86+27+i*14-(o.up||0),'text-anchor':'middle','font-size':13,'font-weight':600},l));return g}
+const h=document.getElementById('hero');el(h,'rect',{width:330,height:236,fill:'#f3fafc'});
+isle(h,{x:62,y:58,r:27,k:77,s:.9,n:'Kinematics'});isle(h,{x:158,y:150,r:24,k:912,s:.5,n:'Gravitation'});isle(h,{x:262,y:78,r:36,k:3301,s:.3,n:'Optics'});
+el(h,'path',{d:'M96 70 Q120 92 134 128 M190 146 Q222 138 236 116',fill:'none',stroke:'#b3146b','stroke-width':3,'stroke-dasharray':'9 6'});el(h,'circle',{cx:262,cy:78,r:8,fill:'#b3146b'});el(h,'circle',{cx:262,cy:78,r:15,fill:'none',stroke:'#b3146b','stroke-width':2.5});
+const m=document.getElementById('map');el(m,'rect',{width:330,height:400,fill:'#f3fafc'});
+const C=[{x:66,y:56,r:26,k:77,s:.92,n:'Kinematics'},{x:182,y:48,r:22,k:55,s:.78,n:'Laws of motion'},{x:276,y:100,r:22,k:912,s:.5,n:'Gravitation'},{x:90,y:160,r:31,k:4100,s:.81,n:'Work and energy'},{x:206,y:184,r:27,k:3301,s:.3,n:'Optics'},{x:66,y:270,r:22,k:640,s:.44,n:'Waves'},{x:172,y:300,r:22,k:88,s:0,n:'Rotation'},{x:274,y:264,r:26,k:1212,s:.71,n:'Electrostatics'},{x:262,y:350,r:12,k:19,s:0,n:'Semiconductors'},{x:80,y:350,r:14,k:421,s:0,n:'Magnetism'}];
+const mn=document.getElementById('mn'),mt=document.getElementById('mt');let sel;
+C.forEach(o=>{const g=isle(m,o);g.setAttribute('tabindex',0);g.setAttribute('role','button');g.setAttribute('aria-label',o.n);const f=()=>{sel&&sel.classList.remove('sel');sel=g;g.classList.add('sel');mn.textContent=o.n;mt.textContent=o.s?Math.round(o.s*100)+'% correct on recent questions.'+(o.s>=.7?' Charted.':' 70% puts it on the chart.'):'Not explored yet. Ten questions gets you started.'};g.onclick=f;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}};if(o.n==='Optics')f()});
+const A=['50 cm','18 cm','75 cm','12 cm'],op=document.getElementById('opts'),fb=document.getElementById('fb');
+function draw(){op.innerHTML='';fb.textContent='Pick an answer to try it.';A.forEach((t,i)=>{const b=document.createElement('button');b.className='opt';b.innerHTML='<i>'+(i+1)+'</i>'+t;b.onclick=()=>{[...op.children].forEach((c,j)=>{c.classList.toggle('good',j===2);c.classList.toggle('bad',j===i&&i!==2)});fb.innerHTML='<b>'+(i===2?'Correct.':'Not quite, it is 75 cm.')+'</b> The image rises by h(1 − 1/n) = h(1 − 3/5) = 2h/5. Set 2h/5 = 30 and h = 75 cm.'+(i===2?'':' This one comes back tomorrow.')};op.append(b)})}
+draw();document.getElementById('again').onclick=draw;
+</script></body></html>
