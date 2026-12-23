@@ -372,7 +372,35 @@ async fn deeply_nested_json_does_not_stop_the_server() {
     assert_eq!(t.get("/healthz").await.status(), 200);
 }
 
-/// The two above depend on the limits around the parser. This one is about the parser alone, on a
+#[tokio::test]
+async fn requests_have_a_size_limit() {
+    let t = common::spawn().await;
+    let c = t.login("Asha").await;
+    let padded = |size: usize| format!(r#"{{"theme":"dark"{}}}"#, " ".repeat(size));
+    assert_eq!(c.post_text("/api/theme", &padded(60_000)).await.status(), 200);
+    assert_eq!(c.post_text("/api/theme", &padded(70_000)).await.status(), 422);
+    assert_eq!(c.post_fields("/account/goal", &format!("days=3&x={}", "x".repeat(70_000))).await.status(), 422);
+
+    // The longest save there is, 90 questions each with the longest answer, is far below that.
+    let item = json!({ "qid": 14_000, "seq": 1_766_476_800_000_i64, "value": "-1234567890.123456789", "marked": false, "ms": 10_800_000 });
+    assert!(90 * (item.to_string().len() + 1) < 15_000);
+}
+
+#[tokio::test]
+async fn google_tokens_have_a_size_limit() {
+    let t = common::spawn_with_google().await;
+    let sign_in = async |name: usize| {
+        let token = token("g1", "asha@example.com", &"a".repeat(name));
+        (token.len(), t.post_form("/sign-in/google", &[("credential", &token)]).await.status().as_u16())
+    };
+    // Google's are normally under 2,000 characters.
+    let (size, status) = sign_in(2_000).await;
+    assert!(size > 3_000 && status == 303, "{size} {status}");
+    let (size, status) = sign_in(3_000).await;
+    assert!((4_097..6_000).contains(&size) && status == 401, "{size} {status}");
+}
+
+/// The tests above also depend on limits around the parser. This one is about the parser alone, on a
 /// stack as small as the server's.
 #[test]
 fn the_json_parser_counts_depth_everywhere() {

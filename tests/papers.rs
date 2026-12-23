@@ -15,11 +15,17 @@ async fn asks_for_40_gets_40() {
     assert_eq!(t.qids(&p).await.into_iter().collect::<HashSet<_>>().len(), 40, "no repeats");
 }
 
+/// One chapter holds 25 questions. Asking for 10 must draw different ones, not the same in another order.
 #[tokio::test]
 async fn same_choice_gives_a_new_paper() {
     let (t, c) = user().await;
-    let w = json!({ "count": 20 });
-    assert_ne!(t.qids(&c.build(w.clone()).await).await, t.qids(&c.build(w).await).await);
+    let mut drawn = HashSet::new();
+    for _ in 0..3 {
+        let mut qids = t.qids(&c.build(json!({ "count": 10, "units": [1] })).await).await;
+        qids.sort();
+        drawn.insert(qids);
+    }
+    assert_eq!(drawn.len(), 3);
 }
 
 #[tokio::test]

@@ -5,7 +5,7 @@ mod results;
 mod voyage;
 
 use axum::Router;
-use axum::extract::{Request, State};
+use axum::extract::{DefaultBodyLimit, Request, State};
 use axum::http::HeaderValue;
 use axum::http::header::{CACHE_CONTROL, CONTENT_SECURITY_POLICY, ORIGIN};
 use axum::middleware::{Next, from_fn_with_state};
@@ -18,6 +18,9 @@ use crate::Ctx;
 use crate::{attempts, papers};
 use crate::auth::{self, User};
 use crate::error::{Error, show_errors};
+
+/// The longest request a page sends is a whole exam's answers, under 15 KB.
+const MAX_BODY: usize = 64 * 1024;
 
 /// What base.html needs. Every template has this as its `page` field; get it from
 /// `Viewer::page` or `User::page`.
@@ -42,6 +45,7 @@ pub fn app(ctx: Ctx) -> Router {
         .merge(results::routes())
         .merge(account::routes())
         .nest_service("/static", ServeDir::new(&ctx.cfg.static_dir))
+        .layer(DefaultBodyLimit::max(MAX_BODY))
         .fallback(async || Error::NotFound)
         .method_not_allowed_fallback(async || Error::NotFound)
         .layer(from_fn_with_state(ctx.clone(), same_origin))
