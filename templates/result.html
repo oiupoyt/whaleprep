@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Your result | WhalePrep{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/question.css"><link rel="stylesheet" href="/static/css/learn.css"><link rel="stylesheet" href="/static/css/papers.css">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ page.asset("css/question.css") }}"><link rel="stylesheet" href="{{ page.asset("css/learn.css") }}"><link rel="stylesheet" href="{{ page.asset("css/papers.css") }}">{% endblock %}
 {% block main %}
 <script type="application/json" id="result-data">{{ data|json|safe }}</script>
 <div class="page">
@@ -56,4 +56,4 @@
   <div data-share-box data-url="{{ share_url }}"></div>
 </div>
 {% endblock %}
-{% block scripts %}<script type="module" src="/static/js/result.js"></script>{% endblock %}
+{% block scripts %}<script type="module" src="{{ page.asset("js/result.js") }}"></script>{% endblock %}

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Mistakes | WhalePrep{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/learn.css">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ page.asset("css/learn.css") }}">{% endblock %}
 {% block main %}
 <div class="page">
   {% if due > 0 %}<h1>{{ due }} {% if due == 1 %}mistake{% else %}mistakes{% endif %} to retry</h1>

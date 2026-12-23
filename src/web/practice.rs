@@ -74,12 +74,13 @@ async fn start(State(ctx): State<Ctx>, user: User, Checked(Form(form)): Checked<
 struct SessionPage<'a> {
     page: Page<'a>,
     title: &'a str,
+    maths: bool,
     data: &'a Session,
 }
 
 async fn session_page(State(ctx): State<Ctx>, user: User, Path(id): Path<String>) -> Result<Html<String>, Error> {
     let session = session(&ctx, &user.id, &id).await?;
-    let html = SessionPage { page: user.page(&ctx, "practice"), title: &session.title, data: &session }.render()?;
+    let html = SessionPage { page: user.page(&ctx, "practice"), title: &session.title, maths: session.maths, data: &session }.render()?;
     Ok(Html(html))
 }
 

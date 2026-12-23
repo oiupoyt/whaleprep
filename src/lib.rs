@@ -1,9 +1,11 @@
+pub mod assets;
 pub mod attempts;
 pub mod auth;
 pub mod bank;
 pub mod config;
 pub mod db;
 pub mod error;
+pub mod figures;
 pub mod google;
 mod limit;
 pub mod marking;
@@ -20,7 +22,9 @@ use tokio::sync::{Mutex, OnceCell};
 
 pub use web::app;
 
+use assets::Assets;
 use config::Config;
+use figures::Figures;
 use google::Google;
 use limit::Limiter;
 use time::Clock;
@@ -30,6 +34,8 @@ pub struct App {
     pub cfg: Config,
     pub google: Option<Google>,
     pub clock: Clock,
+    pub assets: Assets,
+    pub figures: Figures,
     pub(crate) front: OnceCell<web::front::Front>,
     writing: Arc<Mutex<()>>,
     pub(crate) limiter: Limiter,
@@ -50,7 +56,8 @@ impl App {
         if google.is_none() {
             tracing::warn!("GOOGLE_CLIENT_ID is unset: nobody can sign in with Google");
         }
-        Ok(Self { db, cfg, google, clock, front: OnceCell::new(), writing: Arc::default(), limiter: Limiter::default() })
+        let (assets, figures) = (Assets::load(&cfg.static_dir)?, Figures::new(&cfg.static_dir));
+        Ok(Self { db, cfg, google, clock, assets, figures, front: OnceCell::new(), writing: Arc::default(), limiter: Limiter::default() })
     }
 
     /// Begins a change to the student database. It takes the write lock at once, so whatever is read

@@ -141,7 +141,8 @@ mod tests {
 
     fn shown(e: Error) -> (u16, String) {
         let r = e.into_response();
-        let page = Page { theme: "auto", active: "", user: None, stats_origin: None, origin: "" };
+        let assets = crate::assets::Assets::default();
+        let page = Page { theme: "auto", active: "", user: None, stats_origin: None, origin: "", assets: &assets };
         let html = r.extensions().get::<Shown>().unwrap().html(page).unwrap();
         (r.status().as_u16(), html)
     }

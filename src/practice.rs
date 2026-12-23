@@ -4,7 +4,7 @@ use serde::Serialize;
 use sqlx::types::Json;
 
 use crate::App;
-use crate::bank::{Kind, held, is_possible, is_right, rich};
+use crate::bank::{Kind, has_maths, held, is_possible, is_right, rich};
 use crate::error::Error;
 use crate::marking::CURRENT;
 use crate::progress::{in_days, next, record, unit_stage};
@@ -145,7 +145,7 @@ pub async fn answer(app: &App, user: &str, practice: &str, qid: i64, value: &str
     };
     tx.commit().await?;
     let back_on = due.map(|day| in_days(day - ist_day(now)));
-    Ok(Marked { feedback: Feedback { try_id, right, answer: correct, solution_html: rich(&question.solution), back_on }, stage })
+    Ok(Marked { feedback: Feedback { try_id, right, answer: correct, solution_html: rich(&question.solution, &app.figures), back_on }, stage })
 }
 
 /// Notes why an answer went wrong.
@@ -171,6 +171,9 @@ pub struct Session {
     pub answers: BTreeMap<i64, Given>,
     #[serde(skip)]
     pub title: String,
+    /// Whether the question it opens on has maths.
+    #[serde(skip)]
+    pub maths: bool,
 }
 
 #[derive(Serialize)]
@@ -223,26 +226,31 @@ pub async fn session(app: &App, user: &str, id: &str) -> Result<Session, Error> 
     let today = ist_day(app.clock.now());
 
     let (mut questions, mut answers) = (Vec::new(), BTreeMap::new());
+    let mut maths = None;
     for question in held(&app.db, &qids).await? {
+        let has_maths = has_maths(&question);
         let Some(answer) = question.answer else { continue };
         if let Some(tried) = tried.iter().find(|tried| tried.qid == question.id) {
             let feedback = Feedback {
                 try_id: tried.id,
                 right: tried.is_right,
                 answer,
-                solution_html: rich(&question.solution),
+                solution_html: rich(&question.solution, &app.figures),
                 back_on: tried.due_day.map(|day| in_days(day - today)),
             };
             answers.insert(question.id, Given { value: tried.value.clone(), reason: tried.reason.clone(), feedback });
+        }
+        if !answers.contains_key(&question.id) {
+            maths.get_or_insert(has_maths);
         }
         questions.push(Asked {
             id: question.id,
             subject: question.subject,
             unit: question.unit,
             kind: question.kind,
-            stem: rich(&question.stem),
-            options: question.options.iter().map(|option| rich(option)).collect(),
+            stem: rich(&question.stem, &app.figures),
+            options: question.options.iter().map(|option| rich(option, &app.figures)).collect(),
         });
     }
-    Ok(Session { id: id.into(), unit_id, stage_before, stage, questions, answers, title })
+    Ok(Session { id: id.into(), unit_id, stage_before, stage, questions, answers, title, maths: maths.unwrap_or(false) })
 }

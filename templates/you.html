@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}You | WhalePrep{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/learn.css"><link rel="stylesheet" href="/static/css/papers.css">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ page.asset("css/learn.css") }}"><link rel="stylesheet" href="{{ page.asset("css/papers.css") }}">{% endblock %}
 {% block main %}
 <div class="page you">
   <h1>{{ name }}</h1>
@@ -39,4 +39,4 @@
   </dialog>
 </div>
 {% endblock %}
-{% block scripts %}<script type="module" src="/static/js/you.js"></script>{% endblock %}
+{% block scripts %}<script type="module" src="{{ page.asset("js/you.js") }}"></script>{% endblock %}

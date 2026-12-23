@@ -103,7 +103,7 @@ async fn only_static_files_may_be_kept_by_the_browser() {
         assert_eq!(c.get(path).await.headers()["cache-control"], "no-store", "{path}");
     }
     assert_eq!(c.post("/sign-out").await.headers()["cache-control"], "no-store");
-    assert!(t.get("/static/favicon.png").await.headers().get("cache-control").is_none());
+    assert_eq!(t.get("/static/favicon.png").await.headers()["cache-control"], "public, max-age=300");
 }
 
 #[tokio::test]
@@ -167,7 +167,6 @@ async fn static_files_are_served() {
     let r = t.get("/static/favicon.png").await;
     assert_eq!(r.status(), 200);
     assert_eq!(r.headers()["content-type"], "image/png");
-    assert!(r.headers().get("cache-control").is_none());
 }
 
 /// The exam page fetches every figure ahead, so the paper still works offline.
@@ -182,7 +181,7 @@ async fn figures_may_be_kept_by_the_browser() {
         let r = t.get(path).await;
         assert_eq!((r.status().as_u16(), r.headers()["cache-control"].to_str().unwrap()), (200, "public, max-age=604800"));
     }
-    assert!(t.get("/static/qimg/none.webp").await.headers().get("cache-control").is_none());
+    assert_eq!(t.get("/static/qimg/none.webp").await.headers()["cache-control"], "no-store");
 }
 
 #[tokio::test]

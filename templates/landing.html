@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}WhalePrep: practice for JEE Main{% endblock %}
-{% block head %}<meta name="description" content="Practise real JEE Main questions by chapter, or sit past papers with one clock. Free."><meta property="og:title" content="WhalePrep: practice for JEE Main"><meta property="og:description" content="Practise real JEE Main questions by chapter, or sit past papers with one clock. Free."><link rel="stylesheet" href="/static/css/map.css"><link rel="stylesheet" href="/static/css/question.css"><link rel="stylesheet" href="/static/css/learn.css">{% endblock %}
+{% block head %}{% for module in page.modules("js/landing.js") %}<link rel="modulepreload" href="{{ module }}">{% endfor %}{% if maths %}<link rel="modulepreload" href="{{ page.asset("katex/katex.min.js") }}">{% endif %}<meta name="description" content="Practise real JEE Main questions by chapter, or sit past papers with one clock. Free."><meta property="og:title" content="WhalePrep: practice for JEE Main"><meta property="og:description" content="Practise real JEE Main questions by chapter, or sit past papers with one clock. Free."><link rel="stylesheet" href="{{ page.asset("css/map.css") }}"><link rel="stylesheet" href="{{ page.asset("css/question.css") }}"><link rel="stylesheet" href="{{ page.asset("css/learn.css") }}">{% endblock %}
 {% block main %}
 <script type="application/json" id="sample-data">{{ sample|json|safe }}</script>
 <div class="landing">
@@ -39,4 +39,4 @@
   <footer class="landing-foot"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></footer>
 </div>
 {% endblock %}
-{% block scripts %}<script type="module" src="/static/js/landing.js"></script>{% endblock %}
+{% block scripts %}<script type="module" src="{{ page.asset("js/landing.js") }}"></script>{% endblock %}

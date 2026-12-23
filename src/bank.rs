@@ -4,6 +4,9 @@ use serde::Serialize;
 use sqlx::sqlite::SqliteExecutor;
 
 use crate::error::Error;
+use crate::figures::{Figure, Figures};
+
+const FIGURES: &str = "/static/qimg/";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, sqlx::Type)]
 #[serde(rename_all = "lowercase")]
@@ -98,6 +101,12 @@ pub async fn units<'e>(db: impl SqliteExecutor<'e>) -> Result<Vec<Unit>, Error> 
     .await?)
 }
 
+/// Whether a question's text or options hold maths, which needs KaTeX.
+pub(crate) fn has_maths(q: &Question) -> bool {
+    let maths = |text: &str| [r"\(", r"\[", "$$"].iter().any(|mark| text.contains(mark));
+    maths(&q.stem) || q.options.iter().any(|option| maths(option))
+}
+
 /// Whether a student could have given this as an answer. A blank is possible.
 pub(crate) fn is_possible(kind: Kind, value: &str) -> bool {
     value.is_empty()
@@ -132,7 +141,7 @@ pub fn is_right(kind: Kind, answer: &str, given: &str) -> bool {
 
 /// Cleans question HTML for display: keeps the tags below without attributes and figures from
 /// /static/qimg/, and escapes the rest. The importer cleans too; this guards against edited rows.
-pub fn rich(s: &str) -> String {
+pub fn rich(s: &str, figures: &Figures) -> String {
     const ALLOWED: &[&str] = &[
         "br", "p", "sup", "sub", "b", "strong", "i", "em", "u", "ol", "ul",
         "li", "table", "tbody", "thead", "tr", "th", "td", "span",
@@ -160,7 +169,7 @@ pub fn rich(s: &str) -> String {
         }
         if after_lt.get(..3).is_some_and(|name| name.eq_ignore_ascii_case("img"))
             && !after_lt[3..].starts_with(|c: char| c.is_alphanumeric())
-            && let Some((clean, after_tag)) = image(&after_lt[3..])
+            && let Some((clean, after_tag)) = image(&after_lt[3..], figures)
         {
             o.push_str(&clean.unwrap_or_default());
             rest = after_tag;
@@ -199,9 +208,9 @@ pub fn rich(s: &str) -> String {
     o
 }
 
-/// Reads an img tag from just after `<img`. Gives a tag rebuilt from its src and alt, or `None` if
+/// Reads an img tag from just after `<img`. Gives a tag rebuilt from its src and alt, with its version and size, or `None` if
 /// it is not a plain local figure, and the text after it. An unfinished tag gives `None` overall.
-fn image(tag: &str) -> Option<(Option<String>, &str)> {
+fn image<'a>(tag: &'a str, figures: &Figures) -> Option<(Option<String>, &'a str)> {
     let (mut src, mut alt): (Option<&str>, Option<&str>) = (None, None);
     let mut has_handler = false;
     let mut rest = tag;
@@ -210,7 +219,12 @@ fn image(tag: &str) -> Option<(Option<String>, &str)> {
         if let Some(after_tag) = rest.strip_prefix('>') {
             let src = src.filter(|src| !has_handler && is_figure(src));
             let alt = alt.map(|alt| format!(r#" alt="{}""#, quote_safe(alt))).unwrap_or_default();
-            return Some((src.map(|src| format!(r#"<img src="{src}"{alt}>"#)), after_tag));
+            let tag = src.map(|src| match src.strip_prefix(FIGURES).and_then(|name| figures.get(name)) {
+                Some(Figure { version, size: Some((width, height)) }) => format!(r#"<img src="{src}?v={version}"{alt} width="{width}" height="{height}">"#),
+                Some(Figure { version, size: None }) => format!(r#"<img src="{src}?v={version}"{alt}>"#),
+                None => format!(r#"<img src="{src}"{alt}>"#),
+            });
+            return Some((tag, after_tag));
         }
         let end = rest.find(|c: char| c.is_ascii_whitespace() || matches!(c, '/' | '>' | '='))?;
         let name = rest[..end].to_ascii_lowercase();
@@ -233,8 +247,8 @@ fn image(tag: &str) -> Option<(Option<String>, &str)> {
 }
 
 /// Figures lie in /static/qimg/, and those from NTA's own papers in nta/ inside it.
-fn is_figure(src: &str) -> bool {
-    src.strip_prefix("/static/qimg/").is_some_and(|path| {
+pub(crate) fn is_figure(src: &str) -> bool {
+    src.strip_prefix(FIGURES).is_some_and(|path| {
         let file = path.strip_prefix("nta/").unwrap_or(path);
         file.starts_with(|c: char| c != '.') && file.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
     })
@@ -248,6 +262,10 @@ fn quote_safe(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn rich(s: &str) -> String {
+        super::rich(s, &Figures::default())
+    }
 
     #[test]
     fn option_letters_ignore_case_and_spaces() {

@@ -4,7 +4,7 @@ use serde::Serialize;
 
 use crate::App;
 use crate::auth::Viewer;
-use crate::bank::{Kind, questions, rich};
+use crate::bank::{Kind, has_maths, questions, rich};
 use crate::error::Error;
 use crate::papers::real_papers;
 use crate::web::Page;
@@ -17,6 +17,7 @@ const SAMPLE: i64 = 7428;
 #[derive(Clone)]
 pub struct Front {
     sample: Sample,
+    maths: bool,
     sample_from: String,
     questions: String,
     papers: String,
@@ -40,6 +41,7 @@ struct Sample {
 #[template(path = "landing.html")]
 struct LandingPage<'a> {
     page: Page<'a>,
+    maths: bool,
     sample: &'a Sample,
     sample_from: &'a str,
     questions: &'a str,
@@ -51,6 +53,7 @@ pub(super) async fn landing(app: &App, viewer: &Viewer) -> Result<Response, Erro
     let front = app.front.get_or_try_init(|| load(app)).await?;
     let page = LandingPage {
         page: viewer.page(app, ""),
+        maths: front.maths,
         sample: &front.sample,
         sample_from: &front.sample_from,
         questions: &front.questions,
@@ -77,6 +80,7 @@ async fn load(app: &App) -> Result<Front, Error> {
     let from = papers.iter().find(|p| p.id == paper).ok_or_else(|| anyhow::anyhow!("paper {paper} is not published"))?;
     let question = questions(&app.db, &[id]).await?.remove(0);
     Ok(Front {
+        maths: has_maths(&question),
         sample_from: format!("JEE Main, {}", from.when()),
         questions: grouped(count),
         papers: grouped(papers.len() as i64),
@@ -86,10 +90,10 @@ async fn load(app: &App) -> Result<Front, Error> {
             subject: question.subject,
             unit: question.unit,
             kind: question.kind,
-            stem: rich(&question.stem),
-            options: question.options.iter().map(|option| rich(option)).collect(),
+            stem: rich(&question.stem, &app.figures),
+            options: question.options.iter().map(|option| rich(option, &app.figures)).collect(),
             answer: question.answer.unwrap_or_default(),
-            solution: rich(&question.solution),
+            solution: rich(&question.solution, &app.figures),
         },
     })
 }
