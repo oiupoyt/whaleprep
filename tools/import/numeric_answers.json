@@ -7198,8 +7198,10 @@
 "status": "unsure"
 },
 "RZBFFArevFDXMHs4lbjgy2xukfayia4h": {
-"value": "476",
-"status": "agreed"
+"value": null,
+"status": "unsure",
+"read": "476",
+"note": "NTA's final key for 2020 (question 40503611254) marks 5. The source marks 476. The key may be wrong: worked out again, the answer is 476."
 },
 "RhDgRy3oAgbUFBBEoo7k9k2k5fommlo": {
 "value": "4",
@@ -7288,8 +7290,10 @@
 "status": "agreed"
 },
 "UOvglC2aM95pkP0b7Qjgy2xukfrunzzc": {
-"value": "194",
-"status": "agreed"
+"value": null,
+"status": "unsure",
+"read": "194",
+"note": "NTA's final key for 2020 (question 40503611480) marks 275. The source marks 194. The key may be wrong: worked out again, the answer is 194."
 },
 "UOz9RWhqE536lvPDXO1kltjjskc": {
 "value": "492",
@@ -7316,8 +7320,10 @@
 "status": "agreed"
 },
 "UzyUq4WsiPnAZCPv0gjgy2xukf2dxuys": {
-"value": "142",
-"status": "agreed"
+"value": null,
+"status": "unsure",
+"read": "142",
+"note": "NTA's final key for 2020 (question 40503610903) marks 58. The source marks 142. The key may be wrong: worked out again, the answer is 142."
 },
 "V2JMW23vCOnBpjSIYgjgy2xukg4nsvx5": {
 "value": "101",
@@ -7604,8 +7610,10 @@
 "status": "agreed"
 },
 "diJPB66bx97pr0xEkxjgy2xukev4tlaz": {
-"value": "4",
-"status": "agreed"
+"value": null,
+"status": "unsure",
+"read": "4",
+"note": "NTA's final key for 2020 (question 40503610578) marks 36. The source marks 4. The key may be wrong: worked out again, the answer is 4."
 },
 "dwSgKUsyRIPv9cmnaZ7k9k2k5e4ld1s": {
 "value": "30",
@@ -11176,8 +11184,10 @@
 "status": "agreed"
 },
 "qZbk4rMUt8oWwODizOjgy2xukeyhhaiq": {
-"value": "326400",
-"status": "agreed"
+"value": null,
+"status": "unsure",
+"read": "326400",
+"note": "NTA's final key for 2020 (question 40503610752) marks -326400. The source marks 326400."
 },
 "qbRvgJn6hv5comatCj7k9k2k5hketjb": {
 "value": "2454",
