@@ -113,7 +113,8 @@ fn is_decimal(s: &str) -> bool {
     digits(whole) && digits(part) && !part.is_empty() && !s.is_empty()
 }
 
-/// A whole-number answer needs the exact value. Other numbers may be off by 0.1%, plus a hair for float error.
+/// A whole-number answer needs the exact value. Others may be rounded to two decimals, as NTA accepts,
+/// or be off by 0.1%, plus a hair for float error.
 pub fn is_right(kind: Kind, answer: &str, given: &str) -> bool {
     let (answer, given) = (answer.trim(), given.trim());
     if given.is_empty() {
@@ -123,7 +124,7 @@ pub fn is_right(kind: Kind, answer: &str, given: &str) -> bool {
         Kind::Mcq => given.eq_ignore_ascii_case(answer),
         Kind::Num => match (answer.parse::<f64>(), given.parse::<f64>()) {
             (Ok(answer), Ok(given)) if answer.fract() == 0.0 => given == answer,
-            (Ok(answer), Ok(given)) => (given - answer).abs() <= answer.abs() * 1e-3 + 1e-6,
+            (Ok(answer), Ok(given)) => (given - answer).abs() <= (answer.abs() * 1e-3).max(0.005) + 1e-6,
             _ => false,
         },
     }
@@ -273,11 +274,17 @@ mod tests {
     }
 
     #[test]
-    fn other_numbers_may_be_off_by_a_tenth_of_a_percent() {
-        for (answer, near) in [("20.5", "20.52"), ("20.5", "20.48"), ("0.25", ".25"), ("-0.25", "-.2502"), ("1234.5", "1235.7")] {
+    fn other_numbers_may_be_rounded_to_two_decimals_or_off_by_a_tenth_of_a_percent() {
+        for (answer, near) in [
+            ("0.3675", "0.37"), ("0.3675", "0.3675"), ("0.3675", ".3625"), ("-0.3675", "-0.37"), ("0.25", "0.255"),
+            ("20.5", "20.52"), ("20.5", "20.48"), ("1234.5", "1235.7"),
+        ] {
             assert!(is_right(Kind::Num, answer, near), "{answer} {near}");
         }
-        for (answer, far) in [("20.5", "20.53"), ("0.25", "0.2503"), ("-0.25", "0.25"), ("-0.25", "-.2503"), ("1234.5", "1235.8")] {
+        for (answer, far) in [
+            ("0.3675", "0.38"), ("0.3675", "0.36"), ("0.3675", "0.4"), ("-0.3675", "0.37"), ("0.25", "0.256"),
+            ("20.5", "20.53"), ("20.5", "21"), ("1234.5", "1235.8"),
+        ] {
             assert!(!is_right(Kind::Num, answer, far), "{answer} {far}");
         }
     }
