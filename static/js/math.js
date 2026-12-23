@@ -13,9 +13,11 @@ let ready;
 
 function load() {
   return ready ??= (async () => {
-    const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('../katex/katex.min.css', import.meta.url).href });
-    const styled = new Promise((done, fail) => { link.onload = done; link.onerror = () => { link.remove(); fail(new Error('maths styles did not load')); }; });
-    document.head.append(link);
+    // Pages that are sure to have maths already ask for these files in their head.
+    const href = new URL('../katex/katex.min.css', import.meta.url).href, there = [...document.querySelectorAll('link[rel=stylesheet]')].find(l => l.href === href);
+    const link = there || Object.assign(document.createElement('link'), { rel: 'stylesheet', href });
+    const styled = there?.sheet ? null : new Promise((done, fail) => { link.onload = done; link.onerror = () => { link.remove(); fail(new Error('maths styles did not load')); }; });
+    if (!there) document.head.append(link);
     await Promise.all([styled, import('../katex/katex.min.js').then(() => import('../katex/auto-render.min.js'))]);
     window.katex.render(OLD_TEX, document.createElement('span'), { macros, strict: 'ignore' }); // keeps the definitions in `macros`
   })().catch(e => { ready = undefined; throw e; });
@@ -59,7 +61,16 @@ export async function renderMath(root = document.body) {
     throwOnError: false, strict: 'ignore', trust: false, errorColor: 'inherit', macros, preProcess: inner,
   }));
   say(root);
-  fit(root);
-  sizes?.observe(root);
+  // The observer reports once at the next layout, before anything is painted, so measuring here would only do it twice.
+  if (sizes) sizes.observe(root); else fit(root);
   return true;
+}
+
+// The first question on a page stays hidden until its maths is drawn in the right fonts, so nothing jumps.
+// On a bad connection it is shown after `most` milliseconds whatever has arrived.
+export async function showWhenDrawn(box, drawn, most = 1500) {
+  box.classList.add('settling');
+  const late = new Promise(done => setTimeout(done, most));
+  await Promise.race([late, Promise.resolve(drawn).then(() => new Promise(done => requestAnimationFrame(done))).then(() => document.fonts?.ready)]);
+  box.classList.remove('settling');
 }

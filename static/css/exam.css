@@ -12,7 +12,6 @@
 .exam-clock { flex: none; font: 700 30px/1 var(--head); font-variant-numeric: tabular-nums; letter-spacing: -0.015em; }
 
 .exam-body { flex: 1; min-width: 0; padding: 16px; }
-.exam-body.settling { visibility: hidden; }
 .exam-alert:empty { display: none; }
 .exam-buttons { position: sticky; bottom: 0; z-index: 4; display: grid; grid-template-columns: 1fr 1fr; gap: 9px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--panel); border-top: 2px solid var(--line); }
 .exam-buttons .btn { padding: 6px 8px; }

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ title }}{% endblock %}
-{% block head %}{% for module in page.modules("js/exam.js") %}<link rel="modulepreload" href="{{ module }}">{% endfor %}{% if maths %}<link rel="modulepreload" href="{{ page.asset("katex/katex.min.js") }}">{% endif %}<link rel="stylesheet" href="{{ page.asset("css/question.css") }}"><link rel="stylesheet" href="{{ page.asset("css/exam.css") }}">{% endblock %}
+{% block head %}{% for module in page.modules("js/exam.js") %}<link rel="modulepreload" href="{{ module }}">{% endfor %}{% if maths %}{% include "maths_head.html" %}{% endif %}<link rel="stylesheet" href="{{ page.asset("css/question.css") }}"><link rel="stylesheet" href="{{ page.asset("css/exam.css") }}">{% endblock %}
 {% block shell %}{% endblock %}
 {% block main %}
 <script type="application/json" id="exam-data">{{ data|json|safe }}</script>

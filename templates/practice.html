@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ title }} | WhalePrep{% endblock %}
-{% block head %}{% for module in page.modules("js/practice.js") %}<link rel="modulepreload" href="{{ module }}">{% endfor %}{% if maths %}<link rel="modulepreload" href="{{ page.asset("katex/katex.min.js") }}">{% endif %}<link rel="stylesheet" href="{{ page.asset("css/map.css") }}"><link rel="stylesheet" href="{{ page.asset("css/question.css") }}"><link rel="stylesheet" href="{{ page.asset("css/learn.css") }}">{% endblock %}
+{% block head %}{% for module in page.modules("js/practice.js") %}<link rel="modulepreload" href="{{ module }}">{% endfor %}{% if maths %}{% include "maths_head.html" %}{% endif %}<link rel="stylesheet" href="{{ page.asset("css/map.css") }}"><link rel="stylesheet" href="{{ page.asset("css/question.css") }}"><link rel="stylesheet" href="{{ page.asset("css/learn.css") }}">{% endblock %}
 {% block main %}
 <script type="application/json" id="practice-data">{{ data|json|safe }}</script>
 <noscript><p class="notice bad"><b>Practice needs JavaScript.</b> Turn it on in your browser settings and reload the page.</p></noscript>

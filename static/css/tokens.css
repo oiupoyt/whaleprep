@@ -33,6 +33,7 @@
 :root {
   --head: "Jost", "Futura", "Century Gothic", system-ui, sans-serif;
   --text: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --google-type: var(--text); /* Google asks for its own font on its button: use "Google Sans" here if a review insists */
 }
 
 [data-theme="dark"] {

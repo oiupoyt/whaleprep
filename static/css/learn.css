@@ -95,8 +95,10 @@
 .landing-facts dd { margin: 4px 0 0; color: var(--mute); }
 .landing-foot { display: flex; gap: 20px; padding: 18px 16px 28px; border-top: 2px solid var(--line); }
 .landing-foot a { padding: 6px 0; }
+/* Only the letters of "Sign in with Google", 3 KB, and only fetched if --google-type names it. */
+@font-face { font-family: "Google Sans"; font-weight: 600; font-display: swap; src: url("../fonts/google-sans-button.woff2") format("woff2"); }
 /* Google's own measures for this button, 1.3 times as large: 12, 20, 10 and 12 px across, 40 high. */
-.google { display: inline-flex; align-items: center; min-height: 52px; margin: 0 0 16px; padding-right: 16px; font-weight: 600; font-size: 18px; text-decoration: none; color: var(--google-ink); background: var(--google); border: 1px solid var(--google-edge); }
+.google { display: inline-flex; align-items: center; min-height: 52px; margin: 0 0 16px; padding-right: 16px; font: 600 18px/1.45 var(--google-type); text-decoration: none; color: var(--google-ink); background: var(--google); border: 1px solid var(--google-edge); }
 .google span { display: grid; place-items: center; align-self: stretch; width: 50px; margin-right: 5px; background: var(--google-plate); }
 [data-theme="dark"] .google span { margin-right: 13px; } /* here the white square shows, so the words need room beside it */
 @media (prefers-color-scheme: dark) { [data-theme="auto"] .google span { margin-right: 13px; } }

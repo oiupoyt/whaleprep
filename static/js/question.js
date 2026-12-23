@@ -1,5 +1,6 @@
 // Drawing a bank question: text, figures, options and the number box. Shared by the exam, practice and the front page.
-import { renderMath } from './math.js';
+import { renderMath, showWhenDrawn } from './math.js';
+export { showWhenDrawn };
 
 export const LETTERS = ['A', 'B', 'C', 'D'];
 // Single keys can be turned off on the account page: speech input and stray presses can set them off.
@@ -170,6 +171,9 @@ export function numberBox(id, onChange) {
 }
 
 // Draws the maths in one card and, if the maths files are missing, says so with a way to try again.
+// Work that can wait until the page has nothing better to do. Safari has no requestIdleCallback.
+export const whenIdle = work => (window.requestIdleCallback ? requestIdleCallback(work, { timeout: 4000 }) : setTimeout(work, 600));
+
 export async function drawMaths(card) {
   if (await renderMath(card)) return;
   if (card.querySelector('[data-maths-help]')) return;
