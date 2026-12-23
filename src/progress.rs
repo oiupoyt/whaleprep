@@ -56,29 +56,44 @@ pub struct Overview {
     pub current: Option<i64>,
 }
 
-#[derive(Default, sqlx::FromRow)]
+#[derive(sqlx::FromRow)]
 struct Record {
     unit_id: i64,
     tries: i64,
     recent: i64,
     recent_right: i64,
-    /// Marks missed in the last two weeks.
+    /// Marks missed in the recent ones, counting what was taken away.
     lost: i64,
     last_at: i64,
     last_id: i64,
 }
 
+impl Record {
+    fn stage(&self) -> u8 {
+        stage_of(self.recent_right as usize, self.recent as usize)
+    }
+
+    fn lit(&self) -> bool {
+        self.stage() == 4
+    }
+
+    fn loss(&self) -> String {
+        match self.recent {
+            1 => format!("You lost {} marks on your last question here.", self.lost),
+            recent => format!("You lost {} marks in your last {recent} questions here.", self.lost),
+        }
+    }
+}
+
 pub async fn overview(app: &App, user: &str) -> Result<Overview, Error> {
-    let now = app.clock.now();
     let units = units(&app.db).await?;
     let records: Vec<Record> = sqlx::query_as(
         "SELECT unit_id, count(*) AS tries, sum(n<=?1) AS recent, sum(n<=?1 AND is_right) AS recent_right,
-           sum(CASE WHEN NOT is_right AND at>=?2 THEN ?3-marks ELSE 0 END) AS lost, max(at) AS last_at, max(id) AS last_id
-         FROM (SELECT *, row_number() OVER(PARTITION BY unit_id ORDER BY at DESC, id DESC) AS n FROM tries WHERE user_id=?4)
+           sum(CASE WHEN n<=?1 AND NOT is_right THEN ?2-marks ELSE 0 END) AS lost, max(at) AS last_at, max(id) AS last_id
+         FROM (SELECT *, row_number() OVER(PARTITION BY unit_id ORDER BY at DESC, id DESC) AS n FROM tries WHERE user_id=?3)
          GROUP BY unit_id",
     )
     .bind(RECENT as i64)
-    .bind(now - 14 * 24 * 3_600_000)
     .bind(CURRENT.right)
     .bind(user)
     .fetch_all(&app.db)
@@ -90,14 +105,14 @@ pub async fn overview(app: &App, user: &str) -> Result<Overview, Error> {
     let islands = units
         .into_iter()
         .map(|unit| {
-            let (tries, recent, right) = records.get(&unit.id).map_or((0, 0, 0), |r| (r.tries, r.recent, r.recent_right));
+            let record = records.get(&unit.id);
             Island {
                 unit_id: unit.id,
                 name: unit.name,
                 subject: unit.subject,
-                stage: stage_of(right as usize, recent as usize),
-                accuracy: (recent > 0).then(|| (100 * right / recent) as u8),
-                tries,
+                stage: record.map_or(0, Record::stage),
+                accuracy: record.map(|record| (100 * record.recent_right / record.recent) as u8),
+                tries: record.map_or(0, |record| record.tries),
             }
         })
         .collect();
@@ -112,33 +127,68 @@ pub async fn next(app: &App, user: &str) -> Result<Next, Error> {
     Ok(overview(app, user).await?.next)
 }
 
-/// Where most marks were lost lately, then a chosen unit not tried yet, then the first unit not tried
-/// yet, then the one left longest.
+/// Goes through the units in this order: those whose lighthouse is not lit, by marks lost in their
+/// latest tries; those chosen at sign-up and not tried yet; the others not tried yet; then the rest,
+/// lit ones last, by how long they have been left. The unit of the last two sessions gives way to the
+/// next in line.
 async fn choose(app: &App, user: &str, units: &[Unit], records: &HashMap<i64, Record>) -> Result<Next, Error> {
-    let next = |unit: &Unit, reason: String| Next { unit_id: unit.id, unit: unit.name.clone(), reason };
-    let known = || units.iter().filter_map(|unit| Some((unit, records.get(&unit.id)?)));
-    // On a tie, max_by_key gives the last, so go backwards to prefer the earlier unit.
-    if let Some((unit, record)) = known().rev().filter(|(_, record)| record.lost > 0).max_by_key(|(_, record)| record.lost) {
-        return Ok(next(unit, format!("You lost {} marks here in the last two weeks.", record.lost)));
-    }
-
     let chosen: Vec<i64> = sqlx::query_scalar("SELECT unit_id FROM start_units WHERE user_id=?").bind(user).fetch_all(&app.db).await?;
     let class: Option<String> = sqlx::query_scalar("SELECT class FROM users WHERE id=?").bind(user).fetch_one(&app.db).await?;
-    let untried = || units.iter().filter(|unit| !records.contains_key(&unit.id));
-    if let Some(unit) = untried().find(|unit| chosen.contains(&unit.id)) {
-        return Ok(next(unit, "You chose this chapter when you signed up.".into()));
+    let today = ist_day(app.clock.now());
+
+    let (mut losing, mut resting) = (Vec::new(), Vec::new());
+    for unit in units {
+        match records.get(&unit.id) {
+            Some(record) if record.lost > 0 && !record.lit() => losing.push((unit, record)),
+            Some(record) => resting.push((unit, record)),
+            None => {}
+        }
     }
+    losing.sort_by_key(|(_, record)| -record.lost);
+    resting.sort_by_key(|(_, record)| (record.lit(), record.last_at));
+    let mut untried: Vec<&Unit> = units.iter().filter(|unit| !records.contains_key(&unit.id)).collect();
     let too_early = |unit: &Unit| class.as_deref() == Some("11") && unit.grade == 12;
-    if let Some(unit) = untried().min_by_key(|unit| too_early(unit)) {
-        return Ok(next(unit, "You have not tried this chapter yet.".into()));
-    }
-    let (unit, record) = known().min_by_key(|(_, record)| record.last_at).ok_or_else(|| anyhow::anyhow!("the bank has no units to practise"))?;
-    let ago = match ist_day(app.clock.now()) - ist_day(record.last_at) {
+    untried.sort_by_key(|unit| (!chosen.contains(&unit.id), too_early(unit)));
+
+    let losing = losing.into_iter().map(|(unit, record)| (unit, record.loss()));
+    let untried = untried.into_iter().map(|unit| {
+        let reason = if chosen.contains(&unit.id) { "You chose this chapter when you signed up." } else { "You have not tried this chapter yet." };
+        (unit, reason.to_string())
+    });
+    let resting = resting.into_iter().map(|(unit, record)| (unit, format!("You last practised this {}.", days_ago(today - ist_day(record.last_at)))));
+    let candidates: Vec<(&Unit, String)> = losing.chain(untried).chain(resting).collect();
+
+    let repeated = repeated_unit(app, user).await?;
+    let (unit, reason) = candidates
+        .iter()
+        .find(|(unit, _)| Some(unit.id) != repeated)
+        .or(candidates.first())
+        .ok_or_else(|| anyhow::anyhow!("the bank has no units to practise"))?;
+    Ok(Next { unit_id: unit.id, unit: unit.name.clone(), reason: reason.clone() })
+}
+
+/// The unit of the student's last two sessions, if it was the same. Retry sessions and sessions left
+/// without an answer do not count.
+async fn repeated_unit(app: &App, user: &str) -> Result<Option<i64>, Error> {
+    let last: Vec<String> = sqlx::query_scalar(
+        "SELECT source FROM practice p WHERE user_id=? AND source LIKE 'unit:%' AND EXISTS(SELECT 1 FROM tries t WHERE t.practice_id=p.id)
+         ORDER BY created_at DESC, rowid DESC LIMIT 2",
+    )
+    .bind(user)
+    .fetch_all(&app.db)
+    .await?;
+    Ok(match &last[..] {
+        [one, two] if one == two => one.strip_prefix("unit:").and_then(|unit| unit.parse().ok()),
+        _ => None,
+    })
+}
+
+fn days_ago(days: i64) -> String {
+    match days {
         ..=0 => "today".into(),
         1 => "yesterday".into(),
         days => format!("{days} days ago"),
-    };
-    Ok(next(unit, format!("You last practised this {ago}.")))
+    }
 }
 
 /// Study days so far this week, from Monday, and how many the student aims for.

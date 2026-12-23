@@ -180,6 +180,9 @@ async fn a_reason_can_be_given_and_changed() {
     }
     assert_eq!(send(id, "bored").await, 422);
     assert_eq!(send(id + 1, "time").await, 404);
+    let next = c.session_ids(&p).await.into_iter().find(|id| *id != q).unwrap();
+    let right = c.answer(&p, next, &t.correct(next).await).await["try_id"].as_i64().unwrap();
+    assert_eq!(send(right, "time").await, 404, "a right answer needs no reason");
     let r = t.login("Mallory").await.post_json(&format!("/api/tries/{id}/reason"), json!({ "reason": "time" })).await;
     assert_eq!(r.status(), 404);
     assert_eq!(c.post_json("/api/tries/x/reason", json!({ "reason": "time" })).await.status(), 404);
@@ -242,6 +245,81 @@ async fn mistakes_that_cannot_be_practised_are_not_due() {
         t.edit_bank(&format!("UPDATE questions SET {back} WHERE id={q}")).await;
         assert_eq!(c.due().await, 1);
     }
+}
+
+#[tokio::test]
+async fn a_mistake_is_due_at_midnight_in_india() {
+    for (made, due) in [("2026-12-23T00:30", "2026-12-24T00:00"), ("2026-12-23T23:59", "2026-12-24T00:00"), ("2026-12-23T05:00", "2026-12-24T00:00")] {
+        let (t, c) = user().await;
+        t.clock.set(ist(made));
+        c.sit("unit=1", 9).await;
+        t.clock.set(ist(due) - 1);
+        assert_eq!(c.due().await, 0, "{made}");
+        t.clock.set(ist(due));
+        assert_eq!(c.due().await, 1, "{made}");
+    }
+}
+
+#[tokio::test]
+async fn other_students_mistakes_stay_with_them() {
+    let (t, c) = user().await;
+    let ravi = t.login("Ravi").await;
+    let mine = c.sit("unit=1", 8).await;
+    ravi.sit("unit=4", 3).await;
+    assert!(c.page("/mistakes").await.contains(r#"<td>2</td>"#), "only two are coming back");
+    t.next_day(1);
+    assert_eq!((c.due().await, ravi.due().await), (2, 7));
+    assert!(c.page("/mistakes").await.contains("2 mistakes to retry"));
+    let retried: HashSet<i64> = c.session_ids(&c.practise("source=retry").await).await.into_iter().collect();
+    assert_eq!(retried, mine[8..].iter().copied().collect());
+}
+
+#[tokio::test]
+async fn a_retry_session_holds_only_what_is_due_and_usable() {
+    let (t, c) = user().await;
+    let old = c.sit("unit=1", 5).await;
+    t.next_day(1);
+    c.sit("unit=4", 5).await;
+    // Of the five due today, one has lost its answer and one has left the syllabus.
+    t.edit_bank(&format!("UPDATE questions SET answer=NULL WHERE id={}; UPDATE questions SET in_syllabus=0 WHERE id={}", old[5], old[6])).await;
+    assert_eq!(c.due().await, 3);
+    let retried: HashSet<i64> = c.session_ids(&c.practise("source=retry").await).await.into_iter().collect();
+    assert_eq!(retried, old[7..].iter().copied().collect());
+
+    // The page asks for as many as are due. Asking for more must not bring in the others.
+    let user: String = sqlx::query_scalar("SELECT id FROM users").fetch_one(&t.ctx.db).await.unwrap();
+    let roomy = whaleprep::practice::begin(&t.ctx, &user, whaleprep::practice::Source::Retry, 100).await.unwrap();
+    assert_eq!(c.session_ids(&roomy).await.into_iter().collect::<HashSet<_>>(), retried);
+}
+
+#[tokio::test]
+async fn a_retry_session_is_as_long_as_the_button_says() {
+    let (t, c) = user().await;
+    for unit in 1..=6 {
+        for _ in 0..2 {
+            c.sit(&format!("unit={unit}"), 0).await;
+        }
+    }
+    t.next_day(1);
+    let due = c.due().await;
+    assert!(due > 100, "{due}");
+    assert_eq!(c.session_ids(&c.practise("source=retry").await).await.len() as i64, due);
+}
+
+#[tokio::test]
+async fn questions_another_student_tried_are_still_new_to_me() {
+    let (t, c) = user().await;
+    t.login("Ravi").await;
+    let mine: HashSet<i64> = c.sit("unit=1", 10).await.into_iter().collect();
+    for q in (1..=25).filter(|q| !mine.contains(q)) {
+        sqlx::query("INSERT INTO tries(user_id,qid,unit_id,value,is_right,marks,ms,at) SELECT id,?,1,'A',1,4,0,? FROM users WHERE name='Ravi'")
+            .bind(q)
+            .bind(t.clock.now() + 60_000)
+            .execute(&t.ctx.db)
+            .await
+            .unwrap();
+    }
+    assert!(c.session_ids(&c.practise("unit=1").await).await.iter().all(|q| !mine.contains(q)));
 }
 
 #[tokio::test]
@@ -313,16 +391,99 @@ async fn new_student_gets_a_next_step() {
     assert!(!c.me().await["next"]["unit"].as_str().unwrap().is_empty());
 }
 
+/// `right` of ten, in the order right then wrong.
+fn ten(right: usize) -> Vec<bool> {
+    (0..10).map(|i| i < right).collect()
+}
+
 #[tokio::test]
-async fn next_is_where_most_marks_were_lost_lately() {
+async fn next_is_where_the_latest_twenty_lost_most_marks() {
     let (t, c) = user().await;
+    let next = async || c.me().await["next"].clone();
     let now = t.clock.now();
-    t.tried("Asha", 3, &[false, false, true], now - 13 * DAY).await;
-    t.tried("Asha", 5, &[false], now - DAY).await;
-    t.tried("Asha", 6, &[false; 9], now - 15 * DAY).await;
+    t.tried("Asha", 3, &[true, false, false], now - 90 * DAY).await;
     t.login("Ravi").await;
     t.tried("Ravi", 4, &[false; 9], now).await;
-    assert_eq!(c.me().await["next"], json!({ "unit_id": 3, "unit": "Unit 3", "reason": "You lost 10 marks here in the last two weeks." }));
+    assert_eq!(next().await, json!({ "unit_id": 3, "unit": "Unit 3", "reason": "You lost 10 marks in your last 3 questions here." }));
+    t.tried("Asha", 5, &[false; 25], now - 50 * DAY).await;
+    assert_eq!(next().await["reason"], "You lost 100 marks in your last 20 questions here.");
+    // Twenty newer tries push all of those out of view.
+    t.tried("Asha", 5, &[ten(9), ten(10)].concat(), now - DAY).await;
+    assert_eq!(next().await["unit_id"], 3);
+    t.tried("Asha", 2, &[false; 1], now).await;
+    t.tried("Asha", 3, &[true; 18], now).await;
+    assert_eq!(next().await, json!({ "unit_id": 2, "unit": "Unit 2", "reason": "You lost 5 marks on your last question here." }));
+}
+
+#[tokio::test]
+async fn a_lit_chapter_is_not_suggested_for_its_losses() {
+    let (t, c) = user().await;
+    let now = t.clock.now();
+    t.tried("Asha", 1, &[ten(7), ten(7)].concat(), now).await;
+    assert_eq!(c.island(1).await["stage"], 4);
+    assert_eq!(c.me().await["next"]["unit_id"], 2, "Unit 1 lost 30 marks, but its lighthouse is lit");
+    t.tried("Asha", 3, &[false, true], now).await;
+    assert_eq!(c.me().await["next"]["unit_id"], 3);
+}
+
+/// The reviewer's student: three chosen chapters, and better at the first one every time.
+#[tokio::test]
+async fn the_suggestion_moves_on() {
+    let (_, c) = user().await;
+    c.post_fields("/welcome", "unit=1&unit=3&unit=5").await;
+    let next = async || c.me().await["next"]["unit_id"].as_i64().unwrap();
+    let mut asked = Vec::new();
+    for right in [6, 9, 10, 10, 10, 10, 10, 10] {
+        let unit = next().await;
+        asked.push(unit);
+        c.sit(&format!("unit={unit}"), right).await;
+    }
+    assert!(asked[..6].iter().collect::<HashSet<_>>().is_superset(&HashSet::from([&1, &3, &5])), "{asked:?}");
+    assert!(asked.windows(3).all(|run| run[0] != run[1] || run[1] != run[2]), "{asked:?}");
+}
+
+#[tokio::test]
+async fn no_chapter_is_suggested_for_a_third_session_running() {
+    let (t, c) = user().await;
+    let next = async || c.me().await["next"].clone();
+    c.sit("unit=4", 3).await;
+    assert_eq!(next().await["unit_id"], 4);
+    t.clock.advance(60_000);
+    // Neither a retry session nor one left without an answer breaks the run.
+    t.next_day(1);
+    c.sit("source=retry", 0).await;
+    c.practise("unit=1").await;
+    t.clock.advance(60_000);
+    c.sit("unit=4", 3).await;
+    assert_eq!(next().await, json!({ "unit_id": 1, "unit": "Unit 1", "reason": "You have not tried this chapter yet." }));
+    t.clock.advance(60_000);
+    c.sit("unit=1", 10).await;
+    assert_eq!(next().await["unit_id"], 4, "something else came between");
+}
+
+#[tokio::test]
+async fn the_only_chapter_left_is_still_suggested() {
+    let (t, c) = user().await;
+    t.edit_bank("UPDATE questions SET in_syllabus=0 WHERE topic_id<>4").await;
+    for _ in 0..3 {
+        c.sit("unit=4", 2).await;
+        t.clock.advance(60_000);
+    }
+    assert_eq!(c.me().await["next"]["unit_id"], 4);
+}
+
+#[tokio::test]
+async fn when_everything_is_lit_the_one_left_longest_is_next() {
+    let (t, c) = user().await;
+    let now = t.clock.now();
+    for (unit, days) in [(1, 3), (2, 9), (3, 1), (4, 12), (5, 2), (6, 4)] {
+        t.tried("Asha", unit, &ten(8), now - days * DAY).await;
+    }
+    assert_eq!(c.me().await["next"], json!({ "unit_id": 4, "unit": "Unit 4", "reason": "You last practised this 12 days ago." }));
+    // A chapter that is all right so far but not lit has more to gain.
+    t.tried("Asha", 3, &[true; 20], now).await;
+    sqlx::query("DELETE FROM tries WHERE unit_id=3 AND id NOT IN(SELECT max(id) FROM tries)").execute(&t.ctx.db).await.unwrap();
+    assert_eq!(c.me().await["next"], json!({ "unit_id": 3, "unit": "Unit 3", "reason": "You last practised this today." }));
 }
 
 #[tokio::test]
@@ -388,6 +549,28 @@ async fn a_new_student_is_welcomed_once() {
     assert_eq!(t.count("start_units").await, 1);
     let class: Option<String> = sqlx::query_scalar("SELECT class FROM users").fetch_one(&t.ctx.db).await.unwrap();
     assert_eq!(class, None);
+}
+
+#[tokio::test]
+async fn the_class_is_kept_when_no_chapter_was_picked() {
+    let (_, c) = user().await;
+    let checked = |page: &str| page.matches(" checked").count();
+    assert_eq!(checked(&c.page("/").await), 0);
+    let page = c.post_fields("/welcome", "class=12").await.text().await.unwrap();
+    assert!(page.contains(r#"name="class" value="12" checked"#) && checked(&page) == 1, "{page}");
+    assert_eq!(checked(&c.post_fields("/welcome", "class=13").await.text().await.unwrap()), 0);
+}
+
+#[tokio::test]
+async fn the_welcome_page_can_be_skipped() {
+    let (t, c) = user().await;
+    assert!(c.page("/").await.contains(r#"name="skip""#));
+    let r = c.post_fields("/welcome", "class=11&unit=61&skip=1").await;
+    assert_eq!((r.status().as_u16(), r.headers()["location"].to_str().unwrap()), (303, "/"));
+    assert!(c.page("/").await.contains("Next stop: Unit 1"), "it is not shown again");
+    assert_eq!(t.count("start_units").await, 0);
+    let class: Option<String> = sqlx::query_scalar("SELECT class FROM users").fetch_one(&t.ctx.db).await.unwrap();
+    assert_eq!(class.as_deref(), Some("11"));
 }
 
 #[tokio::test]
