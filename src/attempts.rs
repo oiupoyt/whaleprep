@@ -71,7 +71,7 @@ impl Attempt {
 }
 
 /// Takes the write lock at once, so whatever is read stays true until the commit.
-async fn lock(app: &App) -> Result<Transaction<'static, Sqlite>, Error> {
+pub(crate) async fn lock(app: &App) -> Result<Transaction<'static, Sqlite>, Error> {
     Ok(app.db.begin_with("BEGIN IMMEDIATE").await?)
 }
 
@@ -333,12 +333,16 @@ pub fn routes() -> Router<Ctx> {
         .route("/api/attempts/{id}/submit", post(submit_attempt))
 }
 
+pub(crate) fn exam_url(attempt: &str) -> String {
+    format!("/exam/{attempt}")
+}
+
 fn result_url(attempt: &str) -> String {
     format!("/result/{attempt}")
 }
 
 async fn start_paper(State(ctx): State<Ctx>, user: User, Path(paper): Path<String>) -> Result<Redirect, Error> {
-    Ok(Redirect::to(&format!("/exam/{}", start(&ctx, &user.id, &paper).await?)))
+    Ok(Redirect::to(&exam_url(&start(&ctx, &user.id, &paper).await?)))
 }
 
 #[derive(Deserialize)]

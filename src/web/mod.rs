@@ -10,7 +10,7 @@ use tower_http::compression::CompressionLayer;
 use tower_http::services::ServeDir;
 
 use crate::Ctx;
-use crate::attempts;
+use crate::{attempts, papers};
 use crate::auth::{self, User, Viewer};
 use crate::error::{Error, show_errors};
 
@@ -33,6 +33,7 @@ pub fn app(ctx: Ctx) -> Router {
         .route("/api/me", get(me))
         .merge(auth::routes(&ctx))
         .merge(attempts::routes())
+        .merge(papers::routes())
         .nest_service("/static", ServeDir::new(&ctx.cfg.static_dir))
         .fallback(async || Error::NotFound)
         .method_not_allowed_fallback(async || Error::NotFound)

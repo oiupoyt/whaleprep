@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Papers | WhalePrep{% endblock %}
+{% block main %}
+<div class="page">
+<h1>Papers</h1>
+<h2>Real papers</h2>
+{% for paper in real %}
+<form method="post" action="/papers/real/{{ paper.id }}" class="panel">
+<h3>{{ paper.title }}</h3>
+<p>{{ paper.minutes }} minutes.{% if paper.held < paper.expected %} {{ paper.held }} of {{ paper.expected }} questions available.{% endif %}{% if paper.unmarked == 1 %} 1 question is not marked.{% else if paper.unmarked > 1 %} {{ paper.unmarked }} questions are not marked.{% endif %}</p>
+<button class="btn">Start</button>
+</form>
+{% else %}
+<p>No real papers are ready yet.</p>
+{% endfor %}
+<h2>Your own paper</h2>
+<p>Choose from these units{% if let (Some(newest), Some(oldest)) = (years.first(), years.last()) %}, with questions from {{ oldest }} to {{ newest }}{% endif %}.</p>
+<ul>
+{% for unit in units %}<li>{{ unit.subject }}: {{ unit.name }}, {{ unit.questions }} questions</li>
+{% endfor %}</ul>
+</div>
+{% endblock %}

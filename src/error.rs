@@ -112,7 +112,7 @@ pub(crate) async fn show_errors(State(ctx): State<Ctx>, request: Request, next: 
 }
 
 /// Sends the student back to the page they asked for. A form post cannot be repeated that way.
-fn sign_in_address(method: &Method, uri: &Uri) -> String {
+pub(crate) fn sign_in_address(method: &Method, uri: &Uri) -> String {
     match uri.path_and_query() {
         Some(page) if method == Method::GET => {
             let query = serde_urlencoded::to_string([("next", page.as_str())]).expect("pairs of strings always encode");

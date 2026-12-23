@@ -3,6 +3,7 @@
 
 pub mod exam;
 pub mod google;
+pub mod papers;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
