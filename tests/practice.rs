@@ -56,6 +56,25 @@ async fn a_small_unit_gives_what_it_has() {
 }
 
 #[tokio::test]
+async fn two_hundred_sessions_can_be_started_in_a_day() {
+    let (t, c) = user().await;
+    let start = t.clock.now();
+    sqlx::query("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<199) INSERT INTO practice(id,user_id,source,qids,created_at) SELECT 'p'||i, users.id, 'unit:1', '[1]', ? FROM n, users")
+        .bind(start)
+        .execute(&t.ctx.db)
+        .await
+        .unwrap();
+    let last = c.practise("unit=1").await;
+    let refused = c.post_fields("/practice", "unit=1").await;
+    assert_eq!(refused.status(), 429);
+    assert!(refused.text().await.unwrap().contains("You have started a lot of practice today. Try again tomorrow."));
+    let q = c.session_ids(&last).await[0];
+    assert_eq!(c.answer_status(&last, q, &t.correct(q).await).await, 200, "a session that is open goes on");
+    t.clock.advance(DAY);
+    c.practise("unit=1").await;
+}
+
+#[tokio::test]
 async fn only_real_choices_start_a_session() {
     let (t, c) = user().await;
     t.edit_bank("UPDATE questions SET in_syllabus=0 WHERE topic_id=2").await;
@@ -299,6 +318,7 @@ async fn a_retry_session_is_as_long_as_the_button_says() {
         for _ in 0..2 {
             c.sit(&format!("unit={unit}"), 0).await;
         }
+        t.clock.advance(60_000);
     }
     t.next_day(1);
     let due = c.due().await;

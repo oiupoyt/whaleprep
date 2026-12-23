@@ -87,7 +87,11 @@ impl FromRequestParts<Ctx> for User {
     type Rejection = Error;
 
     async fn from_request_parts(parts: &mut Parts, ctx: &Ctx) -> Result<Self, Error> {
-        Viewer::read(ctx, &parts.headers).await?.user.ok_or(Error::SignedOut)
+        let user = Viewer::read(ctx, &parts.headers).await?.user.ok_or(Error::SignedOut)?;
+        if !parts.method.is_safe() && !ctx.limiter.allow(&user.id, ctx.clock.now()) {
+            return Err(Error::TooMany("That was a lot in a short time. Wait a few seconds and try again.".into()));
+        }
+        Ok(user)
     }
 }
 
@@ -241,6 +245,10 @@ async fn delete_account(State(ctx): State<Ctx>, user: User) -> Result<Response, 
     let mut tx = ctx.write().await?;
     sqlx::query("DELETE FROM users WHERE id=?").bind(&user.id).execute(&mut *tx).await?;
     tx.commit().await?;
+    // The log beside the database still has the old rows until it is emptied.
+    if let Err(e) = sqlx::query("PRAGMA main.wal_checkpoint(TRUNCATE)").execute(&ctx.db).await {
+        tracing::warn!("a deleted account stays in the write-ahead log for now: {e}");
+    }
     Ok(leave(&ctx))
 }
 

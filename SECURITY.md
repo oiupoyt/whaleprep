@@ -15,6 +15,8 @@ Use "Report a vulnerability" on the Security tab of the GitHub repository, rathe
 
 - Anything that changes data must be a request from the site's own address, checked by its `Origin` header.
 - Requests are limited to 64 KB and Google tokens to 4,096 characters, so nobody can feed the server a huge or endlessly nested one.
+- Each student can start 30 papers and 200 practice sessions in 24 hours, and make 120 changes a minute. An answer refused for this stays on the device and is sent again.
+- Browsers are told to keep nothing except static files, so Back after signing out does not show the last student's pages.
 - Templates escape text. Question HTML is cut down to a short list of tags without attributes when the bank is built, and again each time it is shown.
 - The content security policy allows only the site's own scripts, plus the page counter if it is set. The sign-in page also allows Google's script, inline styles and `data:` images, which its button needs.
 - A student's papers, answers and sessions give "not found" to everyone else. A shared paper shows its questions, but never who made it or how anyone did.
@@ -23,7 +25,7 @@ Use "Report a vulnerability" on the Security tab of the GitHub repository, rathe
 ## Data
 
 - Students' data is in one SQLite file on our server. [The privacy page](templates/privacy.html) lists what is kept.
-- Deleting an account removes the student's data at once. Papers they made stay without a name, so shared links keep working. Backups keep older copies until they are replaced.
+- Deleting an account removes the student's data at once, and overwrites it in the file. Papers they made stay without a name, so shared links keep working. Backups keep older copies until they are replaced.
 - Page counts, if turned on, go to our own GoatCounter. Fonts and maths are served from the site itself.
 
 ## Test login

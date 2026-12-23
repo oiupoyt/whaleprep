@@ -59,7 +59,7 @@ python3 -m venv --system-site-packages .venv && .venv/bin/pip install pytest pla
 WHALEPREP_BIN=target/debug/whaleprep .venv/bin/pytest tests/e2e
 ```
 
-The importer's tests need the source file and the figures. Without `WHALEPREP_BIN` the browser tests use a stand-in server.
+The importer's tests need the source file and the figures. Without `WHALEPREP_BIN` the browser tests use a stand-in server, which proves nothing about the real one. Before a launch, run them as `deploy/README.md` says.
 
 ## Where things are
 

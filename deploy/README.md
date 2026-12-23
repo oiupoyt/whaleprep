@@ -22,7 +22,10 @@ The old site's program, database and files stay where they are, so going back is
 cargo test
 cargo build --release
 python3 tools/import/build_bank.py
+WHALEPREP_BIN=target/release/whaleprep WHALEPREP_REAL_BANK=bank.db .venv/bin/pytest tests/e2e
 ```
+
+The browser tests must have both settings here. Without `WHALEPREP_BIN` they test a stand-in instead of the program, and without `WHALEPREP_REAL_BANK` the launch checks are skipped.
 
 A build from this laptop runs on Ubuntu 24.04: it needs glibc 2.38 and the server has 2.39. Check again after changing laptops:
 
@@ -97,6 +100,22 @@ The nightly backup still copies the old `whaleprep.db`. **Until this changes, st
 - Replace `svc-whaleprep.service` with the one here, or the next `install.sh` brings the old one back.
 
 `static/qimg` is not in git and is not in the nightly backup. Keep a copy somewhere else. The site those figures came from may no longer serve them.
+
+### 7. Cloudflare settings
+
+The program itself limits each student: 30 papers and 200 practice sessions in 24 hours, and 120 changes a minute. A rate rule stops floods from people who are not signed in. In the Cloudflare dashboard for `oiupoyt.space`, under Security, add a rate limiting rule:
+
+| Field | Value |
+|---|---|
+| When | URI path does not start with `/static/` |
+| Count by | IP address |
+| Limit | 1,000 requests in 10 seconds |
+| Then | Block for 10 seconds |
+
+- The free plan allows one rule, and only path, IP address and 10 seconds, so it cannot look at POST requests alone. The rule covers the whole domain, including the other sites on it. Check that none of them needs more.
+- Do not go much lower. A whole class behind one school address may submit in the same few seconds. If a student is blocked, the exam page keeps the answers on the device and sends them again.
+
+Under SSL/TLS, Edge Certificates, turn on HTTP Strict Transport Security (HSTS). Leave "include subdomains" off unless every site on the domain uses https.
 
 ## Going back
 

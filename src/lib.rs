@@ -5,6 +5,7 @@ pub mod config;
 pub mod db;
 pub mod error;
 pub mod google;
+mod limit;
 pub mod marking;
 pub mod papers;
 pub mod practice;
@@ -21,6 +22,7 @@ pub use web::app;
 
 use config::Config;
 use google::Google;
+use limit::Limiter;
 use time::Clock;
 
 pub struct App {
@@ -30,6 +32,7 @@ pub struct App {
     pub clock: Clock,
     pub(crate) front: OnceCell<web::front::Front>,
     writing: Arc<Mutex<()>>,
+    pub(crate) limiter: Limiter,
 }
 
 pub type Ctx = Arc<App>;
@@ -47,7 +50,7 @@ impl App {
         if google.is_none() {
             tracing::warn!("GOOGLE_CLIENT_ID is unset: nobody can sign in with Google");
         }
-        Ok(Self { db, cfg, google, clock, front: OnceCell::new(), writing: Arc::default() })
+        Ok(Self { db, cfg, google, clock, front: OnceCell::new(), writing: Arc::default(), limiter: Limiter::default() })
     }
 
     /// Begins a change to the student database. It takes the write lock at once, so whatever is read

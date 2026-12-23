@@ -4,7 +4,6 @@ use std::time::Duration;
 use askama::Template;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
-use axum::http::header::CACHE_CONTROL;
 use axum::response::{Html, IntoResponse, Redirect, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -25,6 +24,7 @@ use crate::{App, Ctx};
 pub(crate) const GONE: &str = "<p>This question is no longer available.</p>";
 /// Answers may arrive this long after the deadline, for slow networks.
 pub(crate) const GRACE: i64 = 30_000;
+const PAPERS_A_DAY: i64 = 30;
 
 #[derive(Deserialize)]
 pub struct Item {
@@ -87,6 +87,10 @@ pub async fn start(app: &App, user: &str, paper: &str) -> Result<String, Error> 
             return Ok(id);
         }
         close(&mut tx, &attempt, now).await?;
+    }
+    let today: i64 = sqlx::query_scalar("SELECT count(*) FROM attempts WHERE user_id=? AND started_at>?").bind(user).bind(now - 24 * 3_600_000).fetch_one(&mut *tx).await?;
+    if today >= PAPERS_A_DAY {
+        return Err(Error::TooMany("You have started a lot of papers today. Try again tomorrow.".into()));
     }
 
     let id = uuid::Uuid::new_v4().to_string();
@@ -488,6 +492,5 @@ async fn exam_page(State(ctx): State<Ctx>, user: User, Path(id): Path<String>) -
         answers: answers.into_iter().map(|answer| (answer.qid, answer)).collect(),
     };
     let html = ExamPage { page: user.page(&ctx, "papers"), title: &attempt.title, data }.render()?;
-    // Back must not bring up an old clock.
-    Ok(([(CACHE_CONTROL, "no-store")], Html(html)).into_response())
+    Ok(Html(html).into_response())
 }

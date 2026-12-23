@@ -163,6 +163,22 @@ async fn deleting_account_removes_everything() {
     assert_eq!(owner, None, "a shared paper stays, without its owner");
 }
 
+/// The privacy page says it goes straight away, so it must not linger in unused parts of the files.
+#[tokio::test]
+async fn a_deleted_name_is_gone_from_the_files() {
+    let t = common::spawn().await;
+    let c = t.login("Zebulon Quixworth").await;
+    c.finish_a_practice().await;
+    let found = || {
+        let folder = t.ctx.cfg.app_db.parent().unwrap();
+        let files = std::fs::read_dir(folder).unwrap().map(|file| file.unwrap().path()).filter(|path| path.to_str().unwrap().contains("app.db"));
+        files.map(|path| std::fs::read(path).unwrap().windows(9).filter(|bytes| bytes == b"Quixworth").count()).sum::<usize>()
+    };
+    assert!(found() > 0);
+    c.post("/account/delete").await;
+    assert_eq!(found(), 0);
+}
+
 #[tokio::test]
 async fn deleting_needs_a_session() {
     let t = common::spawn().await;

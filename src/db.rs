@@ -17,7 +17,9 @@ pub async fn open(cfg: &Config) -> anyhow::Result<SqlitePool> {
         .create_if_missing(true)
         .foreign_keys(true)
         .journal_mode(SqliteJournalMode::Wal)
-        .busy_timeout(Duration::from_secs(5));
+        .busy_timeout(Duration::from_secs(5))
+        // Deleted rows are overwritten, not only unlinked.
+        .pragma("secure_delete", "ON");
     let bank: Arc<str> = read_only_uri(cfg)?.into();
 
     // The pool retries a failing after_connect until it times out, so find a bad bank here first.

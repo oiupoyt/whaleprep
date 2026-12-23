@@ -10,6 +10,8 @@ use crate::marking::CURRENT;
 use crate::progress::{in_days, next, record};
 use crate::time::ist_day;
 
+const SESSIONS_A_DAY: i64 = 200;
+
 pub enum Source {
     Unit(i64),
     Retry,
@@ -49,13 +51,18 @@ pub async fn begin(app: &App, user: &str, source: Source, count: usize) -> Resul
     }
 
     let id = uuid::Uuid::new_v4().to_string();
+    let now = app.clock.now();
     let mut tx = app.write().await?;
+    let today: i64 = sqlx::query_scalar("SELECT count(*) FROM practice WHERE user_id=? AND created_at>?").bind(user).bind(now - 24 * 3_600_000).fetch_one(&mut *tx).await?;
+    if today >= SESSIONS_A_DAY {
+        return Err(Error::TooMany("You have started a lot of practice today. Try again tomorrow.".into()));
+    }
     sqlx::query("INSERT INTO practice(id,user_id,source,qids,created_at) VALUES(?,?,?,?,?)")
         .bind(&id)
         .bind(user)
         .bind(unit.map_or("retry".into(), |unit| format!("unit:{unit}")))
         .bind(Json(qids))
-        .bind(app.clock.now())
+        .bind(now)
         .execute(&mut *tx)
         .await?;
     tx.commit().await?;

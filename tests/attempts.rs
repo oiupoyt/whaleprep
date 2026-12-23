@@ -34,6 +34,56 @@ async fn an_overdue_attempt_is_not_reopened() {
 }
 
 #[tokio::test]
+async fn thirty_papers_can_be_started_in_a_day() {
+    let t = common::spawn().await;
+    let (c, friend) = (t.login("Asha").await, t.login("Friend").await);
+    let paper = t.paper(RULES, &[1, 2]).await;
+    let mut last = String::new();
+    for _ in 0..30 {
+        last = c.start(&paper).await;
+        c.submit(&last).await;
+        t.clock.advance(60_000);
+    }
+    let refused = c.post(&format!("/papers/{paper}/start")).await;
+    assert_eq!(refused.status(), 429);
+    assert!(refused.text().await.unwrap().contains("You have started a lot of papers today. Try again tomorrow."));
+    assert_eq!(c.post("/papers/real/1").await.status(), 429);
+    assert_eq!(t.count("attempts").await, 30);
+    friend.start(&paper).await;
+
+    // The first of them was started 30 minutes ago.
+    t.clock.advance(24 * HOUR - 30 * 60_000 + 1);
+    let open = c.start(&paper).await;
+    assert_ne!(open, last);
+    assert_eq!(c.post("/papers/real/1").await.status(), 429, "the other 29 still count");
+    assert_eq!(c.start(&paper).await, open, "a paper that is open can always be continued");
+}
+
+/// The exam page keeps a refused answer on the device and sends it again.
+#[tokio::test]
+async fn a_flood_of_saves_is_slowed_and_loses_nothing() {
+    let (t, c, a, q) = exam().await;
+    t.clock.set(t.deadline(&a).await - 10 * 60_000);
+    let friend = t.login("Friend").await;
+    let mut seq = 0;
+    let refused = loop {
+        seq += 1;
+        let r = c.send(&a, "answers", &[item(q, seq, "B")]).await;
+        if r.status() != 200 || seq == 130 {
+            break r;
+        }
+    };
+    assert_eq!((refused.status().as_u16(), seq), (429, 121));
+    assert_eq!(refused.json::<Value>().await.unwrap()["code"], "too_many");
+    assert_eq!(c.exam_data(&a).await["answers"]["1"]["seq"], 120, "pages still open, and the last accepted answer is there");
+    assert_eq!(c.submit(&a).await.status(), 429);
+    assert_eq!(friend.post_json("/api/theme", json!({ "theme": "dark" })).await.status(), 200, "others are not slowed");
+    t.clock.advance(3_000);
+    assert_eq!(c.send(&a, "submit", &[item(q, 121, "A")]).await.status(), 200, "by the page's next try it goes through");
+    assert_eq!(t.score(&a).await, 4);
+}
+
+#[tokio::test]
 async fn an_unknown_paper_is_not_found() {
     let t = common::spawn().await;
     assert_eq!(t.login("Asha").await.post("/papers/nope/start").await.status(), 404);
