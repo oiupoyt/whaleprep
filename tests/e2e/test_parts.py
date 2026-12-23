@@ -114,7 +114,7 @@ def test_tab_order_matches_the_side_column(voyage):
     for _ in range(8):
         page.keyboard.press("Tab")
         seen.append(page.evaluate("document.activeElement.innerText.split(',')[0].trim()"))
-    assert seen == ["Skip to content", "WhalePrep", "Voyage", "Practice", "Papers", "Mistakes", "You", "Dark theme"]
+    assert seen == ["Skip to content", "WhalePrep", "Voyage", "Practice", "Papers", "Mistakes", "You", "Use dark theme"]
 
 
 def test_list_opens_at_the_marked_chapter(voyage):

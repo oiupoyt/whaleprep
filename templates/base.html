@@ -37,7 +37,10 @@
     <a class="last" href="/you"{% if page.active == "you" %} aria-current="page"{% endif %}>You<span class="hidden">, {{ user.name }}</span></a>
   </nav>
   {% endif %}
-  <button type="button" class="theme" data-theme-switch><span class="when-light">Dark<span class="long"> theme</span></span><span class="when-dark">Light<span class="long"> theme</span></span></button>
+  <button type="button" class="theme" data-theme-switch>
+    <span class="when-light" title="Use dark theme"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4a12 12 0 1 0 12 12a12 12 0 0 1-12-12z"/></svg><span class="hidden">Use dark theme</span></span>
+    <span class="when-dark" title="Use light theme"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 9a7 7 0 0 1 0 14a7 7 0 0 1 0-14zM14 1h4v5h-4zM14 26h4v5h-4zM1 14h5v4H1zM26 14h5v4h-5zM4 4h5v5H4zM23 4h5v5h-5zM4 23h5v5H4zM23 23h5v5h-5z"/></svg><span class="hidden">Use light theme</span></span>
+  </button>
   {% if page.user.is_none() %}
   <a class="btn" href="/sign-in">Sign in</a>
   {% endif %}

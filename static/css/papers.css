@@ -6,6 +6,9 @@
 .own { display: grid; gap: 14px; }
 .own p { margin: 6px 0 0; }
 .year { border-top: 2px solid var(--line); }
+/* Your results, below the papers on a phone and beside them on a monitor */
+.papers-past h2 { margin-bottom: 12px; }
+@media (max-width: 1279px) { .papers-past { margin-top: 34px; } }
 .year:last-of-type { border-bottom: 2px solid var(--line); }
 .year summary { display: flex; align-items: center; justify-content: space-between; min-height: 52px; font: 700 20px/1.2 var(--head); cursor: pointer; list-style: none; }
 .year summary::-webkit-details-marker, .asks summary::-webkit-details-marker { display: none; }
@@ -30,14 +33,13 @@
 .builder { display: grid; gap: 26px; }
 .builder fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .builder legend, .you legend { padding: 0; font: 700 22px/1.2 var(--head); }
+.you legend { font-size: 26px; line-height: 1.06; letter-spacing: -0.015em; }
 .builder fieldset > .mute { margin: 4px 0 6px; }
 .builder-set { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 14px; align-content: start; }
 .builder-set .field { margin: 0; }
 .builder-set > fieldset, .builder-set > .pickbox { grid-column: 1 / -1; }
 .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 0 14px; }
-/* As many columns as fit the longest words, so names never run into the next one. */
-.builder .subjects { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
-.builder .pickbox > span { min-width: 0; overflow-wrap: anywhere; }
+.builder .subjects .pickbox > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .builder .subjects .pickbox { border-top: 2px solid var(--line); }
 .builder .whole { font-weight: 600; }
 .pickbox small { color: var(--mute); font-size: 15px; white-space: nowrap; }
@@ -69,6 +71,8 @@
 .actions .btn { flex: none; min-height: 50px; padding: 8px 14px; }
 .wide-table { overflow-x: auto; }
 .table td, .table th { padding-right: 12px; }
+.result-top .table { margin-top: 10px; }
+.result-chapters { margin-top: 24px; }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; }
 .filters .btn { min-height: 44px; padding: 6px 12px; }
 .filters .btn[aria-pressed="true"] { color: var(--on-solid); background: var(--solid); border-color: var(--solid); }
@@ -85,9 +89,13 @@
 .ask-body .working { margin: 14px 0 0; }
 
 /* You */
-.you > * + * { margin-top: 14px; }
+.you-parts { display: grid; gap: 14px; align-items: stretch; }
+.you-leave { display: flex; flex-wrap: wrap; gap: 12px; }
+.you-leave h2 { flex: 1 0 100%; margin-bottom: 4px; }
+.you-leave form, .you-leave .btn { flex: 1 1 200px; }
+.you-leave form { display: flex; }
 .you .panel p { margin: 8px 0 14px; }
-.you fieldset { border: 0; min-width: 0; }
+.you fieldset { margin: 0; border: 0; min-width: 0; }
 .you legend { float: left; width: 100%; margin-bottom: 6px; }
 .you legend + * { clear: both; }
 .goal { display: flex; gap: 12px; align-items: flex-end; }
@@ -104,7 +112,17 @@
 
 @media (min-width: 640px) { .own { grid-template-columns: 1fr auto; align-items: center; } .result-top { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 1100px), (min-width: 900px) and (min-height: 560px) and (orientation: landscape) {
-  .builder { grid-template-columns: 280px minmax(0, 1fr); gap: 36px 48px; }
+  .builder { gap: 30px; }
+  .builder .pickbox { min-height: 44px; }
+  /* The settings lie above the chapters, so three columns of long names have the whole width. */
+  .builder-set { grid-template-columns: 150px 150px auto 1fr; gap: 22px 40px; }
+  .builder-set > .builder-hard { grid-column: auto; }
+  .builder-hard .picks { display: flex; gap: 0 24px; min-height: 54px; align-items: center; }
+  .you legend { font-size: 30px; }
+  .builder-hard .mute { display: none; }
+  .builder-set > .builder-new { grid-column: auto; align-self: start; min-height: 54px; margin-top: 27px; }
+  .builder-years { order: 1; }
+  .builder-years .picks { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
   .builder-foot { bottom: 0; grid-column: 1 / -1; margin: 0 -40px -48px; padding: 14px 40px; flex-wrap: nowrap; }
   .builder-foot [data-match] { flex: 1; font-size: 20px; }
   .builder-foot .btn-main { flex: none; }
@@ -115,3 +133,20 @@
 }
 
 @media (max-height: 480px) { .builder-foot { position: static; } }
+
+@media (min-width: 700px) {
+  .you-parts { grid-template-columns: 1fr 1fr; }
+  .you-leave { grid-column: 1 / -1; }
+  .you-leave form, .you-leave .btn { flex: 0 0 auto; }
+}
+@media (min-width: 1280px) {
+  .papers-parts { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 3fr); gap: 56px; align-items: start; }
+  .result-top { grid-template-columns: minmax(0, 3fr) minmax(0, 5fr) minmax(0, 5fr); }
+  .builder-years .picks { grid-template-columns: repeat(12, 1fr); }
+  .builder .subjects { gap: 24px; font-size: 17px; }
+}
+@media (min-width: 1700px) {
+  .you-parts { grid-template-columns: repeat(3, 1fr); }
+  .you-leave { grid-column: 2 / -1; align-content: flex-start; }
+  .builder .subjects { gap: 40px; font-size: inherit; }
+}

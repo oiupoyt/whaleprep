@@ -16,6 +16,7 @@
   --note: #f7e2ac; --on-note: #06283d;
   --nav: #06283d; --nav-on: #0b5388; --nav-ink: #ffffff; --bar: #ffffff; --plate: #ffffff;
   --focus: #0b5388; --nav-focus: #ffc93c;
+  --google: #ffffff; --google-edge: #747775; --google-ink: #1f1f1f; --google-plate: #ffffff; /* set by Google for its button */
 
   /* The sea by day */
   --sea-top: #a5e3e2; --sea-mid: #5cc3cb; --sea-low: #2490b0;
@@ -45,6 +46,7 @@
   --note: #3a3524; --on-note: #f7e2ac;
   --nav: #03131e; --nav-on: #0b5388; --bar: #0b2a3e;
   --focus: #ffc93c; --nav-focus: #ffc93c;
+  --google: #131314; --google-edge: #8e918f; --google-ink: #e3e3e3;
 
   /* The same sea at night */
   --sea-top: #0f4a63; --sea-mid: #0a3650; --sea-low: #052233;
@@ -71,6 +73,7 @@
     --note: #3a3524; --on-note: #f7e2ac;
     --nav: #03131e; --nav-on: #0b5388; --bar: #0b2a3e;
     --focus: #ffc93c; --nav-focus: #ffc93c;
+    --google: #131314; --google-edge: #8e918f; --google-ink: #e3e3e3;
 
     /* The same sea at night */
     --sea-top: #0f4a63; --sea-mid: #0a3650; --sea-low: #052233;
