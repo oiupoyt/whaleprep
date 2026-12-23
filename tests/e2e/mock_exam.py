@@ -7,15 +7,16 @@ from mock import ROOT, Site
 ATTEMPT = "a1"
 MINUTES = 180
 
+STEMS = [
+    "<p>The energy of one photon of light with wavelength 500 nm is closest to (hc = 1240 eV nm):</p>",
+    r"<p>A microscope is focused on an object at the bottom of a bucket. If liquid with refractive index \(\frac{5}{3}\) is poured inside the bucket, the microscope has to be raised by 30 cm to focus the object again. The height of the liquid in the bucket is:</p>",
+    '<p>Two squares are chosen at random on a chessboard (see figure). The probability that they have a side in common is:</p><p><img src="/static/qimg/test-stem.webp"></p>',
+    r"<p>If $$\int_0^1 \frac{x^4(1-x)^4}{1+x^2}\,dx = \frac{22}{7} - k$$ then \(k\) is:</p>",
+    r"<p>The value of \(1+2+3+4+5+6+7+8+9+10+11+12+13+14+15+16+17+18+19+20+21+22+23+24+25\) is:</p>",
+]
+
 
 def questions():
-    stems = [
-        "<p>The energy of one photon of light with wavelength 500 nm is closest to (hc = 1240 eV nm):</p>",
-        r"<p>A microscope is focused on an object at the bottom of a bucket. If liquid with refractive index \(\frac{5}{3}\) is poured inside the bucket, the microscope has to be raised by 30 cm to focus the object again. The height of the liquid in the bucket is:</p>",
-        '<p>Two squares are chosen at random on a chessboard (see figure). The probability that they have a side in common is:</p><p><img src="/static/qimg/test-stem.webp"></p>',
-        r"<p>If $$\int_0^1 \frac{x^4(1-x)^4}{1+x^2}\,dx = \frac{22}{7} - k$$ then \(k\) is:</p>",
-        r"<p>The value of \(1+2+3+4+5+6+7+8+9+10+11+12+13+14+15+16+17+18+19+20+21+22+23+24+25\) is:</p>",
-    ]
     options = [
         ["1.24 eV", "2.48 eV", "4.96 eV", "6.20 eV"],
         [r"\(\frac{a}{b}\)", r"\(\sqrt{2}\)", r"\(\pi\)", r"\(\frac{1}{4\pi\epsilon_0}\frac{q_1q_2}{r^2}\)"],
@@ -26,7 +27,7 @@ def questions():
         for n in range(25):
             i = s * 25 + n
             kind = "num" if n >= 20 else "mcq"
-            out.append({"id": 100 + i, "subject": subject, "kind": kind, "scored": i != 24, "stem": stems[i % 5], "options": options[i % 3] if kind == "mcq" else []})
+            out.append({"id": 100 + i, "subject": subject, "kind": kind, "scored": i != 24, "stem": STEMS[i % 5], "options": options[i % 3] if kind == "mcq" else []})
     return out
 
 
@@ -41,6 +42,15 @@ class ExamSite(Site):
         self.signed_in = True
         self.submitted = False
         self.posts = []
+        self.attempt = ATTEMPT
+
+    def enter(self, context): pass
+    def sign_in(self): self.signed_in = True
+    def sign_out(self): self.signed_in = False
+    def limit_numbers(self, n): self.num_max = n
+    def put(self, number, value, seq): self.rows[str(self.questions[number - 1]["id"])].update(value=value, seq=seq)
+    def value(self, number): return self.rows[str(self.questions[number - 1]["id"])]["value"]
+    def answered(self): return sum(r["value"] != "" for r in self.rows.values())
 
     def now(self):
         return int(time.time() * 1000) + self.offset

@@ -2,8 +2,9 @@ import pytest
 from playwright.sync_api import expect, sync_playwright
 
 from mock import ROOT, Site
-from mock_exam import ATTEMPT, ExamSite
+from mock_exam import ExamSite
 from mock_learn import LearnSite
+from real import BINARY, RealExamSite
 
 
 @pytest.fixture(scope="session")
@@ -63,7 +64,7 @@ class Exam:
         page.on("dialog", lambda d: (self.dialogs.append(d.message), d.accept()))
         page.on("pageerror", lambda e: self.problems.append(str(e)))
         page.on("console", lambda m: self.problems.append(m.text) if m.type == "error" and "Failed to load resource" not in m.text else None)
-        page.goto(f"{self.server.origin}/exam/{ATTEMPT}")
+        page.goto(f"{self.server.origin}/exam/{self.server.attempt}")
         page.wait_for_selector(".q")
         self.tabs.append(page)
         return page
@@ -96,8 +97,8 @@ class Exam:
     def open_question_with_figure(self): self.go(3)
     def jump_to_deadline(self): self.server.advance(self.server.deadline - self.server.now() + 500); self.wake()
     def sleep_past_deadline(self): self.server.advance(self.server.deadline - self.server.now() + 600_000); self.wake()
-    def drop_session(self): self.server.signed_in = False
-    def sign_in_again(self): self.server.signed_in = True
+    def drop_session(self): self.server.sign_out()
+    def sign_in_again(self): self.server.sign_in()
 
     # Looking
     def seconds_left(self):
@@ -109,16 +110,17 @@ class Exam:
     def palette(self, number): return self.page.locator(".exam-map .pal button").nth(number - 1).get_attribute("data-state")
     def stored(self, number=1):
         for t in self.tabs: expect(t.locator("[data-status]")).to_have_text("Saved", timeout=8000)
-        return self.server.rows[str(self.server.questions[number - 1]["id"])]["value"]
-    def stored_count(self): return sum(r["value"] != "" for r in self.server.rows.values())
+        return self.server.value(number)
+    def stored_count(self): return self.server.answered()
 
 
 @pytest.fixture
 def exam(browser, request):
-    server = ExamSite()
+    server = RealExamSite() if BINARY else ExamSite()
     width = request.getfixturevalue("width") if "width" in request.fixturenames else 1440
     context = browser.new_context(viewport={"width": width, "height": 844 if width < 900 else 900})
     context.route("**/static/qimg/**", lambda r: r.fulfill(path=str(ROOT / "static/whale.webp")))
+    server.enter(context)
     e = Exam(server, context)
     yield e
     context.close()

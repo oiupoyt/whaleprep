@@ -1,4 +1,4 @@
-"""The exam screen. The first twelve tests are the plan's."""
+"""The exam screen. The first twelve tests are the plan's. With WHALEPREP_BIN set they run on the real server."""
 from playwright.sync_api import expect
 
 
@@ -42,7 +42,7 @@ def test_both_tabs_show_the_later_answer(exam):
 
 
 def test_newer_answer_from_another_device_is_shown(exam):
-    exam.server.rows["100"] = {"value": "D", "marked": False, "ms": 0, "seq": exam.server.now() + 3_600_000}
+    exam.server.put(1, "D", exam.server.now() + 3_600_000)
     exam.pick("A")
     expect(exam.page.locator(".opt[data-value=D]")).to_have_attribute("aria-pressed", "true")
     exam.expect_status("Saved")
@@ -102,7 +102,7 @@ def test_typing_a_number_goes_to_the_box(exam):
 
 
 def test_a_sixth_number_is_stopped_with_a_reason(exam):
-    exam.server.num_max = 2
+    exam.server.limit_numbers(2)
     exam.page.reload()
     exam.page.wait_for_selector(".q")
     for n in (21, 22):
@@ -133,7 +133,7 @@ def test_submit_lists_what_is_left(exam, width):
     exam.click("Submit paper")
     exam.page.locator("#submit-dialog [data-do=send]").click()
     exam.page.wait_for_url("**/result/**")
-    assert exam.server.rows["100"]["value"] == "A" and exam.dialogs == []
+    assert exam.server.value(1) == "A" and exam.dialogs == []
 
 
 def test_submit_offline_keeps_the_paper_open(exam):
@@ -153,7 +153,7 @@ def test_last_answer_before_the_deadline_is_sent(exam):
     exam.pick("B")
     exam.jump_to_deadline()
     exam.page.wait_for_url("**/result/**")
-    assert exam.server.rows["100"]["value"] == "B"
+    assert exam.server.value(1) == "B"
 
 
 def test_changed_device_clock_does_not_end_the_paper(exam):
@@ -166,7 +166,7 @@ def test_changed_device_clock_does_not_end_the_paper(exam):
 def test_going_back_after_the_end_does_not_reopen_it(exam):
     exam.jump_to_deadline()
     exam.page.wait_for_url("**/result/**")
-    exam.page.goto(f"{exam.server.origin}/exam/a1")
+    exam.page.goto(f"{exam.server.origin}/exam/{exam.server.attempt}")
     assert "/result/" in exam.page.url
 
 
@@ -206,7 +206,7 @@ def test_time_up_offline_waits_for_the_connection(exam):
     expect(exam.page.get_by_role("dialog", name="Time is up")).to_be_visible()
     exam.offline(False)
     exam.page.wait_for_url("**/result/**")
-    assert exam.server.rows["100"]["value"] == "C"
+    assert exam.server.value(1) == "C"
 
 
 def test_time_up_signed_out_offers_sign_in(exam):
@@ -223,7 +223,7 @@ def test_answers_that_came_too_late_are_counted_for_the_result_page(exam):
     exam.server.advance(exam.server.deadline - exam.server.now() + 60_000)
     exam.offline(False)
     exam.page.wait_for_url("**/result/**")
-    assert exam.page.evaluate("JSON.parse(sessionStorage.getItem('wp-exam-late'))") == {"attempt": "a1", "late": 1}
+    assert exam.page.evaluate("JSON.parse(sessionStorage.getItem('wp-exam-late'))") == {"attempt": exam.server.attempt, "late": 1}
 
 
 def test_time_is_spoken_once(exam):
@@ -243,7 +243,7 @@ def test_phone_buttons_take_two_rows(exam):
 
 
 def test_unscored_numbers_do_not_use_up_the_five(exam):
-    exam.server.num_max = 2
+    exam.server.limit_numbers(2)
     exam.page.reload()
     exam.page.wait_for_selector(".q")
     box = exam.page.locator(".q-number input")
