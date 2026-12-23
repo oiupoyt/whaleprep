@@ -204,6 +204,7 @@ def test_limit_page_can_be_read(site, browser, width):
     v = Visitor(site, browser, width, name=f"Busy {width}")
     welcome(v)
     v.go("/practice")
+    site.post("/test-clock", {"advance": 0})  # stops the clock, so the allowance does not refill by itself
     said = use_up_the_minute(v)
     v.expected = "429"
     v.page.get_by_role("button", name="Start 10 questions").click()
@@ -211,6 +212,7 @@ def test_limit_page_can_be_read(site, browser, width):
     v.check("too many changes")
     v.page.get_by_role("link", name="Go to the home page").click()
     v.page.wait_for_selector("#sea[data-settled]")
+    site.post("/test-clock", {"set": 0})
     report(v)
 
 
