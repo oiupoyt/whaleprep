@@ -1,6 +1,7 @@
 /* A bank question on any screen. */
 .q-name { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 0 0 10px; font: 700 17px/1.4 var(--text); letter-spacing: 0; color: var(--mute); }
 .q-name:focus { outline: 0; }
+.settling { visibility: hidden; }
 .q-stem { margin: 0 0 16px; font-size: 18px; }
 .q-stem > :last-child { margin-bottom: 0; }
 .opt .rich > :last-child { margin-bottom: 0; }

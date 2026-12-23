@@ -32,6 +32,16 @@ def test_chapter_names_stay_on_one_line_when_there_is_room(people):  # noqa: F81
     assert s.page.evaluate(LINES, ".subjects .row b") == []
 
 
+@pytest.mark.parametrize("width", [900, 1024, 1180, 1280])
+def test_builder_settings_do_not_overlap(people, width):  # noqa: F811
+    s = people(width=width)
+    s.page.set_viewport_size({"width": width, "height": 700})
+    s.new_paper()
+    parts = [s.page.locator(sel).bounding_box() for sel in (".builder-hard .pickbox:last-child", ".builder-new")]
+    a, b = parts
+    assert a["x"] + a["width"] <= b["x"] or a["y"] + a["height"] <= b["y"], parts
+
+
 def test_the_solution_sits_beside_the_question(people):  # noqa: F811
     s = people(width=1440)
     s.finish_exam(right=1, wrong=1)

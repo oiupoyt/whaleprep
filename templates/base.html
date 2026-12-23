@@ -12,7 +12,7 @@
 <link rel="preload" href="{{ page.asset("fonts/jost-latin-wght-normal.woff2") }}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{ page.asset("css/tokens.css") }}">
 <link rel="stylesheet" href="{{ page.asset("css/base.css") }}">
-<script type="module" src="{{ page.asset("js/theme.js") }}"></script>
+<script type="module" src="{{ page.asset("js/theme.js") }}"></script>{% if page.user.is_some() %}<script type="module" src="{{ page.asset("js/ahead.js") }}"></script>{% endif %}
 {% if page.origin != "" %}<meta property="og:site_name" content="WhalePrep">
 <meta property="og:image" content="{{ page.origin }}{{ page.asset("share.png") }}">
 <meta property="og:image:width" content="1200">
