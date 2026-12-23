@@ -1,9 +1,12 @@
+pub mod attempts;
 pub mod auth;
 pub mod bank;
 pub mod config;
 pub mod db;
 pub mod error;
 pub mod google;
+pub mod marking;
+pub mod progress;
 pub mod time;
 pub mod web;
 

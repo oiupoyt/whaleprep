@@ -1,8 +1,10 @@
-use sqlx::SqlitePool;
+use serde::Serialize;
+use sqlx::sqlite::SqliteExecutor;
 
 use crate::error::Error;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, sqlx::Type)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, sqlx::Type)]
+#[serde(rename_all = "lowercase")]
 #[sqlx(rename_all = "UPPERCASE")]
 pub enum Kind {
     Mcq,
@@ -27,7 +29,7 @@ pub struct Question {
 }
 
 /// Loads questions in the order of `ids`. An id missing from the bank is an error.
-pub async fn questions(db: &SqlitePool, ids: &[i64]) -> Result<Vec<Question>, Error> {
+pub async fn questions<'e>(db: impl SqliteExecutor<'e>, ids: &[i64]) -> Result<Vec<Question>, Error> {
     let found: Vec<Question> = sqlx::query_as(
         "SELECT q.id, u.id AS unit_id, u.name AS unit, u.subject, q.kind, q.stem, q.options, q.answer, q.solution, q.difficulty, q.year
          FROM json_each(?) want

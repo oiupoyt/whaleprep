@@ -15,6 +15,7 @@ async fn main() -> anyhow::Result<()> {
     let ctx = Arc::new(App::open(Config::from_env()?, Clock::default()).await?);
     let listener = tokio::net::TcpListener::bind(&ctx.cfg.addr).await?;
     tracing::info!("listening on {} as {}", ctx.cfg.addr, ctx.cfg.origin);
+    tokio::spawn(whaleprep::attempts::keep_closing(ctx.clone()));
     axum::serve(listener, whaleprep::app(ctx)).await?;
     Ok(())
 }

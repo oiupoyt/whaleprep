@@ -2,7 +2,7 @@ use askama::Template;
 use axum::{Json, Router};
 use axum::extract::{Request, State};
 use axum::http::HeaderValue;
-use axum::http::header::{CONTENT_SECURITY_POLICY, ORIGIN};
+use axum::http::header::{CACHE_CONTROL, CONTENT_SECURITY_POLICY, ORIGIN};
 use axum::middleware::{Next, from_fn_with_state};
 use axum::response::{Html, Response};
 use axum::routing::get;
@@ -10,6 +10,7 @@ use tower_http::compression::CompressionLayer;
 use tower_http::services::ServeDir;
 
 use crate::Ctx;
+use crate::attempts;
 use crate::auth::{self, User, Viewer};
 use crate::error::{Error, show_errors};
 
@@ -31,12 +32,13 @@ pub fn app(ctx: Ctx) -> Router {
         .route("/healthz", get(healthz))
         .route("/api/me", get(me))
         .merge(auth::routes(&ctx))
+        .merge(attempts::routes())
         .nest_service("/static", ServeDir::new(&ctx.cfg.static_dir))
         .fallback(async || Error::NotFound)
         .method_not_allowed_fallback(async || Error::NotFound)
         .layer(from_fn_with_state(ctx.clone(), same_origin))
         .layer(from_fn_with_state(ctx.clone(), show_errors))
-        .layer(from_fn_with_state(policies, content_policy))
+        .layer(from_fn_with_state(policies, set_headers))
         .layer(CompressionLayer::new())
         .with_state(ctx)
 }
@@ -101,10 +103,14 @@ impl Policies {
     }
 }
 
-async fn content_policy(State(policies): State<Policies>, request: Request, next: Next) -> Response {
+async fn set_headers(State(policies): State<Policies>, request: Request, next: Next) -> Response {
     let path = request.uri().path();
     let policy = if path == "/sign-in" || path.starts_with("/sign-in/") { policies.sign_in } else { policies.other };
+    let is_figure = path.starts_with("/static/qimg/");
     let mut response = next.run(request).await;
     response.headers_mut().insert(CONTENT_SECURITY_POLICY, policy);
+    if is_figure && response.status().is_success() {
+        response.headers_mut().insert(CACHE_CONTROL, HeaderValue::from_static("public, max-age=604800"));
+    }
     response
 }

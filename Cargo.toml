@@ -5,7 +5,7 @@ edition = "2024"
 
 [dependencies]
 anyhow = "1.0.104"
-askama = "0.16"
+askama = { version = "0.16", features = ["serde_json"] }
 axum = { version = "0.8.9", features = ["form", "query", "json", "http1", "http2"] }
 base64 = "0.23.1"
 chrono = { version = "0.4.45", features = ["serde"] }

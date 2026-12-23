@@ -9,6 +9,8 @@ use crate::Ctx;
 use crate::auth::Viewer;
 use crate::web::Page;
 
+pub(crate) const CLOSED: &str = "This paper is closed, so it can no longer be changed.";
+
 /// Everything a handler can fail with. `show_errors` turns it into a page, or JSON under /api, and
 /// sends `SignedOut` visitors of pages to sign in.
 #[derive(Debug)]
@@ -63,7 +65,7 @@ impl IntoResponse for Error {
             Self::NotFound => (StatusCode::NOT_FOUND, "not_found", "Page not found", "Nothing at this address.".into()),
             Self::SignedOut => (StatusCode::UNAUTHORIZED, "signed_out", "Sign in first", "You are signed out. Sign in to continue.".into()),
             Self::Forbidden => (StatusCode::FORBIDDEN, "forbidden", "Not accepted", "That request did not come from this site. Open the page again and retry.".into()),
-            Self::Closed => (StatusCode::CONFLICT, "closed", "Already closed", "This is closed, so it can no longer be changed.".into()),
+            Self::Closed => (StatusCode::CONFLICT, "closed", "Already closed", CLOSED.into()),
             Self::BadInput(text) => (StatusCode::UNPROCESSABLE_ENTITY, "bad_input", "Check what you entered", text),
             Self::Internal(e) => {
                 tracing::error!("{e:#}");

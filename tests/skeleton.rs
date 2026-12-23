@@ -131,6 +131,18 @@ async fn static_files_are_served() {
     let r = t.get("/static/favicon.png").await;
     assert_eq!(r.status(), 200);
     assert_eq!(r.headers()["content-type"], "image/png");
+    assert!(r.headers().get("cache-control").is_none());
+}
+
+/// The exam page fetches every figure ahead, so the paper still works offline.
+#[tokio::test]
+async fn figures_may_be_kept_by_the_browser() {
+    let figures = common::TempDir::new();
+    std::fs::create_dir(figures.path().join("qimg")).unwrap();
+    std::fs::write(figures.path().join("qimg/a.webp"), b"x").unwrap();
+    let t = common::spawn_with(|cfg| cfg.static_dir = figures.path().into()).await;
+    assert_eq!(t.get("/static/qimg/a.webp").await.headers()["cache-control"], "public, max-age=604800");
+    assert!(t.get("/static/qimg/none.webp").await.headers().get("cache-control").is_none());
 }
 
 #[tokio::test]
