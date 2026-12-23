@@ -1,0 +1,364 @@
+import hashlib
+import json
+import pickle
+import re
+import shutil
+import sqlite3
+from collections import Counter
+from pathlib import Path
+
+import pytest
+
+import build_bank
+from build_bank import FIGURES, BuildError, answer, build, clean, place
+from load import SOURCE, HashMismatch, UnsafePickle, parse_title, read_source
+
+CDN = "https://imagex.cdn.examgoal.net"
+
+
+# Loader
+
+def test_blocks_code_in_pickle(tmp_path):
+    class Evil:
+        def __reduce__(self): return (print, ("ran",))
+    f = tmp_path / "x.pkl"; f.write_bytes(pickle.dumps(Evil()))
+    with pytest.raises(UnsafePickle): read_source(f, check_hash=False)
+
+
+def test_refuses_a_different_file(tmp_path):
+    f = tmp_path / "x.pkl"; f.write_bytes(pickle.dumps({}))
+    with pytest.raises(HashMismatch): read_source(f)
+
+
+def test_source_is_plain_dicts(source):
+    assert len(source) == 14973
+    assert {type(q) for q in source} == {dict}
+    assert {q["parent_subject"] for q in source} == {"Physics", "Chemistry", "Mathematics"}
+
+
+# Titles
+
+@pytest.mark.parametrize("title,want", [
+    ("JEE Main 2025 (Online) 7th April Evening Shift", ("2025-04-07", 2)),
+    ("JEE Main 2020 (Online) 8th January Evening Slot", ("2020-01-08", 2)),
+    ("JEE Main 2021 (Online) 26th February Morning Shift", ("2021-02-26", 1)),
+    ("JEE Main 2021 (Online) 22th July Evening Shift", ("2021-07-22", 2)),
+])
+def test_title(title, want): assert parse_title(title) == want
+
+
+@pytest.mark.parametrize("title", ["AIEEE 2002", "JEE Main 2018 (Offline)", "", None])
+def test_title_without_a_date(title): assert parse_title(title) is None
+
+
+def test_titles_agree_with_exam_dates(source):
+    dated = [q for q in source if q["examDate"] and parse_title(q["paperTitle"])]
+    assert len(dated) > 3000
+    wrong = [q["paperTitle"] for q in dated if q["examDate"].split()[0] != parse_title(q["paperTitle"])[0]]
+    assert wrong == []
+
+
+# Text
+
+def figure_name(qid, url):
+    return f"{qid[:24]}-{hashlib.sha1(url.encode()).hexdigest()[:16]}"
+
+
+def test_figure_becomes_local():
+    url = f"{CDN}/a.png"
+    name = figure_name("q1", url)
+    html, missing = clean(f'<p>See <img src="{url}" loading="lazy"></p>', "q1", {name: name + ".webp"})
+    assert html == f'<p>See <img src="/static/qimg/{name}.webp" alt="Figure"></p>'
+    assert missing == []
+
+
+def test_figure_saved_under_its_original_address():
+    url = f"{CDN}/image/a.png"
+    name = figure_name("q1", url)
+    html, missing = clean(f'<img src="{CDN}/fly/a.png?format=png" data-orsrc="{url}">', "q1", {name: name + ".svg"})
+    assert html == f'<img src="/static/qimg/{name}.svg" alt="Figure">'
+    assert missing == []
+
+
+def test_figure_inside_picture_is_kept():
+    url = f"{CDN}/a.png"
+    name = figure_name("q1", url)
+    html, _ = clean(f'<picture><source srcset="{CDN}/b.png"><img src="{url}"></picture>', "q1", {name: name + ".webp"})
+    assert html == f'<img src="/static/qimg/{name}.webp" alt="Figure">'
+
+
+def test_missing_figure_is_said_and_reported():
+    html, missing = clean(f'<p>Find x.</p><img src="{CDN}/a.png">', "q1", {})
+    assert html == "<p>Find x.</p> Figure not available"
+    assert missing == [("missing", f"{CDN}/a.png")]
+
+
+def test_damaged_figure_is_said_and_reported():
+    url = f"{CDN}/a.png"
+    name = figure_name("q1", url)
+    html, missing = clean(f'<p>Find x.</p><img src="{url}">', "q1", {name: name + ".webp"}, {name + ".webp"})
+    assert html == "<p>Find x.</p> Figure not available"
+    assert missing == [("damaged", name + ".webp")]
+
+
+@pytest.mark.parametrize("raw,want", [
+    ("if $$0&lt;x&lt;a$$ then", r"if \(0< x< a\) then"),
+    ("$$a<b$$ and $$c>d$$", r"\(a< b\) and \(c>d\)"),
+    ("also <K.E.> = 2", "also < K.E.> = 2"),
+])
+def test_less_than_survives(raw, want): assert clean(raw, "q1", {})[0] == want
+
+
+@pytest.mark.parametrize("raw,want", [
+    (r"at 30$$^\circ$$C. The heat of $$\mu$$F is ____", r"at 30\(^\circ\)C. The heat of \(\mu\)F is ____"),
+    ("$a$$b$ then $$c$$", r"\(a\)\(b\) then \(c\)"),
+    (r"$$\matrix{a & b \cr c & d}$$", r"$$\begin{matrix} a & b \\ c & d \end{matrix}$$"),
+    ("$$$$x", "x"),
+    ("$Mass \\ percentage \\ $", "\\(Mass \\ percentage \\ \\)"),
+    (r"$\text{is equal to ____}$", r"\(\text{is equal to \_\_\_\_}\)"),
+])
+def test_maths_keeps_its_own_delimiters(raw, want): assert clean(raw, "q1", {})[0] == want
+
+
+@pytest.mark.parametrize("raw,want", [
+    ("one<?p>\n<p>two</p>", "one\n<p>two</p>"),
+    ("one<!--?p--></p>", "one</p>"),
+    ("<p<strong>Angular</strong></p>", "<p><strong>Angular</strong></p>"),
+    ("one<b<br>two</b<br>three", "one<br>two<br>three"),
+    ("<div>one</div>two", "<p>one</p>two"),
+    ("one<hr>two", "one<br>two"),
+    ('one<br/>two<br />three<p class="x">four</p>', "one<br>two<br>three<p>four</p>"),
+    ("<h4>Step</h4>", "<p><strong>Step</strong></p>"),
+])
+def test_broken_markup_is_repaired(raw, want): assert clean(raw, "q1", {})[0] == want
+
+
+# Mapping and answers
+
+def q(**kw):
+    return {"question_id": "q1", "parent_subject": "Physics", "chapter": "gravitation", "topic": "nope", "type": "integer",
+            "isOutOfSyllabus": False, "isBonus": False, "correct_options": [], **kw}
+
+
+def test_unmapped_topic_stops_the_build():
+    with pytest.raises(BuildError, match="gravitation/nope"): place(q())
+
+
+def test_topic_of_a_removed_unit_is_out_of_syllabus():
+    unit, _, in_syllabus = place(q(chapter="communication-systems", topic="modulation-and-demodulation"))
+    assert (unit["name"], in_syllabus) == ("Communication Systems", 0)
+
+
+AGREED = {"q1": {"value": "9525", "status": "agreed"}}
+
+
+def test_numerical_answer_needs_agreement():
+    assert answer(q(), True, AGREED) == "9525"
+    assert answer(q(), True, {}) is None
+    assert answer(q(), True, {"q1": {"value": None, "status": "unsure"}}) is None
+
+
+def test_question_without_its_figure_is_never_marked():
+    assert answer(q(), False, AGREED) is None
+    assert answer(q(type="mcq", correct_options=["B"]), False, {}) is None
+    assert answer(q(type="mcq", correct_options=["B"]), True, {}) == "B"
+
+
+def test_numerical_dropped_by_nta_is_never_marked():
+    assert answer(q(isBonus=True), True, AGREED) is None
+
+
+def test_strict_figures_stops_the_build(some, tmp_path):
+    with pytest.raises(BuildError, match="figures"): build(some, tmp_path / "b.db", tmp_path / "ids.json", strict_figures=True)
+    assert list(tmp_path.iterdir()) == []
+
+
+# The bank
+
+@pytest.fixture(scope="session")
+def source(): return read_source(SOURCE)
+
+
+@pytest.fixture(scope="session")
+def built(source, tmp_path_factory):
+    folder = tmp_path_factory.mktemp("bank")
+    shutil.copy(build_bank.IDS, folder / "ids.json")
+    return folder / "bank.db", build(source, folder / "bank.db", folder / "ids.json")
+
+
+@pytest.fixture(scope="session")
+def bank(built):
+    con = sqlite3.connect(f"file:{built[0]}?mode=ro", uri=True)
+    yield con
+    con.close()
+
+
+def test_bank(bank):
+    one = lambda q: bank.execute(q).fetchone()[0]
+    assert one("select count(*) from papers where year>=2019") == 144
+    assert one("select count(*) from questions where stem like '%http%<img%'") == 0
+    names = {r[0] for r in bank.execute("select name from units")}
+    assert not names & {"Mechanics","Modern Physics","Electricity","Organic Chemistry","Inorganic Chemistry","Physical Chemistry","Algebra","Calculus","Coordinate Geometry"}
+
+
+def test_every_paper_has_three_subjects(bank):
+    assert not bank.execute("""select p.title from papers p join questions q on q.paper_id=p.id join topics t on t.id=q.topic_id
+      join units u on u.id=t.unit_id where p.year>=2019 group by p.id having count(distinct u.subject)<>3""").fetchall()
+
+
+def test_only_unusable_questions_are_dropped(bank, built, source):
+    log = built[1]
+    kept = dict(bank.execute("select kind,count(*) from questions group by 1"))
+    assert kept == {"MCQ": 11680, "NUM": 3263}
+    assert Counter(d["reason"] for d in log["dropped"]) == {"more than one answer": 23, "no answer (dropped by NTA)": 7}
+    assert sum(kept.values()) + len(log["dropped"]) == len(source)
+
+
+def test_mcq_is_unmarked_only_for_a_bad_figure(bank, built):
+    unmarked = {r[0] for r in bank.execute("select source_id from questions where kind='MCQ' and answer is null")}
+    logged = {f["source_id"] for f in built[1]["bad_figures"] if f["kind"] == "MCQ" and f["field"] != "solution"}
+    assert unmarked == logged and len(unmarked) < 1000
+
+
+def test_answers_match_the_source(bank, source):
+    letter = {"1": "A", "2": "B", "3": "C", "4": "D"}
+    want = {q["question_id"]: letter.get(q["correct_options"][0], q["correct_options"][0])
+            for q in source if q["type"] == "mcq" and q["correct_options"]}
+    got = dict(bank.execute("select source_id,answer from questions where kind='MCQ' and answer is not null"))
+    assert len(got) > 10000 and got == {sid: want[sid] for sid in got}
+
+
+def test_options(bank):
+    for kind, options in bank.execute("select kind,options from questions"):
+        options = json.loads(options)
+        assert len(options) == (4 if kind == "MCQ" else 0) and all(options)
+
+
+def test_paper_order(bank, source):
+    place_in_source = {q["question_id"]: i for i, q in enumerate(source)}
+    rank = {"Physics": 0, "Chemistry": 1, "Maths": 2}
+    papers = {}
+    for paper, ord_, subject, kind, sid in bank.execute("""select q.paper_id,q.paper_ord,u.subject,q.kind,q.source_id from questions q
+        join topics t on t.id=q.topic_id join units u on u.id=t.unit_id where q.paper_id is not null order by 1,2"""):
+        papers.setdefault(paper, []).append((ord_, (rank[subject], kind, place_in_source[sid])))
+    assert len(papers) == 144
+    for rows in papers.values():
+        assert [o for o, _ in rows] == list(range(1, len(rows) + 1))
+        assert [k for _, k in rows] == sorted(k for _, k in rows)
+
+
+def test_paper_dates_and_size(bank):
+    for title, date, shift, year, expected, n in bank.execute("""select p.title,p.date,p.shift,p.year,p.expected,count(*)
+        from papers p join questions q on q.paper_id=p.id group by p.id"""):
+        assert parse_title(title) == (date, shift) and date.startswith(str(year))
+        assert 70 <= n <= expected, title
+
+
+def test_only_confirmed_and_markable_papers_are_published(bank):
+    rules = json.loads(build_bank.RULES.read_text())
+    for title, year, published, share in bank.execute("""select p.title,p.year,p.published,avg(q.answer is not null)
+        from papers p join questions q on q.paper_id=p.id group by p.id"""):
+        assert published == int(bool(rules[str(year)]["source"]) and share >= 0.8), title
+
+
+def test_papers_carry_their_year_rule(bank):
+    rules = json.loads(build_bank.RULES.read_text())
+    assert {y for y, in bank.execute("select distinct year from papers")} == {int(y) for y in rules}
+    for year, stored in bank.execute("select distinct year,rules from papers"):
+        assert json.loads(stored) == {k: rules[str(year)][k] for k in ("right", "wrong", "num_wrong", "num_max")}
+
+
+ALLOWED_TAG = re.compile(r'</?(?:br|p|sup|sub|b|strong|i|em|u|ol|ul|li|table|tbody|thead|tr|th|td|span)>'
+                         r'|<img src="/static/qimg/([\w-]+\.(?:webp|svg))" alt="Figure">')
+
+
+def test_text_is_clean_and_figures_exist(bank):
+    bad, figures = [], set()
+    for sid, stem, options, solution in bank.execute("select source_id,stem,options,solution from questions"):
+        for text in (stem, solution, *json.loads(options)):
+            assert text.strip(), sid
+            figures.update(m for m in ALLOWED_TAG.findall(text) if m)
+            rest = ALLOWED_TAG.sub("", text)
+            if re.search(r"<\S|examgoal|\bdata-orsrc|=\"\"|[\ue000-\uf8ff]", rest): bad.append((sid, rest[:200]))
+    assert bad == []
+    assert len(figures) > 2000
+    assert [f for f in figures if not (FIGURES / f).is_file()] == []
+    assert not figures & build_bank.bad_figures()
+
+
+def test_bad_figures_are_logged(bank, built):
+    said = {r[0] for r in bank.execute("select source_id from questions where stem||options||solution like '%Figure not available%'")}
+    assert said == {f["source_id"] for f in built[1]["bad_figures"]}
+
+
+def test_removed_units_hold_nothing_in_syllabus(bank):
+    removed = {u["name"] for u in json.loads(build_bank.UNITS.read_text())["units"] if u["removed"]}
+    live = {r[0] for r in bank.execute("""select distinct u.name from units u join topics t on t.unit_id=u.id
+        join questions q on q.topic_id=t.id where q.in_syllabus=1""")}
+    every = {r[0] for r in bank.execute("select name from units")}
+    assert len(removed) == 11 and live == every - removed
+
+
+def test_units_without_questions_are_left_out(bank):
+    empty = bank.execute("select name from units where id not in (select unit_id from topics)").fetchall()
+    assert empty == []
+    assert not bank.execute("select 1 from units where name='Vector Algebra'").fetchone()
+
+
+# Ids that student data relies on
+
+def ids_in(path):
+    con = sqlite3.connect(path)
+    out = {"questions": dict(con.execute("select source_id,id from questions")), "papers": dict(con.execute("select title,id from papers")),
+           "units": dict(con.execute("select subject||name,id from units")), "topics": dict(con.execute("select unit_id||'/'||name,id from topics"))}
+    con.close()
+    return out
+
+
+def test_rebuild_is_identical(source, built, tmp_path):
+    shutil.copy(built[0].parent / "ids.json", tmp_path / "ids.json")
+    build(source, tmp_path / "again.db", tmp_path / "ids.json")
+    dump = lambda p: hashlib.sha256("\n".join(sqlite3.connect(p).iterdump()).encode()).hexdigest()
+    assert dump(tmp_path / "again.db") == dump(built[0])
+
+
+@pytest.fixture(scope="session")
+def some(source):
+    """Real questions, few enough to build several times: two whole papers and a slice of the older ones."""
+    papers = {"JEE Main 2020 (Online) 9th January Evening Slot", "JEE Main 2025 (Online) 7th April Evening Shift"}
+    return [q for q in source if q["paperTitle"] in papers] + [q for q in source if q["year"] == 2002]
+
+
+def test_ids_survive_a_removed_question(some, tmp_path):
+    source = some
+    ids = tmp_path / "ids.json"
+    gone, last = source[100], source[-1]
+    build(source[:-1], tmp_path / "1.db", ids)
+    first = ids_in(tmp_path / "1.db")
+    build([q for q in source if q is not gone], tmp_path / "2.db", ids)
+    second = ids_in(tmp_path / "2.db")
+
+    top = max(first["questions"].values())
+    retired = first["questions"].pop(gone["question_id"])
+    assert second["questions"].pop(last["question_id"]) == top + 1
+    assert second["questions"] == first["questions"]
+    for kind in ("papers", "units", "topics"):
+        assert [name for name, id_ in second[kind].items() if first[kind].get(name, id_) != id_] == []
+    assert json.loads(ids.read_text())["questions"][gone["question_id"]] == retired
+
+    build(source, tmp_path / "3.db", ids)
+    assert ids_in(tmp_path / "3.db")["questions"][gone["question_id"]] == retired
+
+
+def test_retired_last_id_is_not_reused(some, tmp_path):
+    source = some
+    ids = tmp_path / "ids.json"
+    build(source, tmp_path / "1.db", ids)
+    top = max(ids_in(tmp_path / "1.db")["questions"].values())
+    new = {**source[-1], "question_id": "new"}
+    build(source[:-1] + [new], tmp_path / "2.db", ids)
+    assert ids_in(tmp_path / "2.db")["questions"]["new"] == top + 1
+
+
+def test_committed_ids_cover_the_bank(built):
+    assert (built[0].parent / "ids.json").read_text() == build_bank.IDS.read_text()

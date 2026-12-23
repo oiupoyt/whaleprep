@@ -1,0 +1,37 @@
+{
+ "2019": {
+  "right": 4, "wrong": -1, "num_wrong": 0, "num_max": null, "expected": 90, "minutes": 180,
+  "source": null,
+  "note": "Not confirmed: no official notice stating +4 and -1 was found. NTA's April 2019 answer key (https://nta.ac.in/Download/Notice/20190429154957.pdf) shows 90 questions per shift, each with option keys, and the April 2019 notice (https://nta.ac.in/Download/Notice/PublicNoticeJEEMainApril_20190208034150.pdf) gives three hours. This year had no numerical questions, so num_wrong is unused."
+ },
+ "2020": {
+  "right": 4, "wrong": -1, "num_wrong": 0, "num_max": null, "expected": 75, "minutes": 180,
+  "source": "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2022/01/2022012179.pdf",
+  "note": "January 2020 bulletin. The April 2020 bulletin, used for September, has the same rule: https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2022/01/2022012111.pdf"
+ },
+ "2021": {
+  "right": 4, "wrong": -1, "num_wrong": 0, "num_max": 5, "expected": 90, "minutes": 180,
+  "source": "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2022/01/2022012142.pdf",
+  "note": "2021 bulletin."
+ },
+ "2022": {
+  "right": 4, "wrong": -1, "num_wrong": -1, "num_max": 5, "expected": 90, "minutes": 180,
+  "source": "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2022/03/2022030181.pdf",
+  "note": "2022 bulletin. One sentence in it says Section B has no negative marking, but its own marking table and NTA's FAQ say -1: https://nta.ac.in/Download/FAQ/FAQ_20220302130135.pdf"
+ },
+ "2023": {
+  "right": 4, "wrong": -1, "num_wrong": -1, "num_max": 5, "expected": 90, "minutes": 180,
+  "source": "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2022/12/2022121526.pdf",
+  "note": "2023 bulletin."
+ },
+ "2024": {
+  "right": 4, "wrong": -1, "num_wrong": -1, "num_max": 5, "expected": 90, "minutes": 180,
+  "source": null,
+  "note": "Partly confirmed. NTA's notice (https://nta.ac.in/Download/Notice/Notice_20231102101225.pdf) gives 90 questions, any 5 of 10 in Section B, negative marking in both sections and three hours, but not the size of the marks. The bulletin that should is https://jeemain.nta.ac.in/images/information-bulletin-for-jee-main-2024.pdf, on a server whose certificate has expired. Once someone has read +4 and -1 there, put that address in source."
+ },
+ "2025": {
+  "right": 4, "wrong": -1, "num_wrong": -1, "num_max": null, "expected": 75, "minutes": 180,
+  "source": "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2024/10/2024102824.pdf",
+  "note": "2025 bulletin. Notice ending optional questions: https://nta.ac.in/Download/Notice/Notice_20241017210007.pdf"
+ }
+}
