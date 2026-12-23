@@ -21,6 +21,15 @@ class PaperSite(LearnSite):
     def now(self):
         return int(time.time() * 1000)
 
+    def join(self, page, name):
+        cookie = f"cookie-{name}"
+        self.sessions_now[cookie] = name
+        page.context.add_cookies([{"name": "wp", "value": cookie, "url": self.origin}])
+        return cookie
+
+    def leave(self, person):
+        self.sessions_now.pop(person.cookie)
+
     def who(self, handler):
         cookie = SimpleCookie(handler.headers.get("cookie", "")).get("wp")
         return self.sessions_now.get(cookie.value) if cookie else None

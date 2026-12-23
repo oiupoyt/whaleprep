@@ -2,19 +2,22 @@
 import itertools
 import re
 from types import SimpleNamespace
+from urllib.parse import unquote
 
 import pytest
 from conftest import ROOT, Student
 from mock_papers import PaperSite
 from playwright.sync_api import expect
+from real import BINARY
+from real_papers import RealPaperSite
+
+mock_only = pytest.mark.skipif(bool(BINARY), reason="sets up a case the real server cannot be put in from here")
 
 
 class Person(Student):
     def __init__(self, server, page, name):
         super().__init__(server, page)
-        self.name, self.cookie = name, f"cookie-{name}"
-        server.sessions_now[self.cookie] = name
-        page.context.add_cookies([{"name": "wp", "value": self.cookie, "url": server.origin}])
+        self.name, self.cookie = name, server.join(page, name)
 
     def click(self, name): self.page.get_by_role("button", name=name, exact=True).first.click()
 
@@ -77,7 +80,7 @@ def people(tab, request):
     servers = []
 
     def person(name="Asha", server=None, width=None):
-        server = server or PaperSite()
+        server = server or (RealPaperSite() if BINARY else PaperSite())
         servers.append(server)
         width = width or (request.getfixturevalue("width") if "width" in request.fixturenames else 1440)
         page = tab(server.origin + "/healthz", width, 844 if width < 900 else 900)
@@ -180,7 +183,7 @@ def test_count_that_fails_says_so(student):
 
 def test_a_made_paper_can_be_shared_before_starting(student):
     student.build(10, 20)
-    assert student.page.locator("[data-share]").input_value() == f"{student.server.origin}/s/share1"
+    assert student.page.locator("[data-share]").input_value() == f"{student.server.origin}/s/{list(student.server.papers.values())[-1].share}"
     assert student.server.attempts == {}
 
 
@@ -200,7 +203,7 @@ def test_missing_and_unmarked_questions_are_stated(student):
     student.expect_text("The 3-hour clock starts as soon as you begin.")
     student.page.get_by_text("2024", exact=True).click()
     student.page.get_by_text("31st January Evening Shift").click()
-    student.expect_text("88 of 90 questions available.")
+    student.expect_text(re.compile(r"\d+ of 90 questions available\."))
 
 
 def test_finished_paper_is_listed(student):
@@ -212,9 +215,9 @@ def test_finished_paper_is_listed(student):
 
 def test_shared_page_signed_out(student, friend):
     url = student.share_paper()
-    student.server.sessions_now.pop(friend.cookie)
+    student.server.leave(friend)
     friend.open(url)
-    assert friend.page.get_by_role("link", name="Sign in to take this paper").get_attribute("href") == f"/sign-in?next={url}"
+    assert unquote(friend.page.get_by_role("link", name="Sign in to take this paper").get_attribute("href")) == f"/sign-in?next={url}"
     assert "FIXTURE" not in friend.page.content()
 
 
@@ -238,11 +241,12 @@ def test_result_filters(student):
 def test_result_words(student):
     student.finish_exam(right=1, wrong=1)
     rows = student.page.locator("[data-questions] details")
-    for i, words in enumerate(["Correct.", "Not quite. The answer is B.", "You left this blank. The answer is B."]):
+    for i, words in enumerate(["Correct.", re.compile(r"Not quite\. The answer is (B|2\.48)\."), re.compile(r"You left this blank\. The answer is (B|2\.48)\.")]):
         rows.nth(i).locator("summary").click()
         expect(rows.nth(i)).to_contain_text(words)
 
 
+@mock_only
 def test_a_dropped_question_shows_no_missing_answer(student):
     student.finish_exam(right=0, wrong=1)
     made = student.server.result
@@ -273,9 +277,9 @@ def test_late_answers_are_mentioned_once(student):
 def test_answers_left_on_the_device_are_counted_and_cleared(student):
     student.finish_exam(right=1, wrong=0)
     attempt = student.page.url.split("/")[-1]
-    ids = student.page.evaluate("JSON.parse(document.querySelector('#result-data').textContent).questions.map(q => q.id)")
+    ids, given = student.page.evaluate("(q => [q.map(x => x.id), q[0].value])(JSON.parse(document.querySelector('#result-data').textContent).questions)")
     keep = """([a, q, value]) => localStorage.setItem(`wp-exam:${a}:${q}`, JSON.stringify({ value, marked: false, ms: 0, seq: 9 }))"""
-    for q, value in [(ids[0], "B"), (ids[1], "C"), (ids[2], "D")]: student.page.evaluate(keep, [attempt, q, value])
+    for q, value in [(ids[0], given), (ids[1], "C"), (ids[2], "D")]: student.page.evaluate(keep, [attempt, q, value])
     student.page.evaluate(keep, ["other", 1, "A"])
     student.page.reload()
     student.expect_text("2 answers did not reach us in time, so they do not count.")
@@ -333,6 +337,7 @@ def test_pages_fit(people, width, path):
     assert sideways(s.page) <= 0
 
 
+@mock_only
 def test_result_fits(people, width):
     s = people(width=width)
     paper = s.server.add_paper("JEE Main 2025 (Online) 22nd January Morning Shift", 180, s.server.bank())
