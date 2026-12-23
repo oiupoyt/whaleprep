@@ -10,12 +10,13 @@ use rand::seq::SliceRandom;
 use serde::Deserialize;
 use sqlx::sqlite::SqliteConnection;
 
-use crate::attempts::{GRACE, exam_url, lock, start};
+use crate::attempts::{GRACE, close_overdue_of, exam_url, lock, start};
 use crate::auth::{User, Viewer};
 use crate::bank::{Kind, Unit, units};
 use crate::error::{Checked, Error, sign_in_address};
 use crate::marking::CURRENT;
-use crate::web::Page;
+use crate::time::{date_words, ist_date};
+use crate::web::{Page, Subject, by_subject};
 use crate::{App, Ctx};
 
 /// How many papers nobody has started are kept for each student.
@@ -268,7 +269,7 @@ impl RealPaper {
     pub fn when(&self) -> String {
         let shift = if self.shift == 1 { "morning" } else { "evening" };
         match chrono::NaiveDate::parse_from_str(&self.date, "%Y-%m-%d") {
-            Ok(date) => format!("{}, {shift} shift", date.format("%-d %B %Y")),
+            Ok(date) => format!("{}, {shift} shift", date_words(date)),
             Err(_) => self.title.clone(),
         }
     }
@@ -293,6 +294,7 @@ pub async fn year_choices(app: &App) -> Result<Vec<i64>, Error> {
 pub fn routes() -> Router<Ctx> {
     Router::new()
         .route("/papers", get(papers_page))
+        .route("/papers/new", get(builder_page))
         .route("/papers/real/{id}", post(take_real))
         .route("/api/papers/count", post(count))
         .route("/api/papers", post(create))
@@ -303,19 +305,72 @@ pub fn routes() -> Router<Ctx> {
 #[template(path = "papers.html")]
 struct PapersPage<'a> {
     page: Page<'a>,
-    real: Vec<RealPaper>,
-    units: Vec<Unit>,
-    years: Vec<i64>,
+    open: Vec<OpenPaper>,
+    groups: Vec<Year>,
+    past: Vec<PastPaper>,
+}
+
+#[derive(sqlx::FromRow)]
+struct OpenPaper {
+    attempt: String,
+    title: String,
+}
+
+struct Year {
+    year: i64,
+    papers: Vec<RealPaper>,
+}
+
+struct PastPaper {
+    attempt: String,
+    title: String,
+    score: i64,
+    max_score: i64,
+    taken_on: String,
 }
 
 async fn papers_page(State(ctx): State<Ctx>, user: User) -> Result<Html<String>, Error> {
-    let page = PapersPage {
-        page: user.page(&ctx, "papers"),
-        real: real_papers(&ctx).await?,
-        units: units(&ctx.db).await?,
-        years: year_choices(&ctx).await?,
-    };
-    Ok(Html(page.render()?))
+    if close_overdue_of(&ctx, Some(&user.id)).await.is_err() {
+        tracing::error!("an overdue paper of {} is left off the papers page", user.id);
+    }
+    let open = sqlx::query_as(
+        "SELECT a.id AS attempt, p.title FROM attempts a JOIN papers p ON p.id=a.paper_id
+         WHERE a.user_id=? AND a.submitted_at IS NULL AND a.deadline_at>=? ORDER BY a.started_at DESC",
+    )
+    .bind(&user.id)
+    .bind(ctx.clock.now() - GRACE)
+    .fetch_all(&ctx.db)
+    .await?;
+    let past: Vec<(String, String, i64, i64, i64)> = sqlx::query_as(
+        "SELECT a.id, p.title, a.score, a.max_score, a.submitted_at FROM attempts a JOIN papers p ON p.id=a.paper_id
+         WHERE a.user_id=? AND a.submitted_at IS NOT NULL ORDER BY a.submitted_at DESC, a.rowid DESC",
+    )
+    .bind(&user.id)
+    .fetch_all(&ctx.db)
+    .await?;
+
+    let mut groups: Vec<Year> = Vec::new();
+    for paper in real_papers(&ctx).await? {
+        match groups.last_mut() {
+            Some(group) if group.year == paper.year => group.papers.push(paper),
+            _ => groups.push(Year { year: paper.year, papers: vec![paper] }),
+        }
+    }
+    let past = past.into_iter().map(|(attempt, title, score, max_score, at)| PastPaper { attempt, title, score, max_score, taken_on: ist_date(at) }).collect();
+    Ok(Html(PapersPage { page: user.page(&ctx, "papers"), open, groups, past }.render()?))
+}
+
+#[derive(Template)]
+#[template(path = "builder.html")]
+struct BuilderPage<'a> {
+    page: Page<'a>,
+    subjects: Vec<Subject<Unit>>,
+    years: Vec<i64>,
+}
+
+async fn builder_page(State(ctx): State<Ctx>, user: User) -> Result<Html<String>, Error> {
+    let subjects = by_subject(units(&ctx.db).await?.into_iter().map(|unit| (unit.subject.clone(), unit)));
+    Ok(Html(BuilderPage { page: user.page(&ctx, "papers"), subjects, years: year_choices(&ctx).await? }.render()?))
 }
 
 async fn take_real(State(ctx): State<Ctx>, user: User, Path(id): Path<String>) -> Result<Redirect, Error> {
@@ -329,7 +384,12 @@ async fn count(State(ctx): State<Ctx>, user: User, Checked(Json(want)): Checked<
 
 async fn create(State(ctx): State<Ctx>, user: User, Checked(Json(want)): Checked<Json<Want>>) -> Result<Json<serde_json::Value>, Error> {
     let paper = build(&ctx, &user.id, &want).await?;
-    Ok(Json(serde_json::json!({ "start_url": format!("/papers/{paper}/start") })))
+    let share: String = sqlx::query_scalar("SELECT share FROM papers WHERE id=?").bind(&paper).fetch_one(&ctx.db).await?;
+    Ok(Json(serde_json::json!({ "start_url": format!("/papers/{paper}/start"), "share_url": share_url(&share) })))
+}
+
+pub(crate) fn share_url(share: &str) -> String {
+    format!("/s/{share}")
 }
 
 /// What a shared link shows before the paper starts: never a question, an answer or who made it.

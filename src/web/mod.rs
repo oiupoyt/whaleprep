@@ -1,5 +1,7 @@
+mod account;
 pub(crate) mod front;
 mod practice;
+mod results;
 mod voyage;
 
 use axum::Router;
@@ -37,6 +39,8 @@ pub fn app(ctx: Ctx) -> Router {
         .merge(papers::routes())
         .merge(voyage::routes())
         .merge(practice::routes())
+        .merge(results::routes())
+        .merge(account::routes())
         .nest_service("/static", ServeDir::new(&ctx.cfg.static_dir))
         .fallback(async || Error::NotFound)
         .method_not_allowed_fallback(async || Error::NotFound)

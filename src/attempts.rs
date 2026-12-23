@@ -22,6 +22,8 @@ use crate::time::ist_day;
 use crate::web::Page;
 use crate::{App, Ctx};
 
+/// Shown in place of a question a newer bank has dropped.
+pub(crate) const GONE: &str = "<p>This question is no longer available.</p>";
 /// Answers may arrive this long after the deadline, for slow networks.
 pub(crate) const GRACE: i64 = 30_000;
 
@@ -35,16 +37,16 @@ pub struct Item {
 }
 
 #[derive(sqlx::FromRow)]
-struct Attempt {
-    id: String,
+pub(crate) struct Attempt {
+    pub id: String,
     user_id: String,
-    paper_id: String,
-    title: String,
+    pub paper_id: String,
+    pub title: String,
     #[sqlx(json)]
-    rules: Rules,
+    pub rules: Rules,
     started_at: i64,
     deadline_at: i64,
-    submitted_at: Option<i64>,
+    pub submitted_at: Option<i64>,
 }
 
 impl Attempt {
@@ -156,9 +158,15 @@ pub async fn submit(app: &App, user: &str, attempt: &str, items: &[Item]) -> Res
 
 /// Closes every attempt whose time is up. One that cannot be closed does not hold up the rest.
 pub async fn close_overdue(app: &App) -> Result<u64, Error> {
+    close_overdue_of(app, None).await
+}
+
+/// The same for one student, or for everyone.
+pub(crate) async fn close_overdue_of(app: &App, user: Option<&str>) -> Result<u64, Error> {
     let now = app.clock.now();
-    let overdue: Vec<String> = sqlx::query_scalar("SELECT id FROM attempts WHERE submitted_at IS NULL AND deadline_at<?")
+    let overdue: Vec<String> = sqlx::query_scalar("SELECT id FROM attempts WHERE submitted_at IS NULL AND deadline_at<?1 AND (?2 IS NULL OR user_id=?2)")
         .bind(now - GRACE)
+        .bind(user)
         .fetch_all(&app.db)
         .await?;
     let (mut closed, mut failure) = (0, None);
@@ -183,6 +191,19 @@ async fn close_if_overdue(app: &App, id: &str, now: i64) -> Result<bool, Error> 
     close(&mut tx, &attempt, now).await?;
     tx.commit().await?;
     Ok(true)
+}
+
+/// Gives the student's attempt once it is closed, closing it if its time is up. `None` while it is open.
+pub(crate) async fn finished(app: &App, user: &str, id: &str) -> Result<Option<Attempt>, Error> {
+    let now = app.clock.now();
+    let attempt = Attempt::of(&app.db, user, id).await?;
+    if attempt.takes_answers(now) {
+        return Ok(None);
+    }
+    if attempt.submitted_at.is_none() {
+        close_if_overdue(app, id, now).await?;
+    }
+    Ok(Some(Attempt::of(&app.db, user, id).await?))
 }
 
 /// Runs for as long as the server does.
@@ -331,7 +352,7 @@ pub(crate) fn exam_url(attempt: &str) -> String {
     format!("/exam/{attempt}")
 }
 
-fn result_url(attempt: &str) -> String {
+pub(crate) fn result_url(attempt: &str) -> String {
     format!("/result/{attempt}")
 }
 
@@ -429,7 +450,7 @@ fn exam_questions<'a>(ids: &[i64], questions: &'a [Option<Question>]) -> Vec<Exa
         .zip(questions)
         .map(|(id, q)| {
             let Some(q) = q else {
-                let stem = "<p>This question is no longer available.</p>".into();
+                let stem = GONE.into();
                 return ExamQuestion { id: *id, subject, kind: Kind::Mcq, scored: false, stem, options: Vec::new() };
             };
             subject = &q.subject;

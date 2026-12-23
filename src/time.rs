@@ -30,6 +30,15 @@ pub fn ist_day(ms: i64) -> i64 {
     (ms + IST_OFFSET).div_euclid(DAY)
 }
 
+/// The date in IST, such as "7 April 2025".
+pub fn ist_date(ms: i64) -> String {
+    chrono::DateTime::from_timestamp_millis(ms + IST_OFFSET).map(|time| date_words(time.date_naive())).unwrap_or_default()
+}
+
+pub fn date_words(date: chrono::NaiveDate) -> String {
+    date.format("%-d %B %Y").to_string()
+}
+
 /// When an IST day begins.
 pub fn ist_midnight(day: i64) -> i64 {
     day * DAY - IST_OFFSET

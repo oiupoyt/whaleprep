@@ -131,8 +131,9 @@ async fn removed_topics_and_unverified_answers_stay_out() {
     let got = t.questions(&p).await;
     assert!(got.iter().all(|q| q.unit_id != 2 && ![1, 120, 125].contains(&q.id)));
 
-    let page = c.page("/papers").await;
-    assert!(page.contains("Unit 1") && !page.contains("Unit 2"), "a unit with nothing left is hidden: {page}");
+    let page = c.page("/papers/new").await;
+    assert!(page.contains(r#"value="1"><span>Unit 1 <small>24</small>"#) && !page.contains("Unit 2"), "a unit with nothing left is hidden: {page}");
+    assert!(page.contains(r#"name="years" value="2025">2025"#), "{page}");
 }
 
 #[tokio::test]
@@ -243,6 +244,14 @@ async fn the_list_says_what_a_real_paper_is_missing() {
     let page = c.page("/papers").await;
     assert!(page.contains("72 of 75 questions available"), "{page}");
     assert!(page.contains("1 question is not marked"), "{page}");
+}
+
+#[tokio::test]
+async fn a_new_paper_comes_with_its_link() {
+    let (t, c) = user().await;
+    let r: serde_json::Value = c.build_raw(json!({ "count": 10 })).await.json().await.unwrap();
+    let paper = r["start_url"].as_str().unwrap().split('/').nth(2).unwrap().to_string();
+    assert_eq!(r["share_url"], t.share_url(&paper).await);
 }
 
 #[tokio::test]
