@@ -1,0 +1,117 @@
+"""The shared parts: the sea, its list, maths and the page frame."""
+import pytest
+
+VOYAGE = """{% extends "base.html" %}{% block head %}<link rel="stylesheet" href="/static/css/map.css">{% endblock %}
+{% block main %}<div class="voyage"><section class="sea" id="sea"></section><section class="voyage-next"><h2 id="stop">Next stop</h2></section></div>{% endblock %}
+{% block scripts %}<script type="module" src="/voyage.js"></script>{% endblock %}"""
+SCRIPT = """import { mountSea } from '/static/js/sea.js'; import { UNITS } from '/tests/js/units.mjs';
+const islands = UNITS.Chemistry.map((name, i) => ({ unit_id: i + 1, name, stage: i % 5, accuracy: 50, tries: 12 }));
+window.kit = mountSea(document.querySelector('#sea'), { subject: 'Chemistry', islands, current: 3, next: 4, onPick: o => { document.querySelector('#stop').textContent = o.name; } });
+document.body.dataset.ready = '1';"""
+LONG = r"\(\underbrace{" + "x" * 90 + r"}_{n}\)"
+MATHS = """{% extends "base.html" %}{% block main %}<div class="page"><div class="rich" id="text"><p>Find LONG now</p></div></div>{% endblock %}
+{% block scripts %}<script type="module" src="/maths.js"></script>{% endblock %}""".replace("LONG", LONG)
+
+
+@pytest.fixture
+def voyage(site, tab):
+    site.pages["/voyage"], site.files["/voyage.js"] = VOYAGE, ("text/javascript", SCRIPT)
+
+    def go(width=390, height=844):
+        page = tab("/voyage", width, height)
+        page.wait_for_selector("body[data-ready]")
+        return page
+    return go
+
+
+@pytest.fixture
+def maths(site, tab):
+    site.pages["/maths"] = MATHS
+
+    def go(script, width):
+        site.files["/maths.js"] = ("text/javascript", "import { renderMath } from '/static/js/math.js'; const text = document.querySelector('#text');" + script + "document.body.dataset.ready = '1';")
+        page = tab("/maths", width)
+        page.wait_for_selector("body[data-ready]")
+        page.wait_for_timeout(150)
+        return page
+    return go
+
+
+def sideways(page):
+    return page.evaluate("document.documentElement.scrollWidth - innerWidth")
+
+
+def in_view(page, unit):
+    return page.evaluate("""u => { const b = document.querySelector(`.sea-stop[data-unit="${u}"]`).getBoundingClientRect(), s = document.querySelector('.sea-scroll').getBoundingClientRect(); return b.top >= s.top - 1 && b.bottom <= s.bottom + 1; }""", unit)
+
+
+def test_list_pick_is_visible_on_a_phone(voyage):
+    page = voyage()
+    page.click("text=Show as list")
+    assert page.locator(".sea-table [aria-pressed=true]").all_inner_texts() == ["Chemical Thermodynamics"]
+    page.click(".sea-table >> text=Solutions")
+    assert page.locator(".sea-table [aria-pressed=true]").all_inner_texts() == ["Solutions"]
+    stop = page.locator("#stop")
+    assert stop.inner_text() == "Solutions" and stop.bounding_box()["y"] < 844 - 52
+    page.click("text=Show as map")
+    assert page.locator(".sea-stop[aria-pressed=true]").get_attribute("data-unit") == "5"
+
+
+def test_update_brings_the_change_into_view(voyage):
+    page = voyage()
+    assert not in_view(page, 15)
+    page.evaluate("kit.update({ current: 15, next: 16 })")
+    assert in_view(page, 15)
+
+
+def test_update_without_a_move_keeps_place_and_pick(voyage):
+    page = voyage()
+    page.locator(".sea-stop[data-unit='5']").click()
+    page.evaluate("document.querySelector('.sea-scroll').scrollTop = 40; kit.update({ subject: 'Chemistry again' })")
+    assert page.evaluate("document.querySelector('.sea-scroll').scrollTop") == 40
+    assert page.locator(".sea-stop[aria-pressed=true]").get_attribute("data-unit") == "5"
+
+
+def test_redraw_keeps_keyboard_focus(voyage):
+    page = voyage()
+    focused = "document.activeElement.dataset.unit"
+    page.locator(".sea-stop[data-unit='5']").focus()
+    page.evaluate("kit.update({ current: 4, next: 5 })")
+    assert page.evaluate(focused) == "5"
+    page.set_viewport_size({"width": 820, "height": 1180})
+    page.wait_for_timeout(200)
+    assert page.evaluate(focused) == "5"
+    page.click("text=Show as list")
+    page.locator(".sea-table [data-unit='6']").focus()
+    page.evaluate("kit.update({ current: 5, next: 6 })")
+    assert page.evaluate(focused) == "6"
+
+
+def test_long_maths_after_a_turn(maths):
+    page = maths("await renderMath(text);", 1180)
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.wait_for_timeout(200)
+    assert sideways(page) <= 0
+
+
+def test_long_maths_drawn_while_hidden(maths):
+    page = maths("text.hidden = true; await renderMath(text); text.hidden = false;", 390)
+    assert sideways(page) <= 0
+
+
+def test_maths_without_its_styles_stays_as_text(maths):
+    page = maths("window.go = () => renderMath(text);", 390)
+    page.route("**/katex.min.css", lambda r: r.abort())
+    assert page.evaluate("go()") is False
+    assert page.locator(".katex").count() == 0
+    page.unroute("**/katex.min.css")
+    assert page.evaluate("go()") is True
+
+
+def test_tab_order_matches_the_side_column(voyage):
+    page = voyage(1440, 900)
+    seen = []
+    for _ in range(8):
+        page.keyboard.press("Tab")
+        seen.append(page.evaluate("document.activeElement.innerText.split(',')[0].trim()"))
+    assert seen == ["Skip to content", "WhalePrep", "Voyage", "Practice", "Papers", "Mistakes", "You", "Dark theme"]
