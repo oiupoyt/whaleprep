@@ -1,6 +1,6 @@
 -- Fixture question bank. The schema matches tools/import; plain SQL so the browser tests can load it too.
 -- Units 1-2 are Physics, 3-4 Chemistry, 5-6 Maths. Question ids run 1-150, 25 per unit: 20 MCQ, then 5 NUM.
--- Units 1, 3 and 5 make up the published paper. Question 125, its last, has no verified answer.
+-- Units 1, 3 and 5 make up the published paper. Question 120 (MCQ) and 125 (NUM, its last) have no verified answer.
 CREATE TABLE units(id INTEGER PRIMARY KEY, subject TEXT NOT NULL CHECK(subject IN('Physics','Chemistry','Maths')), name TEXT NOT NULL, ord INTEGER NOT NULL, UNIQUE(subject,name));
 CREATE TABLE topics(id INTEGER PRIMARY KEY, unit_id INTEGER NOT NULL REFERENCES units(id), name TEXT NOT NULL, UNIQUE(unit_id,name));
 CREATE TABLE papers(id INTEGER PRIMARY KEY, title TEXT UNIQUE NOT NULL, date TEXT NOT NULL, shift INTEGER NOT NULL, year INTEGER NOT NULL, minutes INTEGER NOT NULL, expected INTEGER NOT NULL, rules TEXT NOT NULL, published INTEGER NOT NULL DEFAULT 0);
@@ -29,7 +29,7 @@ SELECT
   CASE WHEN k<20 THEN 'MCQ' ELSE 'NUM' END,
   '<p>Question ' || id || ': \(x_{' || k || '}\)</p>',
   CASE WHEN k<20 THEN json_array('Option A of ' || id, 'Option B of ' || id, 'Option C of ' || id, 'Option D of ' || id) ELSE '[]' END,
-  CASE WHEN k<20 THEN substr('ABCD', k%4+1, 1) WHEN id=125 THEN NULL ELSE k || '.5' END,
+  CASE WHEN id IN(120,125) THEN NULL WHEN k<20 THEN substr('ABCD', k%4+1, 1) ELSE k || '.5' END,
   '<p>FIXTURE-SOLUTION ' || id || '</p>',
   CASE k%3 WHEN 0 THEN 'Easy' WHEN 1 THEN 'Medium' ELSE 'Hard' END,
   CASE WHEN unit%2=1 THEN 2025 ELSE 2022+(k/3)%3 END,

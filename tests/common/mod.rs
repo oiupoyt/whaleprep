@@ -1,7 +1,9 @@
 // Each test file compiles its own copy of this module and uses only part of it.
 #![allow(dead_code)]
 
+pub mod exam;
 pub mod google;
+pub mod papers;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -111,6 +113,11 @@ impl Client {
 
     pub async fn get(&self, path: &str) -> Response {
         self.http.get(format!("{}{path}", self.base)).header("cookie", &self.cookie).send().await.unwrap()
+    }
+
+    pub async fn post_json(&self, path: &str, body: serde_json::Value) -> Response {
+        let request = self.http.post(format!("{}{path}", self.base)).header("cookie", &self.cookie);
+        request.header("origin", &self.ctx.cfg.origin).json(&body).send().await.unwrap()
     }
 
     pub async fn post(&self, path: &str) -> Response {

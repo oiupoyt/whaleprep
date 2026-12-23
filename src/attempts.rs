@@ -1,0 +1,475 @@
+use std::collections::{BTreeMap, HashMap};
+use std::time::Duration;
+
+use askama::Template;
+use axum::extract::{Path, State};
+use axum::http::StatusCode;
+use axum::http::header::CACHE_CONTROL;
+use axum::response::{Html, IntoResponse, Redirect, Response};
+use axum::routing::{get, post};
+use axum::{Json, Router};
+use serde::{Deserialize, Serialize};
+use serde_json::json;
+use sqlx::sqlite::{Sqlite, SqliteConnection, SqliteExecutor};
+use sqlx::Transaction;
+
+use crate::auth::User;
+use crate::bank::{Kind, Question, paper_questions, rich};
+use crate::error::{CLOSED, Checked, Error};
+use crate::marking::{Given, Outcome, Rules, mark};
+use crate::progress::record;
+use crate::time::ist_day;
+use crate::web::Page;
+use crate::{App, Ctx};
+
+/// Answers may arrive this long after the deadline, for slow networks.
+const GRACE: i64 = 30_000;
+
+#[derive(Deserialize)]
+pub struct Item {
+    pub qid: i64,
+    pub seq: i64,
+    pub value: String,
+    pub marked: bool,
+    pub ms: i64,
+}
+
+#[derive(sqlx::FromRow)]
+struct Attempt {
+    id: String,
+    user_id: String,
+    paper_id: String,
+    title: String,
+    #[sqlx(json)]
+    rules: Rules,
+    started_at: i64,
+    deadline_at: i64,
+    submitted_at: Option<i64>,
+}
+
+impl Attempt {
+    async fn find<'e>(db: impl SqliteExecutor<'e>, id: &str) -> Result<Self, Error> {
+        sqlx::query_as(
+            "SELECT a.id, a.user_id, a.paper_id, p.title, p.rules, a.started_at, a.deadline_at, a.submitted_at
+             FROM attempts a JOIN papers p ON p.id=a.paper_id WHERE a.id=?",
+        )
+        .bind(id)
+        .fetch_optional(db)
+        .await?
+        .ok_or(Error::NotFound)
+    }
+
+    /// Someone else's attempt looks the same as one that does not exist.
+    async fn of<'e>(db: impl SqliteExecutor<'e>, user: &str, id: &str) -> Result<Self, Error> {
+        let attempt = Self::find(db, id).await?;
+        if attempt.user_id == user { Ok(attempt) } else { Err(Error::NotFound) }
+    }
+
+    fn takes_answers(&self, now: i64) -> bool {
+        self.submitted_at.is_none() && now <= self.deadline_at + GRACE
+    }
+}
+
+/// Takes the write lock at once, so whatever is read stays true until the commit.
+pub(crate) async fn lock(app: &App) -> Result<Transaction<'static, Sqlite>, Error> {
+    Ok(app.db.begin_with("BEGIN IMMEDIATE").await?)
+}
+
+/// Gives the student's open attempt at a paper, or starts one.
+pub async fn start(app: &App, user: &str, paper: &str) -> Result<String, Error> {
+    let now = app.clock.now();
+    let mut tx = lock(app).await?;
+    let minutes: i64 = sqlx::query_scalar("SELECT minutes FROM papers WHERE id=?").bind(paper).fetch_optional(&mut *tx).await?.ok_or(Error::NotFound)?;
+    let open: Option<String> = sqlx::query_scalar("SELECT id FROM attempts WHERE paper_id=? AND user_id=? AND submitted_at IS NULL")
+        .bind(paper)
+        .bind(user)
+        .fetch_optional(&mut *tx)
+        .await?;
+    if let Some(id) = open {
+        let attempt = Attempt::find(&mut *tx, &id).await?;
+        if attempt.takes_answers(now) {
+            return Ok(id);
+        }
+        close(&mut tx, &attempt, now).await?;
+    }
+
+    let id = uuid::Uuid::new_v4().to_string();
+    sqlx::query("INSERT INTO attempts(id,paper_id,user_id,started_at,deadline_at) VALUES(?,?,?,?,?)")
+        .bind(&id)
+        .bind(paper)
+        .bind(user)
+        .bind(now)
+        .bind(now + minutes * 60_000)
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query("INSERT INTO answers(attempt_id,qid) SELECT ?, qid FROM paper_questions WHERE paper_id=?")
+        .bind(&id)
+        .bind(paper)
+        .execute(&mut *tx)
+        .await?;
+    tx.commit().await?;
+    Ok(id)
+}
+
+/// Stores answers that are newer than what is there. Gives the qid and seq now stored for each item.
+pub async fn save(app: &App, user: &str, attempt: &str, items: &[Item]) -> Result<Vec<(i64, i64)>, Error> {
+    let now = app.clock.now();
+    // The exam page asks once a minute with nothing to store, which needs no write lock.
+    if items.is_empty() && Attempt::of(&app.db, user, attempt).await?.takes_answers(now) {
+        return Ok(Vec::new());
+    }
+    let mut tx = lock(app).await?;
+    let attempt = Attempt::of(&mut *tx, user, attempt).await?;
+    if attempt.takes_answers(now) {
+        let saved = store(&mut tx, &attempt, items).await?;
+        tx.commit().await?;
+        return Ok(saved);
+    }
+    if attempt.submitted_at.is_none() {
+        close(&mut tx, &attempt, now).await?;
+        tx.commit().await?;
+    }
+    Err(Error::Closed)
+}
+
+/// Stores the last answers and closes the attempt. Repeating it is safe, but gives `Closed` when it
+/// brings an answer that came too late, so the student can be told.
+pub async fn submit(app: &App, user: &str, attempt: &str, items: &[Item]) -> Result<(), Error> {
+    let now = app.clock.now();
+    let mut tx = lock(app).await?;
+    let attempt = Attempt::of(&mut *tx, user, attempt).await?;
+    if attempt.takes_answers(now) {
+        store(&mut tx, &attempt, items).await?;
+        close(&mut tx, &attempt, now).await?;
+        tx.commit().await?;
+        return Ok(());
+    }
+    if attempt.submitted_at.is_none() {
+        close(&mut tx, &attempt, now).await?;
+    }
+    let stored: Vec<(i64, i64)> = sqlx::query_as("SELECT qid, seq FROM answers WHERE attempt_id=?").bind(&attempt.id).fetch_all(&mut *tx).await?;
+    tx.commit().await?;
+    let stored: HashMap<_, _> = stored.into_iter().collect();
+    let all_there = items.iter().all(|item| stored.get(&item.qid).is_some_and(|seq| item.seq <= *seq));
+    if all_there { Ok(()) } else { Err(Error::Closed) }
+}
+
+/// Closes every attempt whose time is up. One that cannot be closed does not hold up the rest.
+pub async fn close_overdue(app: &App) -> Result<u64, Error> {
+    let now = app.clock.now();
+    let overdue: Vec<String> = sqlx::query_scalar("SELECT id FROM attempts WHERE submitted_at IS NULL AND deadline_at<?")
+        .bind(now - GRACE)
+        .fetch_all(&app.db)
+        .await?;
+    let (mut closed, mut failure) = (0, None);
+    for id in overdue {
+        match close_if_overdue(app, &id, now).await {
+            Ok(did) => closed += u64::from(did),
+            Err(e) => {
+                tracing::error!("cannot close attempt {id}: {e:?}");
+                failure = Some(e);
+            }
+        }
+    }
+    failure.map_or(Ok(closed), Err)
+}
+
+async fn close_if_overdue(app: &App, id: &str, now: i64) -> Result<bool, Error> {
+    let mut tx = lock(app).await?;
+    let attempt = Attempt::find(&mut *tx, id).await?;
+    if attempt.submitted_at.is_some() || attempt.takes_answers(now) {
+        return Ok(false);
+    }
+    close(&mut tx, &attempt, now).await?;
+    tx.commit().await?;
+    Ok(true)
+}
+
+/// Runs for as long as the server does.
+pub async fn keep_closing(ctx: Ctx) {
+    loop {
+        tokio::time::sleep(Duration::from_secs(30)).await;
+        if let Err(e) = close_overdue(&ctx).await {
+            tracing::error!("cannot close every overdue attempt: {e:?}");
+        }
+    }
+}
+
+#[derive(sqlx::FromRow)]
+struct Slot {
+    qid: i64,
+    seq: i64,
+    value: String,
+    /// `None` when a newer bank has dropped the question.
+    kind: Option<Kind>,
+    subject: Option<String>,
+    scored: bool,
+}
+
+async fn store(tx: &mut SqliteConnection, attempt: &Attempt, items: &[Item]) -> Result<Vec<(i64, i64)>, Error> {
+    let slots: Vec<Slot> = sqlx::query_as(
+        "SELECT a.qid, a.seq, a.value, q.kind, u.subject, q.answer IS NOT NULL AS scored FROM answers a
+         LEFT JOIN bank.questions q ON q.id=a.qid LEFT JOIN bank.topics t ON t.id=q.topic_id LEFT JOIN bank.units u ON u.id=t.unit_id
+         WHERE a.attempt_id=?",
+    )
+    .bind(&attempt.id)
+    .fetch_all(&mut *tx)
+    .await?;
+    let mut slots: HashMap<i64, Slot> = slots.into_iter().map(|slot| (slot.qid, slot)).collect();
+
+    let mut saved = Vec::with_capacity(items.len());
+    for item in items {
+        let slot = slots.get_mut(&item.qid).ok_or_else(|| Error::BadInput("That question is not in this paper.".into()))?;
+        let possible = match slot.kind {
+            Some(kind) => is_possible(kind, &item.value),
+            None => is_possible(Kind::Mcq, &item.value) || is_possible(Kind::Num, &item.value),
+        };
+        if !possible {
+            return Err(Error::BadInput(match slot.kind {
+                Some(Kind::Num) => "Enter a number of at most 20 characters, such as 12 or -3.5.".into(),
+                _ => "Pick one of the four answers.".into(),
+            }));
+        }
+        if item.seq > slot.seq {
+            sqlx::query("UPDATE answers SET value=?1, marked=?2, ms=max(ms,?3), seq=?4 WHERE attempt_id=?5 AND qid=?6 AND seq<?4")
+                .bind(&item.value)
+                .bind(item.marked)
+                .bind(item.ms.clamp(0, attempt.deadline_at - attempt.started_at))
+                .bind(item.seq)
+                .bind(&attempt.id)
+                .bind(item.qid)
+                .execute(&mut *tx)
+                .await?;
+            slot.seq = item.seq;
+            slot.value.clone_from(&item.value);
+        }
+        saved.push((item.qid, slot.seq));
+    }
+
+    // Checked after every change, so one save can clear a numerical and answer another.
+    if let Some(limit) = attempt.rules.num_max {
+        let mut answered: HashMap<&str, usize> = HashMap::new();
+        for slot in slots.values().filter(|slot| slot.kind == Some(Kind::Num) && slot.scored && !slot.value.is_empty()) {
+            let count = answered.entry(slot.subject.as_deref().unwrap_or_default()).or_default();
+            *count += 1;
+            if *count > limit {
+                return Err(Error::BadInput(format!("You have answered {limit}. Clear one first.")));
+            }
+        }
+    }
+    Ok(saved)
+}
+
+fn is_possible(kind: Kind, value: &str) -> bool {
+    value.is_empty()
+        || match kind {
+            Kind::Mcq => matches!(value, "A" | "B" | "C" | "D"),
+            Kind::Num => value.len() <= 20 && is_decimal(value.strip_prefix('-').unwrap_or(value)),
+        }
+}
+
+fn is_decimal(s: &str) -> bool {
+    let (whole, part) = s.split_once('.').unwrap_or((s, "0"));
+    let digits = |s: &str| s.bytes().all(|b| b.is_ascii_digit());
+    digits(whole) && digits(part) && !part.is_empty() && !s.is_empty()
+}
+
+/// Marks an open attempt and records what follows from it. The caller holds the write lock and has
+/// seen that the attempt is open.
+async fn close(tx: &mut SqliteConnection, attempt: &Attempt, now: i64) -> Result<(), Error> {
+    // An attempt found late still ended at its deadline.
+    let at = now.min(attempt.deadline_at);
+    let rows: Vec<(i64, String, i64)> = sqlx::query_as(
+        "SELECT a.qid, a.value, a.ms FROM answers a JOIN paper_questions p ON p.paper_id=? AND p.qid=a.qid
+         WHERE a.attempt_id=? ORDER BY p.ord",
+    )
+    .bind(&attempt.paper_id)
+    .bind(&attempt.id)
+    .fetch_all(&mut *tx)
+    .await?;
+    let ids: Vec<i64> = rows.iter().map(|(qid, ..)| *qid).collect();
+    let questions = paper_questions(&mut *tx, &ids).await?;
+    let given: Vec<Given> = questions
+        .iter()
+        .zip(&rows)
+        .map(|(q, (_, value, _))| match q {
+            Some(q) => Given { subject: &q.subject, kind: q.kind, answer: q.answer.as_deref(), value },
+            None => Given { subject: "", kind: Kind::Mcq, answer: None, value },
+        })
+        .collect();
+    let (outcomes, score, max) = mark(&attempt.rules, &given);
+
+    let (mut right_n, mut wrong_n) = (0, 0);
+    for ((q, (_, value, ms)), (outcome, marks)) in questions.iter().zip(&rows).zip(&outcomes) {
+        let (q, right) = match (q, outcome) {
+            (Some(q), Outcome::Right) => (q, true),
+            (Some(q), Outcome::Wrong) => (q, false),
+            _ => continue,
+        };
+        *(if right { &mut right_n } else { &mut wrong_n }) += 1;
+        sqlx::query("INSERT INTO tries(user_id,qid,unit_id,value,is_right,marks,ms,at,attempt_id) VALUES(?,?,?,?,?,?,?,?,?)")
+            .bind(&attempt.user_id)
+            .bind(q.id)
+            .bind(q.unit_id)
+            .bind(value)
+            .bind(right)
+            .bind(marks)
+            .bind(ms)
+            .bind(at)
+            .bind(&attempt.id)
+            .execute(&mut *tx)
+            .await?;
+        record(&mut *tx, &attempt.user_id, q.id, right, ist_day(at)).await?;
+    }
+    sqlx::query("UPDATE attempts SET submitted_at=?, score=?, max_score=?, right_n=?, wrong_n=? WHERE id=?")
+        .bind(at)
+        .bind(score)
+        .bind(max)
+        .bind(right_n)
+        .bind(wrong_n)
+        .bind(&attempt.id)
+        .execute(&mut *tx)
+        .await?;
+    Ok(())
+}
+
+pub fn routes() -> Router<Ctx> {
+    Router::new()
+        .route("/papers/{id}/start", post(start_paper))
+        .route("/exam/{attempt}", get(exam_page))
+        .route("/api/attempts/{id}/answers", post(save_answers))
+        .route("/api/attempts/{id}/submit", post(submit_attempt))
+}
+
+pub(crate) fn exam_url(attempt: &str) -> String {
+    format!("/exam/{attempt}")
+}
+
+fn result_url(attempt: &str) -> String {
+    format!("/result/{attempt}")
+}
+
+async fn start_paper(State(ctx): State<Ctx>, user: User, Path(paper): Path<String>) -> Result<Redirect, Error> {
+    Ok(Redirect::to(&exam_url(&start(&ctx, &user.id, &paper).await?)))
+}
+
+#[derive(Deserialize)]
+struct Items {
+    items: Vec<Item>,
+}
+
+async fn save_answers(
+    State(ctx): State<Ctx>,
+    user: User,
+    Path(attempt): Path<String>,
+    Checked(Json(body)): Checked<Json<Items>>,
+) -> Result<Response, Error> {
+    let saved = match save(&ctx, &user.id, &attempt, &body.items).await {
+        Err(Error::Closed) => return Ok(closed(&attempt)),
+        saved => saved?,
+    };
+    let deadline_at: i64 = sqlx::query_scalar("SELECT deadline_at FROM attempts WHERE id=?").bind(&attempt).fetch_one(&ctx.db).await?;
+    let saved: Vec<_> = saved.iter().map(|(qid, seq)| json!({ "qid": qid, "seq": seq })).collect();
+    Ok(Json(json!({ "saved": saved, "now": ctx.clock.now(), "deadline_at": deadline_at })).into_response())
+}
+
+async fn submit_attempt(
+    State(ctx): State<Ctx>,
+    user: User,
+    Path(attempt): Path<String>,
+    Checked(Json(body)): Checked<Json<Items>>,
+) -> Result<Response, Error> {
+    match submit(&ctx, &user.id, &attempt, &body.items).await {
+        Err(Error::Closed) => Ok(closed(&attempt)),
+        done => done.map(|()| Json(json!({ "result_url": result_url(&attempt) })).into_response()),
+    }
+}
+
+fn closed(attempt: &str) -> Response {
+    (StatusCode::CONFLICT, Json(json!({ "error": CLOSED, "code": "closed", "result_url": result_url(attempt) }))).into_response()
+}
+
+#[derive(Template)]
+#[template(path = "exam.html")]
+struct ExamPage<'a> {
+    page: Page<'a>,
+    title: &'a str,
+    data: ExamData<'a>,
+}
+
+/// What the exam script starts from. It must never hold an answer or a solution.
+#[derive(Serialize)]
+struct ExamData<'a> {
+    attempt: &'a str,
+    now: i64,
+    deadline_at: i64,
+    num_max: Option<usize>,
+    questions: Vec<ExamQuestion<'a>>,
+    answers: BTreeMap<i64, Stored>,
+}
+
+#[derive(Serialize)]
+struct ExamQuestion<'a> {
+    id: i64,
+    subject: &'a str,
+    kind: Kind,
+    scored: bool,
+    stem: String,
+    options: Vec<String>,
+}
+
+#[derive(Serialize, sqlx::FromRow)]
+struct Stored {
+    #[serde(skip)]
+    qid: i64,
+    value: String,
+    marked: bool,
+    ms: i64,
+    seq: i64,
+}
+
+/// A question the bank no longer has keeps its place, next to the subject before it.
+fn exam_questions<'a>(ids: &[i64], questions: &'a [Option<Question>]) -> Vec<ExamQuestion<'a>> {
+    let mut subject = questions.iter().flatten().next().map_or("", |q| &q.subject);
+    ids.iter()
+        .zip(questions)
+        .map(|(id, q)| {
+            let Some(q) = q else {
+                let stem = "<p>This question is no longer available.</p>".into();
+                return ExamQuestion { id: *id, subject, kind: Kind::Mcq, scored: false, stem, options: Vec::new() };
+            };
+            subject = &q.subject;
+            ExamQuestion {
+                id: q.id,
+                subject,
+                kind: q.kind,
+                scored: q.answer.is_some(),
+                stem: rich(&q.stem),
+                options: q.options.iter().map(|option| rich(option)).collect(),
+            }
+        })
+        .collect()
+}
+
+async fn exam_page(State(ctx): State<Ctx>, user: User, Path(id): Path<String>) -> Result<Response, Error> {
+    let now = ctx.clock.now();
+    let attempt = Attempt::of(&ctx.db, &user.id, &id).await?;
+    if !attempt.takes_answers(now) {
+        close_if_overdue(&ctx, &id, now).await?;
+        return Ok(Redirect::to(&result_url(&id)).into_response());
+    }
+    let ids: Vec<i64> = sqlx::query_scalar("SELECT qid FROM paper_questions WHERE paper_id=? ORDER BY ord").bind(&attempt.paper_id).fetch_all(&ctx.db).await?;
+    let questions = paper_questions(&ctx.db, &ids).await?;
+    let answers: Vec<Stored> = sqlx::query_as("SELECT qid, value, marked, ms, seq FROM answers WHERE attempt_id=?").bind(&id).fetch_all(&ctx.db).await?;
+    let data = ExamData {
+        attempt: &id,
+        now: ctx.clock.now(),
+        deadline_at: attempt.deadline_at,
+        num_max: attempt.rules.num_max,
+        questions: exam_questions(&ids, &questions),
+        answers: answers.into_iter().map(|answer| (answer.qid, answer)).collect(),
+    };
+    let html = ExamPage { page: user.page(&ctx, "papers"), title: &attempt.title, data }.render()?;
+    // Back must not bring up an old clock.
+    Ok(([(CACHE_CONTROL, "no-store")], Html(html)).into_response())
+}

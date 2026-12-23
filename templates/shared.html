@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ paper.title }} | WhalePrep{% endblock %}
+{% block main %}
+<div class="page">
+<h1>{{ paper.title }}</h1>
+<p>{{ paper.questions }} questions, {{ paper.minutes }} minutes.{% if paper.unmarked == 1 %} 1 question is not marked.{% else if paper.unmarked > 1 %} {{ paper.unmarked }} questions are not marked.{% endif %} The clock starts when you do.</p>
+{% if page.user.is_some() %}
+<form method="post" action="/papers/{{ paper.id }}/start"><button class="btn btn-main">Take this paper</button></form>
+{% else %}
+<p><a class="btn btn-main" href="{{ sign_in }}">Sign in to take this paper</a></p>
+{% endif %}
+</div>
+{% endblock %}
