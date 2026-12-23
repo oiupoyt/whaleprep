@@ -1,6 +1,6 @@
 # WhalePrep rebuild: design
 
-Status: waiting for approval. Kept local for now: the repo is public and the current site, with email-only sign-in, is reachable.
+Status: look accepted for now, small refinements expected during the build. Kept local for now: the repo is public and the current site, with email-only sign-in, is reachable.
 
 ## Goal
 
@@ -9,14 +9,12 @@ A JEE Main student opens WhalePrep, knows what to do next, practises real questi
 ## Decided with the owner
 
 - Rebuild every screen, the exam flow and sign-in. Keep Rust, Axum, SQLite, the question bank and the marking rules.
-- Sign in with Google or a phone number; either one opens an account and the other can be linked later.
+- Launch with Google sign-in. A phone number is the wanted second option, but there is no spare number for WhatsApp, so it is a later step (see Sign-in).
 - No paid services. The owner has servers but no budget.
 - Existing accounts, papers and results are not carried over.
 - Previous-year papers are built from the original source.
 - A lively whale and ocean look, no purple, a distinctive font, buttons without rounded corners, and separate layouts for phone and monitor.
 - antislop runs as an audit after the build.
-
-Assumption to confirm: "no corners" on buttons means square, not fully round.
 
 ## Facts from the source data
 
@@ -41,7 +39,7 @@ Voyage, Practice, Papers, You. On a monitor, Mistakes also has its own entry.
 
 **Practice.** Ten questions by default from a chapter, a weak area or the retry list. Each answer is marked at once with the worked solution. No clock unless the student turns it on.
 
-**Mistakes.** Every wrong answer joins a retry list: next day, then after 3, 7 and 21 days. Two correct answers in a row, on different days, clear it. The student can note why it went wrong in one tap.
+**Mistakes.** Every wrong answer joins a retry list and comes back the next day. If it is right, it comes back once more 3 days later; right again clears it. A wrong answer at any point starts it over. The student can note why it went wrong in one tap.
 
 **The map.** One sea per subject, one island per official unit. Islands grow with recent accuracy: a shape under the water (not started), a sandbar (under 40%), greenery (40% and up), hills (55% and up), and a lit lighthouse (70% and up over at least 10 recent questions). The same data is available as a plain list, which is also what screen readers get.
 
@@ -85,21 +83,15 @@ Dials: ENERGY 3, RHYTHM 2, MOTION 2. The exam screen is 1, 1, 1.
 
 ## Sign-in
 
-Both methods cost nothing. Neither needs Firebase or a text-message provider.
+**Google, at launch.** Keep the existing Google Identity code and its server-side token checks. It is free and needs an OAuth client ID from the owner.
 
-**Google.** Keep the existing Google Identity code and its server-side token checks. It needs a free OAuth client ID from the owner.
+**Phone through Telegram, optional and later.** Free, and needs no phone number from the owner, only a Telegram account to create the bot. The student opens our bot from the sign-in page and taps "Share my phone number". The server accepts it only when the shared contact's user id matches the sender, then the bot gives a 6-digit code that works once, only in the browser that started sign-in, for 5 minutes and 5 tries. Students without Telegram use Google.
 
-**Phone, through WhatsApp.** The student taps "Continue with WhatsApp", which opens a ready-written message to WhalePrep's number. They send it. The server learns the sender's number from Meta's signed webhook and replies with a 6-digit code, which the student types into the browser they started in. The code works once, only in that browser, for 5 minutes and 5 tries.
+**Not used.** WhatsApp needs a spare number. Text messages cost money. Sending texts from a personal SIM risks the number being blocked.
 
-- Cost: messages from students are free, and each business number gets 1,000 free replies a month. With no payment method on file, Meta stops delivering replies at the limit and cannot charge (Meta pricing page, checked 23 Dec 2026). One reply per sign-in gives about 1,000 phone sign-ins a month. Sessions last 90 days to save replies.
-- When the limit is reached the page says so and offers Google.
-- Needs a Meta developer account and a phone number the owner can give to it.
-- Check before building: that Meta allows a sign-in code in an ordinary reply, and what an unverified account may do. If it does not, launch with Google only and bring the choice back to the owner.
-- Not chosen: sending texts from a phone or tablet with a SIM. Personal SIMs have daily limits and bulk codes risk the number being blocked.
+The server sets its own HttpOnly, Secure session cookie after sign-in. No other route creates a session. Sign-out deletes the session on the server. The return address after sign-in must be a path on this site. The email-only form is removed.
 
-The server sets its own HttpOnly, Secure session cookie after either method. No other route creates a session. Sign-out deletes the session on the server. The return address after sign-in must be a path on this site. The email-only form is removed.
-
-Phone numbers are personal data and many students are under 18. The privacy page must say what is stored and why, students can delete their account themselves, and Indian rules on children's data need checking before launch.
+Names and email addresses are personal data and many students are under 18. The privacy page must say what is stored and why, students can delete their account themselves, and Indian rules on children's data need checking before launch.
 
 ## Exam rules
 
@@ -158,7 +150,7 @@ Browser tests at 390, 820 and 1440 px, against the real server:
 - Go offline, answer five questions, reconnect: all five arrive.
 - Saving after submission is refused and the score does not change.
 - A friend completes a shared paper.
-- A forged Google token, an unsigned webhook, and a wrong, reused or expired code create no session. A code typed in a different browser fails. An old cookie fails after sign-out. An outside return address is ignored.
+- A forged Google token creates no session. An old cookie fails after sign-out. An outside return address is ignored.
 - No page scrolls sideways. Every control works by keyboard. Text meets WCAG AA in both themes.
 
 ## Launch
