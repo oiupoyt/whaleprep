@@ -1,6 +1,6 @@
 # WhalePrep rebuild: design
 
-Status: waiting for approval. Do not push this branch until the live email sign-in is off; the repo is public.
+Status: waiting for approval. Kept local for now: the repo is public and the current site, with email-only sign-in, is reachable.
 
 ## Goal
 
@@ -9,13 +9,14 @@ A JEE Main student opens WhalePrep, knows what to do next, practises real questi
 ## Decided with the owner
 
 - Rebuild every screen, the exam flow and sign-in. Keep Rust, Axum, SQLite, the question bank and the marking rules.
-- Sign in with Google or with a phone number.
+- Sign in with Google or a phone number; either one opens an account and the other can be linked later.
+- No paid services. The owner has servers but no budget.
 - Existing accounts, papers and results are not carried over.
 - Previous-year papers are built from the original source.
-- A new, lively look that makes students want to study. Not KAT Square, not minimal.
+- A lively whale and ocean look, no purple, a distinctive font, buttons without rounded corners, and separate layouts for phone and monitor.
 - antislop runs as an audit after the build.
 
-Assumption to confirm: Google **or** phone opens an account, and a student can link the second one later. Requiring both would add a step and a text-message cost for every student.
+Assumption to confirm: "no corners" on buttons means square, not fully round.
 
 ## Facts from the source data
 
@@ -34,15 +35,15 @@ A pattern match finds a candidate answer in 2,381 numerical solutions, but where
 
 ## Product
 
-Four tabs: Today, Syllabus, Papers, You.
+Voyage, Practice, Papers, You. On a monitor, Mistakes also has its own entry.
 
-**Today.** One recommended session with the reason for it, then mistakes due for retry, then the next full paper. New students choose their class and three chapters they have studied, and get a first session from those.
+**Voyage (home).** The sea map with one recommended session with the reason for it, then mistakes due for retry, then the next full paper. New students choose their class and three chapters they have studied, and get a first session from those.
 
 **Practice.** Ten questions by default from a chapter, a weak area or the retry list. Each answer is marked at once with the worked solution. No clock unless the student turns it on.
 
 **Mistakes.** Every wrong answer joins a retry list: next day, then after 3, 7 and 21 days. Two correct answers in a row, on different days, clear it. The student can note why it went wrong in one tap.
 
-**Syllabus.** The official units drawn as islands on a sea chart, one chart per subject. An island fills in as recent accuracy rises; 70% over at least 10 recent questions marks it charted. The same data is available as a plain list, which is also what screen readers get.
+**The map.** One sea per subject, one island per official unit. Islands grow with recent accuracy: a shape under the water (not started), a sandbar (under 40%), greenery (40% and up), hills (55% and up), and a lit lighthouse (70% and up over at least 10 recent questions). The same data is available as a plain list, which is also what screen readers get.
 
 **Papers.** Two choices: a real paper by date and shift, or a custom paper by chapter, count, duration, difficulty and year. The builder shows how many questions match before the paper starts. Custom papers are different every time.
 
@@ -58,33 +59,47 @@ Not in this version: leaderboards, AI chat, payments, native apps, teacher accou
 
 ## Look
 
-Direction: a working nautical chart. Mockup: `direction-mockup.html`.
+Direction: an ocean voyage with the WhalePrep whale. Mockup: `direction-mockup.html`.
 
 | Token | Value | Use |
 |---|---|---|
-| Ink | #10263B | text, outlines |
-| Sea | #F3FAFC | background |
-| Shoal | #C3E4EF, #8ECAE0 | depth bands, borders, selection |
-| Land | #F6D580 | progress earned, active tab |
-| Course | #B3146B | the one next action |
-| Right / wrong | #1F6B45 / #A32020 | marking only, always with a word or icon |
+| Abyss | #06283D | text, navigation, exam header |
+| Deep | #0B5388 | secondary filled buttons, answered questions |
+| Lagoon | #A5E3E2 to #2490B0 | the sea, on the map only |
+| Shallows | #BDECEB | selection, dividers |
+| Foam | #F1FAFA | quiet backgrounds |
+| Sand | #F7E2AC | islands, worked solutions |
+| Lighthouse | #FFC93C | the one next action, progress, marked questions |
+| Palm / coral | #1D7A50 / #B23A22 | right and wrong, always with a word or icon |
 
-- Chart colours come from real sea charts: buff land, blue shallows, magenta course lines.
-- Headings in Gabarito, which is Portuguese for "answer key". Reading text in Source Sans 3, whose plain zero is safe beside maths. Maths in KaTeX. All self-hosted.
-- The chart is the one bold element. Practice is calmer and the exam is plain.
-- Motion only answers an action: an island filling after a session, the course line moving to the next stop. Off when the device asks for reduced motion.
-- Light and dark themes, both complete, with a toggle.
-- The existing whale logo stays. No other artwork is generated; islands are drawn from chapter data.
+- Colours come from the logo's blues and teals plus sand and lighthouse yellow. No purple.
+- Headings in Jost, an open font in the Futura tradition. Reading text in Source Sans 3. Maths in KaTeX. All self-hosted.
+- Buttons, inputs and panels are square.
+- Islands are drawn in code from chapter data: foam, beach, grass, hills, palms and a lighthouse, each with its own outline. The whale is the existing logo and marks where the student is.
+- Phone: map on top, next step below, tabs at the bottom, exam buttons within thumb reach. Monitor: side navigation, the whole sea, details beside it; the exam keeps the question map in view and works from the keyboard. Tablets use the phone layout in portrait and the monitor layout in landscape.
+- Motion only answers an action: an island growing after a session, the whale swimming to the next stop, a lighthouse switching on. Off when the device asks for reduced motion.
+- Light and dark themes, both complete, with a toggle. Dark is the same sea at night.
+- The exam screen has no map, islands or motion.
 
-Dials: ENERGY 2, RHYTHM 2, MOTION 2. The exam screen is 1, 1, 1.
+Dials: ENERGY 3, RHYTHM 2, MOTION 2. The exam screen is 1, 1, 1.
 
 ## Sign-in
 
-Firebase Authentication handles both Google and phone codes in the browser. The server verifies the resulting ID token (signature, project, issuer, expiry), then sets its own HttpOnly, Secure session cookie. No other route creates a session. Sign-out deletes the session on the server. The return address after sign-in must be a path on this site.
+Both methods cost nothing. Neither needs Firebase or a text-message provider.
 
-The owner must create a Firebase project. Phone codes need its paid Blaze plan: the first 10 texts a day are free, then $0.07 each to India (Google Cloud price list, checked 23 Dec 2026). Texts are limited to Indian numbers, with a per-number and a daily limit set in our server settings and in Firebase. Phone sign-in has an off switch, so Google can launch first.
+**Google.** Keep the existing Google Identity code and its server-side token checks. It needs a free OAuth client ID from the owner.
 
-Phone numbers are personal data and many students are under 18. The privacy page must say what is stored and why, students can delete their account themselves, and Indian rules on children's data need checking before phone sign-in opens to the public.
+**Phone, through WhatsApp.** The student taps "Continue with WhatsApp", which opens a ready-written message to WhalePrep's number. They send it. The server learns the sender's number from Meta's signed webhook and replies with a 6-digit code, which the student types into the browser they started in. The code works once, only in that browser, for 5 minutes and 5 tries.
+
+- Cost: messages from students are free, and each business number gets 1,000 free replies a month. With no payment method on file, Meta stops delivering replies at the limit and cannot charge (Meta pricing page, checked 23 Dec 2026). One reply per sign-in gives about 1,000 phone sign-ins a month. Sessions last 90 days to save replies.
+- When the limit is reached the page says so and offers Google.
+- Needs a Meta developer account and a phone number the owner can give to it.
+- Check before building: that Meta allows a sign-in code in an ordinary reply, and what an unverified account may do. If it does not, launch with Google only and bring the choice back to the owner.
+- Not chosen: sending texts from a phone or tablet with a SIM. Personal SIMs have daily limits and bulk codes risk the number being blocked.
+
+The server sets its own HttpOnly, Secure session cookie after either method. No other route creates a session. Sign-out deletes the session on the server. The return address after sign-in must be a path on this site. The email-only form is removed.
+
+Phone numbers are personal data and many students are under 18. The privacy page must say what is stored and why, students can delete their account themselves, and Indian rules on children's data need checking before launch.
 
 ## Exam rules
 
@@ -143,9 +158,9 @@ Browser tests at 390, 820 and 1440 px, against the real server:
 - Go offline, answer five questions, reconnect: all five arrive.
 - Saving after submission is refused and the score does not change.
 - A friend completes a shared paper.
-- A forged or expired token creates no session. An old cookie fails after sign-out. An outside return address is ignored.
+- A forged Google token, an unsigned webhook, and a wrong, reused or expired code create no session. A code typed in a different browser fails. An old cookie fails after sign-out. An outside return address is ignored.
 - No page scrolls sideways. Every control works by keyboard. Text meets WCAG AA in both themes.
 
 ## Launch
 
-Built on the `rebuild` branch and tried on a private address first. Before switching over: back up the live database, get the owner's go-ahead, deploy, run the tests above against the live site, keep the old version ready to restore. The old database is kept offline for 30 days, then deleted if the owner agrees.
+Built on the `rebuild` branch and tried on a private address first. Before replacing the current site: back up its database, get the owner's go-ahead, deploy, run the tests above against the public address, keep the old version ready to restore. The old database is kept offline for 30 days, then deleted if the owner agrees.
