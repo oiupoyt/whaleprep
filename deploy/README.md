@@ -7,7 +7,7 @@ It runs on `whale-vps` as `svc-whaleprep.service`, on 127.0.0.1:8222 behind the 
 | `~/services/bin/whaleprep` | the program; templates and migrations are inside it |
 | `~/services/whaleprep/app.db` | students' data, created at the first start |
 | `~/services/whaleprep/bank.db` | the questions, read only |
-| `~/services/whaleprep/static/` | styles, scripts, fonts and `qimg/`, the question figures |
+| `~/services/whaleprep/assets/` | styles, scripts, fonts and `qimg/nta/`, the question figures |
 | `~/services/whaleprep/whaleprep.env` | the public address and the Google id and secret |
 
 Commands start on the laptop, in the repo's main checkout. `whale` stands for however you reach the server with ssh.
@@ -38,21 +38,22 @@ Copy `deploy/env.example` to `whaleprep.env` and fill it in. The Google steps ar
 ### 2. Copy everything over, without touching the old site
 
 ```sh
-rsync -a static/ whale:services/whaleprep/static/
+rsync -a --exclude=/qimg static/ whale:services/whaleprep/assets/
+rsync -a static/qimg/nta/ whale:services/whaleprep/assets/qimg/nta/
 rsync -a bank.db whale:services/whaleprep/bank.db
 rsync -a --chmod=600 whaleprep.env whale:services/whaleprep/whaleprep.env
 rsync -a target/release/whaleprep whale:services/bin/whaleprep-new
 rsync -a deploy/svc-whaleprep.service whale:services/whaleprep/new.service
 ```
 
-Do not use `--delete` here. The old site still needs its own files in `static/`.
+Send only `qimg/nta/`. The other pictures in `static/qimg/` on the laptop came from the old source, carry its watermark, and must not be on the public site. The old site keeps its own `static/` folder, so both can run.
 
 ### 3. Try it privately, beside the old site
 
 ```sh
 ssh -L 8223:127.0.0.1:8223 whale
 cd ~/services/whaleprep
-WHALEPREP_ADDR=127.0.0.1:8223 WHALEPREP_DB=/tmp/trial.db WHALEPREP_TEST_LOGIN=1 ../bin/whaleprep-new
+WHALEPREP_ADDR=127.0.0.1:8223 WHALEPREP_STATIC=assets WHALEPREP_DB=/tmp/trial.db WHALEPREP_TEST_LOGIN=1 ../bin/whaleprep-new
 ```
 
 Open <http://127.0.0.1:8223> on the laptop. To sign in without Google, run this in the browser's console and reload:
@@ -143,7 +144,7 @@ mv ../bin/whaleprep-new ../bin/whaleprep
 sudo systemctl restart svc-whaleprep
 ```
 
-Send changed files in `static/` before the restart. A restart takes about a second, and an open exam page keeps its answers and sends them again.
+Send changed files from `static/` to `assets/` before the restart, never the rest of `qimg/`. A restart takes about a second, and an open exam page keeps its answers and sends them again.
 
 To undo an update that added a file to `migrations/`, restore the database too, because an older program refuses a newer database. This loses what students did since the update:
 
@@ -158,7 +159,7 @@ sudo systemctl start svc-whaleprep
 **The questions.** Send new figures first, then the bank under another name, then swap and restart:
 
 ```sh
-rsync -a static/qimg/ whale:services/whaleprep/static/qimg/
+rsync -a static/qimg/nta/ whale:services/whaleprep/assets/qimg/nta/
 rsync -a bank.db whale:services/whaleprep/bank.new.db
 ssh -t whale 'cd services/whaleprep && cp bank.db bank-before.db && mv bank.new.db bank.db && sudo systemctl restart svc-whaleprep'
 ```
