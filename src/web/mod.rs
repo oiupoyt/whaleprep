@@ -1,28 +1,39 @@
-use axum::Router;
+use askama::Template;
+use axum::{Json, Router};
 use axum::extract::{Request, State};
 use axum::http::HeaderValue;
 use axum::http::header::{CONTENT_SECURITY_POLICY, ORIGIN};
 use axum::middleware::{Next, from_fn_with_state};
-use axum::response::Response;
+use axum::response::{Html, Response};
 use axum::routing::get;
 use tower_http::compression::CompressionLayer;
 use tower_http::services::ServeDir;
 
 use crate::Ctx;
+use crate::auth::{self, User, Viewer};
 use crate::error::{Error, show_errors};
 
-/// What base.html needs. Every template has this as its `page` field; get it from `App::page`.
-#[derive(Clone, Copy, Default)]
+/// What base.html needs. Every template has this as its `page` field; get it from
+/// `Viewer::page` or `User::page`.
+#[derive(Clone, Copy)]
 pub struct Page<'a> {
+    pub theme: &'a str,
+    /// The tab to mark: voyage, practice, papers, mistakes, you, or empty.
+    pub active: &'a str,
+    pub user: Option<&'a User>,
     pub stats_origin: Option<&'a str>,
 }
 
 pub fn app(ctx: Ctx) -> Router {
-    let policies = Policies::new(ctx.cfg.stats_origin.as_deref());
+    let policies = Policies::new(ctx.google.is_some(), ctx.cfg.stats_origin.as_deref());
     Router::new()
+        .route("/", get(home))
         .route("/healthz", get(healthz))
+        .route("/api/me", get(me))
+        .merge(auth::routes(&ctx))
         .nest_service("/static", ServeDir::new(&ctx.cfg.static_dir))
         .fallback(async || Error::NotFound)
+        .method_not_allowed_fallback(async || Error::NotFound)
         .layer(from_fn_with_state(ctx.clone(), same_origin))
         .layer(from_fn_with_state(ctx.clone(), show_errors))
         .layer(from_fn_with_state(policies, content_policy))
@@ -33,6 +44,20 @@ pub fn app(ctx: Ctx) -> Router {
 async fn healthz(State(ctx): State<Ctx>) -> Result<&'static str, Error> {
     sqlx::query("SELECT 1 FROM bank.questions LIMIT 1").fetch_one(&ctx.db).await?;
     Ok("ok")
+}
+
+#[derive(Template)]
+#[template(path = "home.html")]
+struct HomePage<'a> {
+    page: Page<'a>,
+}
+
+async fn home(State(ctx): State<Ctx>, viewer: Viewer) -> Result<Html<String>, Error> {
+    Ok(Html(HomePage { page: viewer.page(&ctx, "voyage") }.render()?))
+}
+
+async fn me(user: User) -> Json<serde_json::Value> {
+    Json(serde_json::json!({ "name": user.name, "theme": user.theme, "goal_days": user.goal_days }))
 }
 
 /// Refuses state changes that a page on another site could have started.
@@ -48,23 +73,30 @@ struct Policies {
 }
 
 impl Policies {
-    fn new(stats: Option<&str>) -> Self {
+    fn new(google: bool, stats: Option<&str>) -> Self {
         let stats = stats.map(|origin| format!(" {origin}")).unwrap_or_default();
-        let build = |script: &str, connect: &str, form: &str, rest: &str| {
+        let build = |script: &str, connect: &str, img: &str, form: &str, rest: &str| {
             let policy = format!(
-                "default-src 'self'; script-src 'self'{script}{stats}; connect-src 'self'{connect}{stats}; img-src 'self'{stats}; \
+                "default-src 'self'; script-src 'self'{script}{stats}; connect-src 'self'{connect}{stats}; img-src 'self'{img}{stats}; \
                  form-action 'self'{form}; base-uri 'none'; frame-ancestors 'none'; object-src 'none'{rest}"
             );
             HeaderValue::try_from(policy).expect("origins are plain ASCII")
         };
+        let other = build("", "", "", "", "");
+        if !google {
+            return Self { sign_in: other.clone(), other };
+        }
         Self {
+            // Google's documented policy is not enough: its button also adds an inline style element
+            // and a data: logo, and is a page-high blank box without them.
             sign_in: build(
                 " https://accounts.google.com/gsi/client",
                 " https://accounts.google.com/gsi/",
+                " data:",
                 " https://accounts.google.com",
-                "; style-src 'self' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/",
+                "; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/",
             ),
-            other: build("", "", "", ""),
+            other,
         }
     }
 }

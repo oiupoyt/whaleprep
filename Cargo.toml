@@ -14,6 +14,7 @@ rand = "0.8"
 reqwest = { version = "0.13.5", features = ["cookies", "form", "json"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.152"
+serde_urlencoded = "0.7.1"
 sha2 = "0.11.0"
 sqlx = { version = "0.9.0", features = ["sqlite", "runtime-tokio", "macros", "chrono", "uuid"] }
 tokio = { version = "1.53.2", features = ["full"] }
@@ -24,4 +25,7 @@ uuid = { version = "1.28.0", features = ["v4", "serde"] }
 
 [dev-dependencies]
 rsa = { version = "0.9", features = ["pem"] }
-serde_urlencoded = "0.7.1"
+
+# Key generation in the sign-in tests takes most of a minute without this.
+[profile.dev.package.num-bigint-dig]
+opt-level = 3

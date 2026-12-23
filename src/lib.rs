@@ -1,3 +1,4 @@
+pub mod auth;
 pub mod bank;
 pub mod config;
 pub mod db;
@@ -39,9 +40,5 @@ impl App {
             tracing::warn!("GOOGLE_CLIENT_ID is unset: nobody can sign in with Google");
         }
         Ok(Self { db, cfg, google, clock })
-    }
-
-    pub fn page(&self) -> web::Page<'_> {
-        web::Page { stats_origin: self.cfg.stats_origin.as_deref() }
     }
 }

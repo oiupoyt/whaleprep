@@ -2,6 +2,7 @@ mod common;
 
 use whaleprep::App;
 use whaleprep::bank::{Kind, questions};
+use whaleprep::config::Config;
 use whaleprep::error::Error;
 use whaleprep::time::Clock;
 
@@ -17,6 +18,27 @@ async fn health_and_missing_page() {
     assert_eq!(r.status(), 404);
     assert!(r.headers()["content-type"].to_str().unwrap().starts_with("text/html"));
     assert!(r.text().await.unwrap().contains("Nothing at this address"));
+}
+
+#[tokio::test]
+async fn a_wrong_method_is_answered_like_a_missing_page() {
+    let t = common::spawn().await;
+    let r = t.get("/sign-out").await;
+    assert_eq!(r.status(), 404);
+    assert!(r.text().await.unwrap().contains("Nothing at this address"));
+    let r = t.post_form("/api/me", &[]).await;
+    assert_eq!(r.json::<serde_json::Value>().await.unwrap()["code"], "not_found");
+}
+
+#[tokio::test]
+async fn the_error_page_appears_without_the_database() {
+    let t = common::spawn().await;
+    let c = t.login("Asha").await;
+    t.ctx.db.close().await;
+    let r = c.get("/healthz").await;
+    assert_eq!(r.status(), 500);
+    let page = r.text().await.unwrap();
+    assert!(page.contains("Something went wrong on our side") && page.contains(r#"data-theme="auto""#), "{page}");
 }
 
 #[tokio::test]
@@ -52,16 +74,24 @@ async fn post_from_this_site_reaches_the_router() {
 
 #[tokio::test]
 async fn only_sign_in_pages_may_load_google() {
-    let t = common::spawn().await;
-    for path in ["/healthz", "/nope", "/static/favicon.png", "/api/nope", "/sign-in-later"] {
+    let t = common::spawn_with_google().await;
+    for path in ["/", "/healthz", "/nope", "/static/favicon.png", "/api/nope", "/sign-in-later"] {
         let policy = csp(&t.get(path).await);
         assert!(policy.contains("default-src 'self'"), "{path}: {policy}");
-        assert!(!policy.contains("google"), "{path}: {policy}");
+        assert!(!policy.contains("google") && !policy.contains("unsafe") && !policy.contains("data:"), "{path}: {policy}");
     }
     for path in ["/sign-in", "/sign-in/google/callback"] {
         let policy = csp(&t.get(path).await);
-        assert!(policy.contains("script-src 'self' https://accounts.google.com"), "{path}: {policy}");
+        assert_eq!(sources(&policy, "script-src"), " 'self' https://accounts.google.com/gsi/client", "{path}");
+        // Google's button puts a style element and a data: logo into the page.
+        assert!(sources(&policy, "style-src").contains("'unsafe-inline'") && sources(&policy, "img-src").contains("data:"), "{path}: {policy}");
     }
+}
+
+#[tokio::test]
+async fn sign_in_page_stays_strict_without_google() {
+    let t = common::spawn().await;
+    assert_eq!(csp(&t.get("/sign-in").await), csp(&t.get("/").await));
 }
 
 fn sources<'a>(policy: &'a str, directive: &str) -> &'a str {
@@ -73,12 +103,14 @@ async fn nothing_external_is_allowed_by_default() {
     let t = common::spawn().await;
     let r = t.get("/nope").await;
     assert!(!csp(&r).contains("http"), "{}", csp(&r));
-    assert!(!r.text().await.unwrap().contains("<script"));
+    let page = r.text().await.unwrap();
+    assert!(!page.contains("=\"http") && !page.contains("=\"//"), "{page}");
 }
 
 #[tokio::test]
 async fn stats_site_is_allowed_and_loaded_when_set() {
-    let t = common::spawn_with(|cfg| cfg.stats_origin = Some("https://stats.example".into())).await;
+    let stats = |cfg: &mut Config| cfg.stats_origin = Some("https://stats.example".into());
+    let t = common::start(stats, |app| app.google = Some(common::google::fixture("http://127.0.0.1:1"))).await;
     for path in ["/nope", "/sign-in"] {
         let r = t.get(path).await;
         let policy = csp(&r);
