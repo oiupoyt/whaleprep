@@ -1,10 +1,12 @@
+use std::ops::{Deref, DerefMut};
 use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::Context;
 use reqwest::Url;
 use sqlx::sqlite::{SqliteConnectOptions, SqliteConnection, SqliteJournalMode, SqlitePoolOptions};
-use sqlx::{ConnectOptions, Connection, SqlitePool};
+use sqlx::{ConnectOptions, Connection, Sqlite, SqlitePool, Transaction};
+use tokio::sync::OwnedMutexGuard;
 
 use crate::config::Config;
 
@@ -15,7 +17,9 @@ pub async fn open(cfg: &Config) -> anyhow::Result<SqlitePool> {
         .create_if_missing(true)
         .foreign_keys(true)
         .journal_mode(SqliteJournalMode::Wal)
-        .busy_timeout(Duration::from_secs(5));
+        .busy_timeout(Duration::from_secs(5))
+        // Deleted rows are overwritten, not only unlinked.
+        .pragma("secure_delete", "ON");
     let bank: Arc<str> = read_only_uri(cfg)?.into();
 
     // The pool retries a failing after_connect until it times out, so find a bad bank here first.
@@ -33,6 +37,32 @@ pub async fn open(cfg: &Config) -> anyhow::Result<SqlitePool> {
         .await?;
     sqlx::migrate!().run(&pool).await?;
     Ok(pool)
+}
+
+/// A change in progress, undone unless it is committed.
+pub struct Write {
+    pub(crate) tx: Transaction<'static, Sqlite>,
+    pub(crate) _turn: OwnedMutexGuard<()>,
+}
+
+impl Write {
+    pub async fn commit(self) -> sqlx::Result<()> {
+        self.tx.commit().await
+    }
+}
+
+impl Deref for Write {
+    type Target = SqliteConnection;
+
+    fn deref(&self) -> &SqliteConnection {
+        &self.tx
+    }
+}
+
+impl DerefMut for Write {
+    fn deref_mut(&mut self) -> &mut SqliteConnection {
+        &mut self.tx
+    }
 }
 
 /// SQLite creates a missing file on ATTACH unless the address says read-only.

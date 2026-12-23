@@ -1,6 +1,7 @@
 use askama::Template;
 use axum::Json;
 use axum::extract::{FromRequest, Request, State};
+use axum::http::header::CONTENT_TYPE;
 use axum::http::{Method, StatusCode, Uri};
 use axum::middleware::Next;
 use axum::response::{Html, IntoResponse, Redirect, Response};
@@ -9,6 +10,7 @@ use crate::Ctx;
 use crate::auth::Viewer;
 use crate::web::Page;
 
+const UNREADABLE: &str = "That request could not be read. Reload the page and try again.";
 pub(crate) const CLOSED: &str = "This paper is closed, so it can no longer be changed.";
 
 /// Everything a handler can fail with. `show_errors` turns it into a page, or JSON under /api, and
@@ -22,6 +24,7 @@ pub enum Error {
     /// A practice question is marked only once.
     Answered,
     BadInput(String),
+    TooMany(String),
     Internal(anyhow::Error),
 }
 
@@ -40,7 +43,7 @@ impl<S: Send + Sync, E: FromRequest<S>> FromRequest<S> for Checked<E> {
     async fn from_request(request: Request, state: &S) -> Result<Self, Error> {
         match E::from_request(request, state).await {
             Ok(body) => Ok(Self(body)),
-            Err(_) => Err(Error::BadInput("That request could not be read. Reload the page and try again.".into())),
+            Err(_) => Err(Error::BadInput(UNREADABLE.into())),
         }
     }
 }
@@ -70,6 +73,7 @@ impl IntoResponse for Error {
             Self::Closed => (StatusCode::CONFLICT, "closed", "Already closed", CLOSED.into()),
             Self::Answered => (StatusCode::CONFLICT, "answered", "Already answered", "You have already answered this question.".into()),
             Self::BadInput(text) => (StatusCode::UNPROCESSABLE_ENTITY, "bad_input", "Check what you entered", text),
+            Self::TooMany(text) => (StatusCode::TOO_MANY_REQUESTS, "too_many", "Slow down", text),
             Self::Internal(e) => {
                 tracing::error!("{e:#}");
                 (StatusCode::INTERNAL_SERVER_ERROR, "internal", "Something went wrong", "Something went wrong on our side. Try again in a minute.".into())
@@ -90,6 +94,12 @@ impl Shown {
 pub(crate) async fn show_errors(State(ctx): State<Ctx>, request: Request, next: Next) -> Response {
     let (method, uri, headers) = (request.method().clone(), request.uri().clone(), request.headers().clone());
     let mut response = next.run(request).await;
+    // Our own replies to bad input are pages or JSON. Plain text is the framework's, about an address it
+    // could not read.
+    let plain = response.headers().get(CONTENT_TYPE).is_some_and(|kind| kind.as_bytes().starts_with(b"text/plain"));
+    if response.status() == StatusCode::BAD_REQUEST && plain {
+        response = Error::BadInput(UNREADABLE.into()).into_response();
+    }
     let Some(shown) = response.extensions_mut().remove::<Shown>() else {
         return response;
     };
@@ -143,6 +153,7 @@ mod tests {
         assert_eq!(shown(Error::Forbidden).0, 403);
         assert_eq!(shown(Error::Closed).0, 409);
         assert_eq!(shown(Error::BadInput("Pick a chapter.".into())).0, 422);
+        assert_eq!(shown(Error::TooMany("Wait.".into())).0, 429);
         assert_eq!(shown(Error::Internal(anyhow::anyhow!("x"))).0, 500);
     }
 

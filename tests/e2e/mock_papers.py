@@ -78,6 +78,12 @@ class PaperSite(LearnSite):
                     actions=[Row(unit_id=u.unit_id, unit=u.name, reason=f"{u.wrong} wrong here, which cost {5 * u.wrong} marks.") for u in lost], subjects=list(by_subject.values()), chapters=list(by_unit.values()),
                     share_url=f"/s/{a['paper'].share}", data={"attempt": a["id"], "num_max": None, "questions": rows})
 
+    def finished(self, person):
+        paper = self.add_paper("JEE Main 2025 (Online) 22nd January Morning Shift", 180, self.bank())
+        attempt = self.begin_exam(paper.id, person.name)
+        self.attempts[attempt]["done"] = True
+        return attempt
+
     def past(self, who):
         return [Row(attempt=a["id"], title=a["paper"].title, score=self.result(a)["score"], max_score=self.result(a)["max_score"], taken_on="7 April 2025") for a in self.attempts.values() if a["who"] == who and a["done"]]
 
@@ -156,6 +162,9 @@ class PaperSite(LearnSite):
         if path == "/account/goal":
             self.goal = int(body["days"][0])
             return self.go(handler, "/you")
+        if path == "/api/keys":
+            self.letter_keys = body["on"]
+            return say(200, {})
         if path == "/api/theme":
             self.theme = body["theme"]
             return say(200, {})

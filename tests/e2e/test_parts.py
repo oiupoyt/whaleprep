@@ -133,3 +133,21 @@ def test_no_whale_where_the_student_has_not_been(voyage):
     page = voyage()
     page.evaluate("kit.update({ current: 900, next: 901 })")
     assert page.locator(".whale").count() == 0 and page.locator(".sea-stop").count() == 20
+
+
+def test_maths_that_sets_styles_passes_the_policy(site, maths):
+    """KaTeX writes a style attribute for bold symbols, frames and unknown commands. The fixture fails on any blocked style."""
+    site.pages["/maths"] = MATHS.replace(LONG, r"\(\pmb{x}\) \(\fcolorbox{red}{white}{y}\) \(\nosuchcommand{z}\)")
+    page = maths("await renderMath(text);", 390)
+    assert page.locator(".katex").count() == 3
+
+
+def test_older_tex_in_the_bank_is_drawn(site, maths):
+    formulas = [r"\(\eqalign{ & a = b \cr & c = d \cr}\)", r"\(A \buildrel {(0, - 1)} \over \longrightarrow B\)", r"\(\matrix{1 & 2 \cr 3 & 4}\)", r"\(\begin{matrix} x \hfill \\ y \end{matrix}\)",
+                r"\(\begin{align*} p &= q \\ r &= s \end{align*}\)", r"\(\begin{equation} E = mc^2 \end{equation}\)"]
+    site.pages["/maths"] = MATHS.replace(LONG, " ".join(formulas).replace("&", "&amp;"))
+    page = maths("await renderMath(text);", 390)
+    assert page.locator(".katex").count() == len(formulas)
+    assert page.locator(".katex-error").count() == 0
+    shown = page.evaluate("[...document.querySelectorAll('.katex-html')].map(e => e.textContent).join(' ')")
+    assert "\\" not in shown, shown

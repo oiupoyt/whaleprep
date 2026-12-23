@@ -16,7 +16,9 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from fix_math import fix_matrix, fix_tex_isms
 from load import SOURCE, parse_title, read_source
+from sanitize import sanitize
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -30,10 +32,6 @@ OPTION_NAMES = HERE / "option_names.json"  # solutions that name an option by it
 NUMERIC = HERE / "numeric_answers.json"
 ROUND_OFF = HERE / "round_off.json"  # whole-number answers that are rounded, in questions that do not say so
 ROUND_OFF_TEXT = "<p>(Round off to the nearest whole number.)</p>"
-
-sys.path.insert(0, str(ROOT / "scripts"))
-from fix_math import fix_matrix, fix_tex_isms  # noqa: E402
-from import_examgoal import sanitize  # noqa: E402
 
 SUBJECTS = {"Physics": "Physics", "Chemistry": "Chemistry", "Mathematics": "Maths"}
 RANK = {"Physics": 0, "Chemistry": 1, "Maths": 2}
@@ -69,7 +67,7 @@ NAMES = "br|p|sup|sub|b|strong|i|em|u|ol|ul|li|table|tbody|thead|tr|th|td|span|d
 ATTRIBUTES = r"""(?:\s+[\w:-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>]+))*"""
 REAL_TAG = re.compile(rf"</?(?:{NAMES}){ATTRIBUTES}\s*/?>", re.I)
 IMG = re.compile(r"<img\b[^>]*>", re.I)
-# "3/2" set as a raised and a lowered box, and a double arrow built from two single ones. scripts/fix_math.py drops the boxes.
+# "3/2" set as a raised and a lowered box, and a double arrow built from two single ones. fix_math.py drops the boxes.
 FRACTION = re.compile(r"\\raise[\d.]+ex\\hbox\{\$\\scriptstyle\s*([^$]*)\$\}\s*\\kern-[\d.]+em/\\kern-[\d.]+em\s*"
                       r"\\lower[\d.]+ex\\hbox\{\$\\scriptstyle\s*([^$]*)\$\}")
 ARROWS = re.compile(r"\\mathbin\{\\lower\.3ex\\hbox\{\$\\buildrel\\textstyle\\rightarrow\\over\s*"
@@ -108,7 +106,7 @@ def _spell_out(text):
 
 def _lift_maths(text):
     """(text with tokens, maths). Pairs $$ with $$ and $ with $ in order, or returns the text untouched
-    when they do not pair, which leaves it to the guesses in scripts/fix_math.py."""
+    when they do not pair, which leaves it to the guesses in fix_math.py."""
     maths, out, end, opened = [], [], 0, None
     for m in re.finditer(r"\$\$|\$", text):
         if opened is None:

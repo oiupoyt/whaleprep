@@ -17,7 +17,7 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<div class="app{% if page.user.is_some() %} member{% endif %}">
+<div class="app{% if page.user.is_some() %} member{% endif %}"{% if let Some(user) = page.user %}{% if user.letter_keys %}{% else %} data-no-keys{% endif %}{% endif %}>
 {% block shell %}
 <header class="shell">
   <a class="brand" href="/"><img src="/static/whale.webp" alt="" width="38" height="22">WhalePrep</a>

@@ -1,3 +1,5 @@
+import os
+
 import pytest
 from playwright.sync_api import expect, sync_playwright
 
@@ -49,8 +51,20 @@ WIDTHS = [390, 820, 1440]
 LETTERS = "ABCD"
 
 
+def pytest_sessionstart(session):
+    """Says what is being tested, with any amount of output."""
+    out = session.config.get_terminal_writer()
+    if BINARY:
+        bank = os.environ.get("WHALEPREP_REAL_BANK")
+        out.line(f"REAL SERVER: {BINARY}", bold=True, green=True)
+        out.line(f"Questions: the fixture bank{', and ' + bank + ' for test_launch and test_everything' if bank else ''}")
+    else:
+        out.line("STAND-IN, not the real server. Set WHALEPREP_BIN to test the real one; test_launch and test_everything are skipped.", bold=True, yellow=True)
+
+
 def pytest_generate_tests(metafunc):
-    if "width" in metafunc.fixturenames:
+    chosen = any("width" in m.args[0] for m in metafunc.definition.iter_markers("parametrize"))
+    if "width" in metafunc.fixturenames and not chosen:
         metafunc.parametrize("width", WIDTHS)
 
 

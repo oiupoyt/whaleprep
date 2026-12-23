@@ -120,7 +120,7 @@ def sideways(page): return page.evaluate("document.documentElement.scrollWidth -
 
 def test_every_choice_reaches_the_server(student):
     student.new_paper()
-    student.pick_unit("Unit 3"); student.pick_unit("Unit 4")
+    student.pick_unit("Unit 3"); student.pick_unit("Chemical Thermodynamics")
     student.page.get_by_role("checkbox", name="2024").check()
     student.page.get_by_role("checkbox", name="Only questions I have not tried yet").check()
     student.page.get_by_role("checkbox", name="Easy").check()
@@ -179,6 +179,13 @@ def test_count_that_fails_says_so(student):
     student.server.fail = 500
     student.pick_unit("Unit 1")
     student.expect_text("Could not count the questions.")
+
+
+def test_a_refusal_is_passed_on(student):
+    student.new_paper()
+    student.page.route("**/api/papers**", lambda r: r.fulfill(status=429, json={"error": "That is a lot at once. Wait a minute and try again.", "code": "busy"}))
+    student.click("Make this paper")
+    student.expect_text("That is a lot at once. Wait a minute and try again. Nothing was made.")
 
 
 def test_a_made_paper_can_be_shared_before_starting(student):
@@ -263,6 +270,25 @@ def test_a_dropped_question_shows_no_missing_answer(student):
         assert "null" not in rows.nth(i).inner_text()
 
 
+@mock_only
+def test_a_corrected_answer_is_explained(student):
+    student.finish_exam(right=1, wrong=1)
+    made = student.server.result
+    def corrected(a):
+        r = made(a)
+        for i, now in ((0, "C"), (1, "A")): r["data"]["questions"][i].update(kind="mcq", options=["1", "2", "3", "4"], value="BA"[i], answer=now)
+        return r
+    student.server.result = corrected
+    student.page.reload()
+    rows = student.page.locator("[data-questions] details")
+    for i, now in enumerate("CA"):
+        rows.nth(i).locator("summary").click()
+        expect(rows.nth(i)).to_contain_text(f"The answer is now {now}.")
+        expect(rows.nth(i)).to_contain_text("The answer to this question was corrected after you sat this paper. Your score has not changed.")
+    rows.nth(2).locator("summary").click()
+    assert "corrected" not in rows.nth(2).inner_text()
+
+
 def test_late_answers_are_mentioned_once(student):
     student.finish_exam(right=1, wrong=0)
     attempt = student.page.url.split("/")[-1]
@@ -300,15 +326,70 @@ def test_deleting_clears_this_device(student):
     assert student.page.evaluate("Object.keys(localStorage)") == ["other"]
 
 
+def test_a_failed_delete_keeps_unsent_answers(student):
+    student.open("/you")
+    student.page.evaluate("localStorage.setItem('wp-exam:a:1', 'x')")
+    student.page.route("**/account/delete", lambda r: r.fulfill(status=500, body="Something went wrong"))
+    student.click("Delete my account"); student.click("Delete everything")
+    student.page.wait_for_url("**/account/delete")
+    student.open("/you")
+    assert student.page.evaluate("localStorage.getItem('wp-exam:a:1')") == "x"
+
+
 def test_goal_and_theme(student):
     student.open("/you")
     student.page.get_by_label("Days a week").select_option("3")
     student.click("Save goal")
     assert student.server.goal == 3
     student.page.get_by_label("Dark").check()
-    assert student.page.evaluate("document.documentElement.dataset.theme") == "dark"
+    expect(student.page.locator("html")).to_have_attribute("data-theme", "dark")
     student.page.wait_for_timeout(200)
     assert student.server.theme == "dark"
+
+
+def test_letter_keys_can_be_turned_off(student):
+    student.open("/you")
+    box = student.page.get_by_role("checkbox", name="Answer with letter and number keys")
+    assert box.is_checked()
+    with student.page.expect_response("**/api/keys"): box.uncheck()
+    student.page.reload()
+    assert not box.is_checked()
+    student.begin()
+    option = student.page.locator(".opt[data-value=B]")
+    for key in ("b", "2"): student.press(key)
+    student.page.wait_for_timeout(200)
+    assert option.get_attribute("aria-pressed") == "false"
+    student.expect_text("Keyboard: arrow keys move.")
+    here = student.page.locator(".q-name").inner_text()
+    student.press("ArrowRight")
+    expect(student.page.locator(".q-name")).not_to_have_text(here)
+    student.open("/practice"); student.page.get_by_role("button", name="Unit 2").click(); student.page.wait_for_selector(".q")
+    while not student.page.locator(".opt").count(): student.page.locator("[data-do=next]").click()
+    student.press("b"); student.page.wait_for_timeout(300)
+    assert student.page.locator("[data-feedback]").count() == 0
+    student.expect_text("Keyboard: Enter moves on once you have answered.")
+
+
+def test_a_setting_that_does_not_save_goes_back(student):
+    student.open("/you")
+    student.server.fail = 500
+    box = student.page.get_by_role("checkbox", name="Answer with letter and number keys")
+    box.click()
+    student.expect_text("That did not save. Try again.")
+    assert box.is_checked()
+
+
+def test_choices_made_before_the_script_loads_are_kept(student):
+    student.page.route("**/static/js/you.js", lambda r: (student.page.wait_for_timeout(700), r.continue_()))
+    student.page.goto(student.server.origin + "/you", wait_until="commit")
+    student.page.get_by_label("Dark", exact=True).check()
+    with student.page.expect_response("**/api/keys"):
+        student.page.get_by_role("checkbox", name="Answer with letter and number keys").uncheck()
+    student.page.wait_for_function("document.documentElement.dataset.theme === 'dark'")
+    student.page.wait_for_timeout(300)
+    assert student.server.theme == "dark"
+    student.page.unroute("**/static/js/you.js"); student.page.reload()
+    assert not student.page.get_by_role("checkbox", name="Answer with letter and number keys").is_checked()
 
 
 def test_theme_switch_is_saved_to_the_account(student):
@@ -325,7 +406,7 @@ def test_sign_out(student):
 def test_privacy_names_what_is_stored(student):
     student.open("/privacy")
     text = student.page.locator("main").inner_text().lower()
-    for word in ("name", "email", "google account id", "answers", "delete"): assert word in text
+    for word in ("class", "name", "email", "google account id", "answers", "delete", "within 30 days", "[contact address]"): assert word in text
     assert "email form" not in text
 
 
@@ -337,12 +418,9 @@ def test_pages_fit(people, width, path):
     assert sideways(s.page) <= 0
 
 
-@mock_only
 def test_result_fits(people, width):
     s = people(width=width)
-    paper = s.server.add_paper("JEE Main 2025 (Online) 22nd January Morning Shift", 180, s.server.bank())
-    a = s.server.begin_exam(paper.id, "Asha"); s.server.attempts[a]["done"] = True
-    s.open(f"/result/{a}"); s.page.wait_for_selector("[data-questions] details")
+    s.open(f"/result/{s.server.finished(s)}"); s.page.wait_for_selector("[data-questions] details")
     for i in (0, 1, 2, 21): s.page.locator("[data-questions] details").nth(i).locator("summary").click()
     s.page.wait_for_timeout(300)
     assert sideways(s.page) <= 0

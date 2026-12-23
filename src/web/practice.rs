@@ -1,7 +1,6 @@
 use askama::Template;
 use axum::extract::{Form, Path, State};
-use axum::http::header::CACHE_CONTROL;
-use axum::response::{Html, IntoResponse, Redirect, Response};
+use axum::response::{Html, Redirect};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::Deserialize;
@@ -78,11 +77,10 @@ struct SessionPage<'a> {
     data: &'a Session,
 }
 
-async fn session_page(State(ctx): State<Ctx>, user: User, Path(id): Path<String>) -> Result<Response, Error> {
+async fn session_page(State(ctx): State<Ctx>, user: User, Path(id): Path<String>) -> Result<Html<String>, Error> {
     let session = session(&ctx, &user.id, &id).await?;
     let html = SessionPage { page: user.page(&ctx, "practice"), title: &session.title, data: &session }.render()?;
-    // Back must show the answers given since.
-    Ok(([(CACHE_CONTROL, "no-store")], Html(html)).into_response())
+    Ok(Html(html))
 }
 
 #[derive(Deserialize)]

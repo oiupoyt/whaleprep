@@ -77,9 +77,9 @@ def test_other_subjects(student):
     student.home()
     student.page.get_by_role("button", name="Chemistry", exact=True).click()
     student.expect_heading("Chemistry")
-    assert [b.get_attribute("aria-label") for b in student.page.locator(".sea-stop").all()] == ["Unit 3, not started", "Unit 4, not started"]
+    assert [b.get_attribute("aria-label") for b in student.page.locator(".sea-stop").all()] == ["Unit 3, not started", "Chemical Thermodynamics, not started"]
     assert student.page.locator(".whale").count() == 0
-    student.stop("Unit 4").click()
+    student.stop("Chemical Thermodynamics").click()
     student.page.get_by_role("button", name="Start 10 questions").click()
     student.page.wait_for_selector(".q")
     assert student.server.posts[-1] == ("/practice", {"unit": ["4"]})

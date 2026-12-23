@@ -57,6 +57,12 @@ impl Client {
         request.header("content-type", "application/x-www-form-urlencoded").body(body.to_string()).send().await.unwrap()
     }
 
+    /// Sends text that claims to be JSON.
+    pub async fn post_text(&self, path: &str, body: &str) -> Response {
+        let request = self.http.post(format!("{}{path}", self.base)).header("cookie", &self.cookie).header("origin", &self.ctx.cfg.origin);
+        request.header("content-type", "application/json").body(body.to_string()).send().await.unwrap()
+    }
+
     /// Starts a session with the form a page would send, and gives its id.
     pub async fn practise(&self, form: &str) -> String {
         let r = self.post_fields("/practice", form).await;

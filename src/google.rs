@@ -26,7 +26,9 @@ const TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
 const ISSUERS: &[&str] = &["https://accounts.google.com", "accounts.google.com"];
 const CLOCK_SKEW: u64 = 60;
 const JWKS_TTL: Duration = Duration::from_secs(3600);
-const MAX_CREDENTIAL: usize = 8192;
+/// Google's tokens are normally under 2,000 characters, and their headers under 200.
+const MAX_CREDENTIAL: usize = 4096;
+const MAX_HEADER: usize = 512;
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct Claims {
@@ -236,7 +238,8 @@ fn header_kid(token: &str) -> Option<String> {
     struct Header {
         kid: Option<String>,
     }
-    let raw = B64.decode(token.split('.').next()?).ok()?;
+    let head = token.split('.').next().filter(|head| head.len() <= MAX_HEADER)?;
+    let raw = B64.decode(head).ok()?;
     serde_json::from_slice::<Header>(&raw).ok()?.kid
 }
 
@@ -439,6 +442,14 @@ mod tests {
         let (a, b) = (random_token(), random_token());
         assert_ne!(a, b);
         assert!((43..=128).contains(&a.len()), "length {} is out of range", a.len());
+    }
+
+    /// The header is the only part read before the signature is checked.
+    #[test]
+    fn a_long_header_is_not_read() {
+        let header = |extra: usize| format!("{}.e30.c2ln", B64.encode(format!(r#"{{"kid":"k","x":"{}"}}"#, "x".repeat(extra))));
+        assert_eq!(header_kid(&header(300)).as_deref(), Some("k"));
+        assert_eq!(header_kid(&header(400)), None);
     }
 
     #[test]

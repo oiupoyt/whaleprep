@@ -10,7 +10,7 @@ use serde_json::json;
 use whaleprep::google::Google;
 
 pub const CLIENT_ID: &str = "client-abc.apps.googleusercontent.com";
-const KEY_ID: &str = "fixture-key";
+pub const KEY_ID: &str = "fixture-key";
 
 static TRUSTED: LazyLock<RsaPrivateKey> = LazyLock::new(new_key);
 static STRANGER: LazyLock<RsaPrivateKey> = LazyLock::new(new_key);

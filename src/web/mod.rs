@@ -5,9 +5,9 @@ mod results;
 mod voyage;
 
 use axum::Router;
-use axum::extract::{Request, State};
+use axum::extract::{DefaultBodyLimit, Request, State};
 use axum::http::HeaderValue;
-use axum::http::header::{CACHE_CONTROL, CONTENT_SECURITY_POLICY, ORIGIN};
+use axum::http::header::{CACHE_CONTROL, CONTENT_SECURITY_POLICY, ORIGIN, REFERRER_POLICY, X_CONTENT_TYPE_OPTIONS};
 use axum::middleware::{Next, from_fn_with_state};
 use axum::response::Response;
 use axum::routing::get;
@@ -18,6 +18,9 @@ use crate::Ctx;
 use crate::{attempts, papers};
 use crate::auth::{self, User};
 use crate::error::{Error, show_errors};
+
+/// The longest request a page sends is a whole exam's answers, under 15 KB.
+const MAX_BODY: usize = 64 * 1024;
 
 /// What base.html needs. Every template has this as its `page` field; get it from
 /// `Viewer::page` or `User::page`.
@@ -42,6 +45,7 @@ pub fn app(ctx: Ctx) -> Router {
         .merge(results::routes())
         .merge(account::routes())
         .nest_service("/static", ServeDir::new(&ctx.cfg.static_dir))
+        .layer(DefaultBodyLimit::max(MAX_BODY))
         .fallback(async || Error::NotFound)
         .method_not_allowed_fallback(async || Error::NotFound)
         .layer(from_fn_with_state(ctx.clone(), same_origin))
@@ -118,11 +122,18 @@ impl Policies {
 async fn set_headers(State(policies): State<Policies>, request: Request, next: Next) -> Response {
     let path = request.uri().path();
     let policy = if path == "/sign-in" || path.starts_with("/sign-in/") { policies.sign_in } else { policies.other };
-    let is_figure = path.starts_with("/static/qimg/");
+    let (is_static, is_figure) = (path.starts_with("/static/"), path.starts_with("/static/qimg/"));
     let mut response = next.run(request).await;
-    response.headers_mut().insert(CONTENT_SECURITY_POLICY, policy);
-    if is_figure && response.status().is_success() {
-        response.headers_mut().insert(CACHE_CONTROL, HeaderValue::from_static("public, max-age=604800"));
+    let is_success = response.status().is_success();
+    let headers = response.headers_mut();
+    headers.insert(CONTENT_SECURITY_POLICY, policy);
+    headers.insert(X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
+    headers.insert(REFERRER_POLICY, HeaderValue::from_static("strict-origin-when-cross-origin"));
+    if !is_static {
+        // On a shared computer, Back after signing out must not bring up the last student's pages.
+        headers.insert(CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    } else if is_figure && is_success {
+        headers.insert(CACHE_CONTROL, HeaderValue::from_static("public, max-age=604800"));
     }
     response
 }

@@ -31,6 +31,8 @@ pub struct User {
     /// The theme to show: the browser's choice if it made one, otherwise the account's.
     pub theme: String,
     pub goal_days: i64,
+    /// Whether the option letters and numbers pick an answer from the keyboard.
+    pub letter_keys: bool,
 }
 
 /// Whoever is looking at a page, signed in or not.
@@ -85,7 +87,11 @@ impl FromRequestParts<Ctx> for User {
     type Rejection = Error;
 
     async fn from_request_parts(parts: &mut Parts, ctx: &Ctx) -> Result<Self, Error> {
-        Viewer::read(ctx, &parts.headers).await?.user.ok_or(Error::SignedOut)
+        let user = Viewer::read(ctx, &parts.headers).await?.user.ok_or(Error::SignedOut)?;
+        if !parts.method.is_safe() && !ctx.limiter.allow(&user.id, ctx.clock.now()) {
+            return Err(Error::TooMany("That was a lot in a short time. Wait a few seconds and try again.".into()));
+        }
+        Ok(user)
     }
 }
 
@@ -227,14 +233,22 @@ async fn finish(ctx: &App, viewer: &Viewer, next: &str, checked: Result<google::
 
 async fn sign_out(State(ctx): State<Ctx>, headers: HeaderMap) -> Result<Response, Error> {
     if let Some(token) = own_cookie(&ctx, &headers, SESSION) {
-        sqlx::query("DELETE FROM sessions WHERE token_hash=?").bind(hash(token)).execute(&ctx.db).await?;
+        let mut tx = ctx.write().await?;
+        sqlx::query("DELETE FROM sessions WHERE token_hash=?").bind(hash(token)).execute(&mut *tx).await?;
+        tx.commit().await?;
     }
     Ok(leave(&ctx))
 }
 
 /// Everything about the student goes with the account. Papers they shared stay, without an owner.
 async fn delete_account(State(ctx): State<Ctx>, user: User) -> Result<Response, Error> {
-    sqlx::query("DELETE FROM users WHERE id=?").bind(&user.id).execute(&ctx.db).await?;
+    let mut tx = ctx.write().await?;
+    sqlx::query("DELETE FROM users WHERE id=?").bind(&user.id).execute(&mut *tx).await?;
+    tx.commit().await?;
+    // The log beside the database still has the old rows until it is emptied.
+    if let Err(e) = sqlx::query("PRAGMA main.wal_checkpoint(TRUNCATE)").execute(&ctx.db).await {
+        tracing::warn!("a deleted account stays in the write-ahead log for now: {e}");
+    }
     Ok(leave(&ctx))
 }
 
@@ -273,7 +287,7 @@ async fn test_clock(State(ctx): State<Ctx>, Checked(Json(body)): Checked<Json<Te
 async fn start_session(app: &App, google_sub: &str, name: &str, email: Option<&str>) -> Result<(HeaderName, String), Error> {
     let now = app.clock.now();
     let token = google::random_token();
-    let mut tx = app.db.begin().await?;
+    let mut tx = app.write().await?;
     let user: String = sqlx::query_scalar(
         "INSERT INTO users(id,google_sub,name,email,created_at) VALUES(?,?,?,?,?)
          ON CONFLICT(google_sub) DO UPDATE SET name=excluded.name, email=excluded.email RETURNING id",
@@ -298,7 +312,7 @@ async fn start_session(app: &App, google_sub: &str, name: &str, email: Option<&s
 
 async fn find_user(app: &App, token: &str) -> Result<Option<User>, Error> {
     let user = sqlx::query_as(
-        "SELECT u.id, u.name, u.theme, u.goal_days FROM sessions s JOIN users u ON u.id=s.user_id
+        "SELECT u.id, u.name, u.theme, u.goal_days, u.letter_keys FROM sessions s JOIN users u ON u.id=s.user_id
          WHERE s.token_hash=? AND s.expires_at>?",
     )
     .bind(hash(token))

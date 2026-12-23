@@ -56,6 +56,25 @@ async fn a_small_unit_gives_what_it_has() {
 }
 
 #[tokio::test]
+async fn two_hundred_sessions_can_be_started_in_a_day() {
+    let (t, c) = user().await;
+    let start = t.clock.now();
+    sqlx::query("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<199) INSERT INTO practice(id,user_id,source,qids,created_at) SELECT 'p'||i, users.id, 'unit:1', '[1]', ? FROM n, users")
+        .bind(start)
+        .execute(&t.ctx.db)
+        .await
+        .unwrap();
+    let last = c.practise("unit=1").await;
+    let refused = c.post_fields("/practice", "unit=1").await;
+    assert_eq!(refused.status(), 429);
+    assert!(refused.text().await.unwrap().contains("You have started a lot of practice today. Try again tomorrow."));
+    let q = c.session_ids(&last).await[0];
+    assert_eq!(c.answer_status(&last, q, &t.correct(q).await).await, 200, "a session that is open goes on");
+    t.clock.advance(DAY);
+    c.practise("unit=1").await;
+}
+
+#[tokio::test]
 async fn only_real_choices_start_a_session() {
     let (t, c) = user().await;
     t.edit_bank("UPDATE questions SET in_syllabus=0 WHERE topic_id=2").await;
@@ -299,6 +318,7 @@ async fn a_retry_session_is_as_long_as_the_button_says() {
         for _ in 0..2 {
             c.sit(&format!("unit={unit}"), 0).await;
         }
+        t.clock.advance(60_000);
     }
     t.next_day(1);
     let due = c.due().await;
@@ -479,7 +499,7 @@ async fn when_everything_is_lit_the_one_left_longest_is_next() {
     for (unit, days) in [(1, 3), (2, 9), (3, 1), (4, 12), (5, 2), (6, 4)] {
         t.tried("Asha", unit, &ten(8), now - days * DAY).await;
     }
-    assert_eq!(c.me().await["next"], json!({ "unit_id": 4, "unit": "Unit 4", "reason": "You last practised this 12 days ago." }));
+    assert_eq!(c.me().await["next"], json!({ "unit_id": 4, "unit": "Chemical Thermodynamics", "reason": "You last practised this 12 days ago." }));
     // A chapter that is all right so far but not lit has more to gain.
     t.tried("Asha", 3, &[true; 20], now).await;
     sqlx::query("DELETE FROM tries WHERE unit_id=3 AND id NOT IN(SELECT max(id) FROM tries)").execute(&t.ctx.db).await.unwrap();
@@ -491,7 +511,7 @@ async fn next_is_then_a_chosen_chapter_then_a_new_one() {
     let (t, c) = user().await;
     let next = async || c.me().await["next"].clone();
     assert_eq!(c.post_fields("/welcome", "class=11&unit=4&unit=6").await.status(), 303);
-    assert_eq!(next().await, json!({ "unit_id": 4, "unit": "Unit 4", "reason": "You chose this chapter when you signed up." }));
+    assert_eq!(next().await, json!({ "unit_id": 4, "unit": "Chemical Thermodynamics", "reason": "You chose this chapter when you signed up." }));
     let now = t.clock.now();
     t.tried("Asha", 4, &[true], now - 3 * DAY).await;
     assert_eq!(next().await["unit_id"], 6);
@@ -502,7 +522,7 @@ async fn next_is_then_a_chosen_chapter_then_a_new_one() {
     for unit in [3, 5, 2] {
         t.tried("Asha", unit, &[true], now).await;
     }
-    assert_eq!(next().await, json!({ "unit_id": 4, "unit": "Unit 4", "reason": "You last practised this 3 days ago." }));
+    assert_eq!(next().await, json!({ "unit_id": 4, "unit": "Chemical Thermodynamics", "reason": "You last practised this 3 days ago." }));
 }
 
 #[tokio::test]
@@ -531,7 +551,7 @@ async fn a_new_student_is_welcomed_once() {
     let (t, c) = user().await;
     let page = c.page("/").await;
     assert!(page.contains("Where shall we start?"), "{page}");
-    assert!(page.contains(r#"data-grade="12"><input type="checkbox" name="unit" value="6">Unit 6"#), "{page}");
+    assert!(page.contains(r#"data-grade="12"><input type="checkbox" name="unit" value="6">Binomial Theorem and Its Simple Applications"#), "{page}");
     for form in ["", "class=12", "unit=1&unit=2&unit=3&unit=4", "unit=61", "unit=x", "class=12&unit=1&unit=99"] {
         let r = c.post_fields("/welcome", form).await;
         assert_eq!(r.status(), 422, "{form}");

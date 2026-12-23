@@ -58,6 +58,12 @@ class RealPaperSite(RealSite):
     @property
     def theme(self): return self.one("SELECT theme FROM users")
 
+    def finished(self, person):
+        send = lambda path, **body: person.page.context.request.post(self.origin + path, headers={"origin": self.origin}, max_redirects=0, **body)
+        attempt = send("/papers/real/1").headers["location"].split("/")[-1]
+        assert send(f"/api/attempts/{attempt}/submit", data={"items": []}).ok
+        return attempt
+
     def bank(self): return [{"id": i} for i in range(1, 151)]
 
     def add_paper(self, title, minutes, questions):

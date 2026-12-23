@@ -8,23 +8,26 @@ anyhow = "1.0.104"
 askama = { version = "0.16", features = ["serde_json"] }
 axum = { version = "0.8.9", features = ["form", "query", "json", "http1", "http2"] }
 base64 = "0.23.1"
-chrono = { version = "0.4.45", features = ["serde"] }
-jsonwebtoken = { version = "11.1.0", features = ["rust_crypto", "use_pem"] }
+chrono = "0.4.45"
+jsonwebtoken = { version = "11.1.0", features = ["aws_lc_rs", "use_pem"] }
 rand = "0.8"
-reqwest = { version = "0.13.5", features = ["cookies", "form", "json"] }
+reqwest = { version = "0.13.5", features = ["form", "json"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.152"
 serde_urlencoded = "0.7.1"
 sha2 = "0.11.0"
-sqlx = { version = "0.9.0", features = ["sqlite", "runtime-tokio", "macros", "chrono", "uuid"] }
+sqlx = { version = "0.9.0", features = ["sqlite", "runtime-tokio", "macros"] }
 tokio = { version = "1.53.2", features = ["full"] }
 tower-http = { version = "0.7.1", features = ["fs", "compression-gzip"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
-uuid = { version = "1.28.0", features = ["v4", "serde"] }
+uuid = { version = "1.28.0", features = ["v4"] }
 
 [dev-dependencies]
 rsa = { version = "0.9", features = ["pem"] }
+
+[profile.release]
+strip = true
 
 # Key generation in the sign-in tests takes most of a minute without this.
 [profile.dev.package.num-bigint-dig]

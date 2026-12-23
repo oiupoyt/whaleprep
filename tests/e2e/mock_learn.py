@@ -4,6 +4,8 @@ from types import SimpleNamespace as Row
 
 from mock import Site
 
+# As in tests/common/bank.sql: a very long word and a very long name.
+NAMES = {4: "Chemical Thermodynamics", 6: "Binomial Theorem and Its Simple Applications"}
 STAGES = ["Not started", "Sandbar", "Greenery", "Hills", "Lighthouse lit"]
 STEMS = [
     "<p>The energy of one photon of light with wavelength 500 nm is closest to (hc = 1240 eV nm):</p>",
@@ -27,7 +29,7 @@ class LearnSite(Site):
         super().__init__()
         self.units, n = [], 0
         for subject, count in [("Physics", 2), ("Chemistry", 2), ("Maths", 2)]:
-            for name in (names[subject] if names else [f"Unit {n + i + 1}" for i in range(count)]):
+            for name in (names[subject] if names else [NAMES.get(n + i + 1, f"Unit {n + i + 1}") for i in range(count)]):
                 n += 1
                 self.units.append(Row(unit_id=n, subject=subject, name=name, grade=11 if n % 2 else 12))
         self.tries = {u.unit_id: [] for u in self.units}

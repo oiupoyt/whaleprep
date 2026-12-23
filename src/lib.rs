@@ -5,6 +5,7 @@ pub mod config;
 pub mod db;
 pub mod error;
 pub mod google;
+mod limit;
 pub mod marking;
 pub mod papers;
 pub mod practice;
@@ -15,12 +16,13 @@ pub mod web;
 use std::sync::Arc;
 
 use sqlx::SqlitePool;
-use tokio::sync::OnceCell;
+use tokio::sync::{Mutex, OnceCell};
 
 pub use web::app;
 
 use config::Config;
 use google::Google;
+use limit::Limiter;
 use time::Clock;
 
 pub struct App {
@@ -29,6 +31,8 @@ pub struct App {
     pub google: Option<Google>,
     pub clock: Clock,
     pub(crate) front: OnceCell<web::front::Front>,
+    writing: Arc<Mutex<()>>,
+    pub(crate) limiter: Limiter,
 }
 
 pub type Ctx = Arc<App>;
@@ -46,6 +50,14 @@ impl App {
         if google.is_none() {
             tracing::warn!("GOOGLE_CLIENT_ID is unset: nobody can sign in with Google");
         }
-        Ok(Self { db, cfg, google, clock, front: OnceCell::new() })
+        Ok(Self { db, cfg, google, clock, front: OnceCell::new(), writing: Arc::default(), limiter: Limiter::default() })
+    }
+
+    /// Begins a change to the student database. It takes the write lock at once, so whatever is read
+    /// stays true until the commit. Changes queue here in order, because SQLite's own lock is not fair
+    /// and gives up after a few seconds.
+    pub async fn write(&self) -> Result<db::Write, error::Error> {
+        let turn = self.writing.clone().lock_owned().await;
+        Ok(db::Write { tx: self.db.begin_with("BEGIN IMMEDIATE").await?, _turn: turn })
     }
 }

@@ -17,19 +17,23 @@ RULES = {"right": 4, "wrong": -1, "num_wrong": -1, "num_max": 5}
 
 
 class RealSite:
+    real_bank = False  # True uses the whole question bank, from WHALEPREP_REAL_BANK
+
     def __init__(self):
         self.dir = tempfile.TemporaryDirectory(prefix="whaleprep e2e ")
         folder = Path(self.dir.name)
-        with sqlite3.connect(folder / "bank.db") as bank:
-            bank.executescript((ROOT / "tests/common/bank.sql").read_text())
-            self.fill(bank)
-        bank.close()
+        self.bank_file = Path(os.environ["WHALEPREP_REAL_BANK"]) if self.real_bank else folder / "bank.db"
+        if not self.real_bank:
+            with sqlite3.connect(self.bank_file) as bank:
+                bank.executescript((ROOT / "tests/common/bank.sql").read_text())
+                self.fill(bank)
+            bank.close()
         with socket.socket() as s:
             s.bind(("127.0.0.1", 0))
             address = f"127.0.0.1:{s.getsockname()[1]}"
         self.origin = f"http://{address}"
         self.log = open(folder / "log", "w+")
-        env = {**os.environ, "WHALEPREP_ADDR": address, "WHALEPREP_DB": str(folder / "app.db"), "WHALEPREP_BANK": str(folder / "bank.db"), "WHALEPREP_STATIC": str(ROOT / "static"), "WHALEPREP_TEST_LOGIN": "1"}
+        env = {**os.environ, "WHALEPREP_ADDR": address, "WHALEPREP_DB": str(folder / "app.db"), "WHALEPREP_BANK": str(self.bank_file), "WHALEPREP_STATIC": str(ROOT / "static"), "WHALEPREP_TEST_LOGIN": "1"}
         for name in ("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "WHALEPREP_ORIGIN", "WHALEPREP_STATS_ORIGIN"):
             env.pop(name, None)
         self.process = subprocess.Popen([BINARY], env=env, cwd=folder, stdout=self.log, stderr=subprocess.STDOUT)

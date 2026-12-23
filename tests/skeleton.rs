@@ -94,6 +94,41 @@ async fn sign_in_page_stays_strict_without_google() {
     assert_eq!(csp(&t.get("/sign-in").await), csp(&t.get("/").await));
 }
 
+/// On a shared computer, Back after signing out must not bring up the last student's pages.
+#[tokio::test]
+async fn only_static_files_may_be_kept_by_the_browser() {
+    let t = common::spawn().await;
+    let c = t.login("Asha").await;
+    for path in ["/", "/you", "/papers", "/papers/new", "/practice", "/mistakes", "/privacy", "/sign-in", "/nope", "/api/me", "/healthz"] {
+        assert_eq!(c.get(path).await.headers()["cache-control"], "no-store", "{path}");
+    }
+    assert_eq!(c.post("/sign-out").await.headers()["cache-control"], "no-store");
+    assert!(t.get("/static/favicon.png").await.headers().get("cache-control").is_none());
+}
+
+#[tokio::test]
+async fn every_reply_has_the_safety_headers() {
+    let t = common::spawn().await;
+    for path in ["/", "/nope", "/api/me", "/static/favicon.png"] {
+        let r = t.get(path).await;
+        assert_eq!((&r.headers()["x-content-type-options"], &r.headers()["referrer-policy"]), (&"nosniff".parse().unwrap(), &"strict-origin-when-cross-origin".parse().unwrap()), "{path}");
+    }
+}
+
+#[tokio::test]
+async fn an_address_that_cannot_be_read_gets_our_own_page() {
+    let t = common::spawn().await;
+    let c = t.login("Asha").await;
+    for path in ["/s/%ff", "/sign-in?next=a&next=b", "/result/%ff"] {
+        let r = c.get(path).await;
+        assert!(r.status().is_client_error(), "{path}");
+        let page = r.text().await.unwrap();
+        assert!(page.contains("<h1>") && !page.contains("deserialize") && !page.contains("UTF-8"), "{path}: {page}");
+    }
+    let r = c.post_json("/api/attempts/%ff/answers", serde_json::json!({ "items": [] })).await;
+    assert_eq!(r.json::<serde_json::Value>().await.unwrap()["code"], "bad_input");
+}
+
 fn sources<'a>(policy: &'a str, directive: &str) -> &'a str {
     policy.split("; ").find_map(|d| d.strip_prefix(directive)).unwrap_or_default()
 }

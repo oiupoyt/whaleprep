@@ -34,6 +34,56 @@ async fn an_overdue_attempt_is_not_reopened() {
 }
 
 #[tokio::test]
+async fn thirty_papers_can_be_started_in_a_day() {
+    let t = common::spawn().await;
+    let (c, friend) = (t.login("Asha").await, t.login("Friend").await);
+    let paper = t.paper(RULES, &[1, 2]).await;
+    let mut last = String::new();
+    for _ in 0..30 {
+        last = c.start(&paper).await;
+        c.submit(&last).await;
+        t.clock.advance(60_000);
+    }
+    let refused = c.post(&format!("/papers/{paper}/start")).await;
+    assert_eq!(refused.status(), 429);
+    assert!(refused.text().await.unwrap().contains("You have started a lot of papers today. Try again tomorrow."));
+    assert_eq!(c.post("/papers/real/1").await.status(), 429);
+    assert_eq!(t.count("attempts").await, 30);
+    friend.start(&paper).await;
+
+    // The first of them was started 30 minutes ago.
+    t.clock.advance(24 * HOUR - 30 * 60_000 + 1);
+    let open = c.start(&paper).await;
+    assert_ne!(open, last);
+    assert_eq!(c.post("/papers/real/1").await.status(), 429, "the other 29 still count");
+    assert_eq!(c.start(&paper).await, open, "a paper that is open can always be continued");
+}
+
+/// The exam page keeps a refused answer on the device and sends it again.
+#[tokio::test]
+async fn a_flood_of_saves_is_slowed_and_loses_nothing() {
+    let (t, c, a, q) = exam().await;
+    t.clock.set(t.deadline(&a).await - 10 * 60_000);
+    let friend = t.login("Friend").await;
+    let mut seq = 0;
+    let refused = loop {
+        seq += 1;
+        let r = c.send(&a, "answers", &[item(q, seq, "B")]).await;
+        if r.status() != 200 || seq == 130 {
+            break r;
+        }
+    };
+    assert_eq!((refused.status().as_u16(), seq), (429, 121));
+    assert_eq!(refused.json::<Value>().await.unwrap()["code"], "too_many");
+    assert_eq!(c.exam_data(&a).await["answers"]["1"]["seq"], 120, "pages still open, and the last accepted answer is there");
+    assert_eq!(c.submit(&a).await.status(), 429);
+    assert_eq!(friend.post_json("/api/theme", json!({ "theme": "dark" })).await.status(), 200, "others are not slowed");
+    t.clock.advance(3_000);
+    assert_eq!(c.send(&a, "submit", &[item(q, 121, "A")]).await.status(), 200, "by the page's next try it goes through");
+    assert_eq!(t.score(&a).await, 4);
+}
+
+#[tokio::test]
 async fn an_unknown_paper_is_not_found() {
     let t = common::spawn().await;
     assert_eq!(t.login("Asha").await.post("/papers/nope/start").await.status(), 404);
@@ -318,6 +368,22 @@ async fn racing_closers_close_once() {
     }
 }
 
+/// SQLite gives up on its lock after five seconds. When a whole class submits together the last one
+/// waits longer than that, and must not be told that it failed.
+#[tokio::test]
+async fn a_submit_waits_its_turn_however_long_the_queue() {
+    let (t, c, a, q) = exam().await;
+    let slow = t.ctx.write().await.unwrap();
+    let ahead = async {
+        tokio::time::sleep(std::time::Duration::from_secs(6)).await;
+        slow.commit().await.unwrap();
+    };
+    let items = [item(q, 1, "A")];
+    let ((), submitted, signed_in) = tokio::join!(ahead, c.send(&a, "submit", &items), t.login("Ravi"));
+    assert_eq!(submitted.status(), 200);
+    assert_eq!((t.score(&a).await, signed_in.me().await["name"].clone()), (4, json!("Ravi")));
+}
+
 /// Submitting on time and the last save at once: either the save counts or it is refused.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_save_racing_submit_is_counted_or_refused() {
@@ -373,6 +439,18 @@ async fn time_spent_only_grows_and_is_bounded() {
     assert_eq!(send(4, i64::MAX).await, 200);
     assert_eq!(ms().await, 180 * 60_000);
     assert_eq!(c.exam_data(&a).await["answers"]["1"]["marked"], true);
+}
+
+/// The page keeps the newest, but nothing stops a batch from naming a question twice.
+#[tokio::test]
+async fn the_newest_of_two_answers_in_one_save_counts() {
+    let (t, c, a, q) = exam().await;
+    let r = c.send(&a, "answers", &[item(q, 5, "B"), item(q, 7, "C"), item(q, 6, "D"), item(2, 1, "")]).await;
+    assert_eq!(r.json::<Value>().await.unwrap()["saved"], json!([{ "qid": q, "seq": 5 }, { "qid": q, "seq": 7 }, { "qid": q, "seq": 7 }, { "qid": 2, "seq": 1 }]));
+    assert_eq!(t.value(&a, q).await, "C");
+    // Text such as 1.50 must come back as it was typed.
+    c.save(&a, 21, 1, "1.50").await;
+    assert_eq!(t.value(&a, 21).await, "1.50");
 }
 
 #[tokio::test]

@@ -6,6 +6,9 @@ from real import BINARY
 def test_reload_keeps_clock(exam): exam.wait(3); before = exam.seconds_left(); exam.page.reload(); assert exam.seconds_left() <= before
 def test_slow_link_keeps_last_choice(exam): exam.slow(800); exam.pick("A"); exam.pick("C"); exam.expect_status("Saved"); assert exam.stored() == "C"
 def test_rejected_save_is_honest(exam): exam.fail_saves(429); exam.pick("B"); exam.expect_status("Kept on this device")
+def test_saves_again_once_the_limit_lifts(exam):
+    exam.fail_saves(429); exam.pick("B"); exam.expect_status("Kept on this device")
+    exam.page.unroute("**/api/**"); exam.expect_status("Saved"); assert exam.stored() == "B"
 def test_offline_then_back(exam):
     exam.offline(True); [exam.answer_and_next("A") for _ in range(5)]; exam.offline(False); exam.expect_status("Saved"); assert exam.stored_count() == 5
 def test_time_up_submits_without_asking(exam): exam.jump_to_deadline(); exam.page.wait_for_url("**/result/**"); assert exam.dialogs == []

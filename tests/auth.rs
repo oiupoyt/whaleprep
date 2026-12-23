@@ -2,6 +2,8 @@ mod common;
 
 use std::sync::{Arc, Mutex};
 
+use base64::Engine as _;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD as B64;
 use common::google::{fixture, forged_token, token};
 use common::{TestApp, set_cookie};
 use serde_json::{Value, json};
@@ -159,6 +161,22 @@ async fn deleting_account_removes_everything() {
     }
     let owner: Option<String> = sqlx::query_scalar("SELECT owner_id FROM papers").fetch_one(&t.ctx.db).await.unwrap();
     assert_eq!(owner, None, "a shared paper stays, without its owner");
+}
+
+/// The privacy page says it goes straight away, so it must not linger in unused parts of the files.
+#[tokio::test]
+async fn a_deleted_name_is_gone_from_the_files() {
+    let t = common::spawn().await;
+    let c = t.login("Zebulon Quixworth").await;
+    c.finish_a_practice().await;
+    let found = || {
+        let folder = t.ctx.cfg.app_db.parent().unwrap();
+        let files = std::fs::read_dir(folder).unwrap().map(|file| file.unwrap().path()).filter(|path| path.to_str().unwrap().contains("app.db"));
+        files.map(|path| std::fs::read(path).unwrap().windows(9).filter(|bytes| bytes == b"Quixworth").count()).sum::<usize>()
+    };
+    assert!(found() > 0);
+    c.post("/account/delete").await;
+    assert_eq!(found(), 0);
 }
 
 #[tokio::test]
@@ -324,6 +342,87 @@ async fn unreadable_requests_get_our_own_errors() {
     let r = send("/sign-in/google", "text/plain", "x").await;
     assert_eq!(r.status(), 422);
     assert!(r.text().await.unwrap().contains("<h1>"));
+}
+
+/// JSON hidden in text inside JSON, which serde_json before 1.0.157 unpacked without counting the depth
+/// (RUSTSEC-2026-0650). One request without an account could stop the server.
+fn nested(layers: usize, width: usize) -> String {
+    let mut nested = "1".to_string();
+    for _ in 0..layers {
+        let text = format!("{}{nested}{}", "[".repeat(width), "]".repeat(width)).replace('\\', "\\u005c").replace('"', "\\u0022");
+        nested = format!(r#"{{"$serde_json::private::RawValue":"{text}"}}"#);
+    }
+    nested
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_nested_token_header_does_not_stop_the_server() {
+    let t = common::spawn_with_google().await;
+    for layers in 1.. {
+        let header = format!(r#"{{"alg":"RS256","typ":"JWT","kid":"{}","x":{}}}"#, common::google::KEY_ID, nested(layers, 110));
+        let token = format!("{}.e30.AAAA", B64.encode(header));
+        if token.len() > 8192 {
+            assert!(layers > 5, "only {layers} layers fit");
+            break;
+        }
+        let r = t.post_form("/sign-in/google", &[("credential", &token)]).await;
+        assert_eq!(r.status(), 401, "{layers} layers, {} characters", token.len());
+    }
+    assert_eq!(t.get("/healthz").await.status(), 200);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn deeply_nested_json_does_not_stop_the_server() {
+    let t = common::spawn().await;
+    let c = t.login("Asha").await;
+    let open = |n: usize| format!("{}{}", "[".repeat(n), "]".repeat(n));
+    for (path, field) in [("/api/theme", "theme"), ("/api/keys", "on"), ("/api/papers/count", "units"), ("/api/attempts/x/answers", "items"), ("/api/practice/x/answer", "qid")] {
+        for deep in [open(120), open(20_000), "[".repeat(30_000), nested(6, 110)] {
+            let r = c.post_text(path, &format!(r#"{{"{field}":{deep}}}"#)).await;
+            assert_eq!(r.status(), 422, "{path}");
+        }
+        // A field nobody reads is skipped, however deep.
+        let r = c.post_text(path, &format!(r#"{{"other":{}}}"#, open(20_000))).await;
+        assert!(r.status().as_u16() < 500, "{path}");
+    }
+    assert_eq!(t.get("/healthz").await.status(), 200);
+}
+
+#[tokio::test]
+async fn requests_have_a_size_limit() {
+    let t = common::spawn().await;
+    let c = t.login("Asha").await;
+    let padded = |size: usize| format!(r#"{{"theme":"dark"{}}}"#, " ".repeat(size));
+    assert_eq!(c.post_text("/api/theme", &padded(60_000)).await.status(), 200);
+    assert_eq!(c.post_text("/api/theme", &padded(70_000)).await.status(), 422);
+    assert_eq!(c.post_fields("/account/goal", &format!("days=3&x={}", "x".repeat(70_000))).await.status(), 422);
+
+    // The longest save there is, 90 questions each with the longest answer, is far below that.
+    let item = json!({ "qid": 14_000, "seq": 1_766_476_800_000_i64, "value": "-1234567890.123456789", "marked": false, "ms": 10_800_000 });
+    assert!(90 * (item.to_string().len() + 1) < 15_000);
+}
+
+#[tokio::test]
+async fn google_tokens_have_a_size_limit() {
+    let t = common::spawn_with_google().await;
+    let sign_in = async |name: usize| {
+        let token = token("g1", "asha@example.com", &"a".repeat(name));
+        (token.len(), t.post_form("/sign-in/google", &[("credential", &token)]).await.status().as_u16())
+    };
+    // Google's are normally under 2,000 characters.
+    let (size, status) = sign_in(2_000).await;
+    assert!(size > 3_000 && status == 303, "{size} {status}");
+    let (size, status) = sign_in(3_000).await;
+    assert!((4_097..6_000).contains(&size) && status == 401, "{size} {status}");
+}
+
+/// The tests above also depend on limits around the parser. This one is about the parser alone, on a
+/// stack as small as the server's.
+#[test]
+fn the_json_parser_counts_depth_everywhere() {
+    let parse = || (serde_json::from_str::<Value>(&nested(12, 110)).is_err(), serde_json::from_str::<Value>(&"[".repeat(100_000)).is_err());
+    let small = std::thread::Builder::new().stack_size(2 << 20).spawn(parse).unwrap();
+    assert_eq!(small.join().unwrap(), (true, true));
 }
 
 #[tokio::test]

@@ -13,3 +13,9 @@ card.append(said, optionButtons(q.options, 'sample-name', async value => {
 }));
 document.querySelector('[data-slot]').replaceChildren(card);
 drawMaths(card);
+
+// Reached straight after deleting the account, so nothing of it should stay in this browser.
+try {
+  if (Date.now() - Number(sessionStorage.getItem('wp-deleting')) < 60_000) for (const key of Object.keys(localStorage)) if (key.startsWith('wp-')) localStorage.removeItem(key);
+  for (const key of Object.keys(sessionStorage)) if (key.startsWith('wp-')) sessionStorage.removeItem(key);
+} catch { /* nothing is stored */ }

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Normalize math delimiters in stored questions so KaTeX renders inline.
 
 The source data wraps EVERY math fragment in $$...$$ — even a mid-sentence
@@ -13,14 +12,9 @@ are 1 option + 3 solutions with an orphan closer, which we drop).
 
 Also rewrites legacy \\matrix{...\\cr...} (Plain-TeX-ism, undefined in KaTeX)
 to \\begin{matrix}...\\\\...\\end{matrix}.
-
-Usage: python3 scripts/fix_math.py path/to/app.db [--dry-run]
-Idempotent: rows without $$ or \\matrix are untouched; re-running is a no-op.
 """
-import argparse
 import re
-import sqlite3
-import sys
+
 
 def fix_matrix(text: str) -> str:
     """\\matrix{ a & b \\cr c & d } -> \\begin{matrix} a & b \\\\ c & d \\end{matrix}."""
@@ -204,43 +198,3 @@ def fix_field(text: str) -> str:
     if "$" in text:
         text = fix_single_dollar(text)
     return text
-
-
-def main() -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("db")
-    ap.add_argument("--dry-run", action="store_true")
-    args = ap.parse_args()
-
-    con = sqlite3.connect(args.db)
-    rows = con.execute(
-        "SELECT id, stem, opt_a, opt_b, opt_c, opt_d, solution FROM questions"
-    ).fetchall()
-    changed = 0
-    for qid, stem, a, b, c, d, sol in rows:
-        new = [fix_field(x) for x in (stem, a, b, c, d, sol)]
-        if list(new) != [stem, a, b, c, d, sol]:
-            changed += 1
-            if not args.dry_run:
-                con.execute(
-                    "UPDATE questions SET stem=?, opt_a=?, opt_b=?, opt_c=?,"
-                    " opt_d=?, solution=? WHERE id=?",
-                    (*new, qid),
-                )
-    if not args.dry_run:
-        con.commit()
-    # Report math health after the pass.
-    left = 0
-    for (stem, a, b, c, d, sol) in con.execute(
-        "SELECT stem, opt_a, opt_b, opt_c, opt_d, solution FROM questions"
-    ):
-        blob = "".join(x or "" for x in (stem, a, b, c, d, sol))
-        if "$$" in blob or "\\matrix" in blob:
-            left += 1
-    print(f"rows: {len(rows)}, changed: {changed}, rows still with $$/\\matrix: {left}")
-    con.close()
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

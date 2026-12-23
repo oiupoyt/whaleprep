@@ -121,7 +121,7 @@ async fn welcome(State(ctx): State<Ctx>, user: User, Checked(Form(fields)): Chec
         return welcome_page(&ctx, &user, StatusCode::UNPROCESSABLE_ENTITY, class.unwrap_or_default(), Some("Pick one to three chapters.")).await;
     }
 
-    let mut tx = ctx.db.begin().await?;
+    let mut tx = ctx.write().await?;
     sqlx::query("UPDATE users SET class=?, welcomed=1 WHERE id=?").bind(class).bind(&user.id).execute(&mut *tx).await?;
     sqlx::query("DELETE FROM start_units WHERE user_id=?").bind(&user.id).execute(&mut *tx).await?;
     for unit in chosen {
@@ -167,6 +167,7 @@ async fn me(State(ctx): State<Ctx>, user: User) -> Result<Json<serde_json::Value
         "name": user.name,
         "theme": user.theme,
         "goal_days": user.goal_days,
+        "letter_keys": user.letter_keys,
         "due": progress::due(&ctx, &user.id).await?,
         "next": progress::next(&ctx, &user.id).await?,
         "week": { "done": done, "goal": goal },

@@ -10,7 +10,7 @@ use rand::seq::SliceRandom;
 use serde::Deserialize;
 use sqlx::sqlite::SqliteConnection;
 
-use crate::attempts::{GRACE, close_overdue_of, exam_url, lock, start};
+use crate::attempts::{GRACE, close_overdue_of, exam_url, start};
 use crate::auth::{User, Viewer};
 use crate::bank::{Kind, Unit, units};
 use crate::error::{Checked, Error, sign_in_address};
@@ -95,7 +95,7 @@ pub async fn build(app: &App, user: &str, want: &Want) -> Result<String, Error> 
     }
     let picked = pick(found, want.count);
 
-    let mut tx = lock(app).await?;
+    let mut tx = app.write().await?;
     let paper = NewPaper {
         owner: user,
         bank_paper: None,
@@ -210,7 +210,7 @@ async fn insert(tx: &mut SqliteConnection, now: i64, paper: &NewPaper<'_>) -> Re
 /// the bank says now, or their last copy while the bank still says the same, or a new one. So
 /// corrections reach the next try, and past results keep what was asked.
 pub async fn from_bank(app: &App, user: &str, bank_paper: i64) -> Result<String, Error> {
-    let mut tx = lock(app).await?;
+    let mut tx = app.write().await?;
     let open: Option<String> = sqlx::query_scalar(
         "SELECT p.id FROM attempts a JOIN papers p ON p.id=a.paper_id
          WHERE a.user_id=? AND p.bank_paper_id=? AND a.submitted_at IS NULL AND a.deadline_at>=? ORDER BY a.started_at DESC LIMIT 1",
