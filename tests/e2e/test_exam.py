@@ -259,3 +259,23 @@ def test_unscored_numbers_do_not_use_up_the_five(exam):
     box.fill("8")
     exam.go(22); exam.go(25)
     assert box.is_editable() and exam.stored(25) == "8"
+
+
+def test_options_are_lettered_and_take_both_keys(exam):
+    assert exam.page.locator(".opt > i").all_inner_texts() == ["A", "B", "C", "D"]
+    exam.expect_text("Keyboard: A to D picks an answer, arrow keys move.")
+    for key, want in [("b", "B"), ("D", "D"), ("1", "A")]:
+        exam.press(key)
+        expect(exam.page.locator(f".opt[data-value={want}]")).to_have_attribute("aria-pressed", "true")
+    exam.press("e")
+    exam.wait(0.5)
+    assert exam.stored() == "A"
+
+
+def test_letters_do_nothing_in_a_number_question(exam):
+    exam.go(21)
+    exam.press("a")
+    assert exam.page.evaluate("document.activeElement.tagName") != "INPUT"
+    box = exam.page.locator(".q-number input")
+    box.press_sequentially("1a2b")
+    assert box.input_value() == "12" and exam.stored(21) == "12"

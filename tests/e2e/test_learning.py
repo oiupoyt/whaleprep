@@ -120,7 +120,7 @@ def test_answer_is_marked_in_words(student):
     student.start(); student.pick_wrong()
     expect(student.page.locator(".opt.good b")).to_have_text("Correct")
     expect(student.page.locator(".opt.bad b")).to_have_text("Your answer")
-    student.expect_text("Not quite. The answer is 2.")
+    student.expect_text("Not quite. The answer is B.")
     student.expect_text("This one is back tomorrow.")
     student.page.locator(".opt[data-value=C]").click(force=True)
     assert len([p for p in student.server.posts if "/answer" in p[0]]) == 1
@@ -158,7 +158,7 @@ def test_lost_connection_does_not_lose_the_answer(student):
     student.page.click(".opt[data-value=B]")
     student.expect_text("Could not reach WhalePrep, so this is not marked yet.")
     student.page.context.set_offline(False)
-    student.page.get_by_role("button", name="Try again").click()
+    student.page.locator("[data-trouble] button").click()
     student.expect_text("Correct.")
 
 
@@ -168,8 +168,8 @@ def test_answer_saved_but_reply_lost(student):
     student.page.click(".opt[data-value=A]")
     student.expect_text("not marked yet")
     student.page.unroute("**/api/practice/**")
-    student.page.get_by_role("button", name="Try again").click()
-    student.expect_text("Not quite. The answer is 2.")
+    student.page.locator("[data-trouble] button").click()
+    student.expect_text("Not quite. The answer is B.")
 
 
 def test_signed_out_during_practice(student):
@@ -182,6 +182,12 @@ def test_keyboard_practice(student):
     student.start(); student.press("2"); student.expect_text("Correct.")
     student.press("Enter")
     expect(student.page.locator("[data-at]")).to_have_text("2 of 10")
+
+
+def test_practice_keys_take_letters_too(student):
+    student.start()
+    assert student.page.locator(".opt > i").all_inner_texts() == ["A", "B", "C", "D"]
+    student.press("b"); student.expect_text("Correct.")
 
 
 def test_number_question(student):
@@ -217,7 +223,7 @@ def test_clock_is_off_until_asked(student):
 def test_sample_question_without_an_account(page):
     page.goto_text("/")
     page.click(".opt[data-value=A]")
-    page.student.expect_text("Not quite. The answer is 2.")
+    page.student.expect_text("Not quite. The answer is B.")
     page.student.expect_solution()
     assert page.student.server.posts == []
     assert page.get_by_role("link", name="Sign in with Google").first.get_attribute("href") == "/sign-in"

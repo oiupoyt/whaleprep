@@ -2,6 +2,8 @@
 import { renderMath } from './math.js';
 
 export const LETTERS = ['A', 'B', 'C', 'D'];
+// The worked solutions name options by letter; the exam itself numbers them. Either key picks.
+export const optionForKey = key => (key.length === 1 ? Math.max(LETTERS.indexOf(key.toUpperCase()), '1234'.indexOf(key)) : -1);
 
 export function make(tag, props = {}, ...children) {
   const e = document.createElement(tag);
@@ -52,8 +54,8 @@ function figureHelp(card) {
 export function optionButtons(options, labelledBy, onPick) {
   const group = make('div', { className: 'opts', role: 'group', 'aria-labelledby': labelledBy });
   options.forEach((html, n) => {
-    const text = make('span'), b = make('button', { type: 'button', className: 'opt', 'data-value': LETTERS[n] }, make('i', {}, String(n + 1)), text);
-    text.append(rich(html, '', `answer ${n + 1}`));
+    const text = make('span'), b = make('button', { type: 'button', className: 'opt', 'data-value': LETTERS[n] }, make('i', {}, LETTERS[n]), text);
+    text.append(rich(html, '', `option ${LETTERS[n]}`));
     b.addEventListener('click', () => onPick(LETTERS[n], b));
     group.append(b);
   });
@@ -65,6 +67,7 @@ export function numberBox(id, onChange) {
   const input = make('input', { type: 'text', id: `num-${id}`, inputMode: 'decimal', autocomplete: 'off', maxLength: 20, 'aria-describedby': `help-${id}`, enterKeyHint: 'done' });
   const sign = make('button', { type: 'button', className: 'btn', 'aria-label': 'Change sign' }, '+/\u2212');
   const change = () => { const v = tidy(input.value); onChange(isNumber(v) ? v : ''); };
+  input.addEventListener('beforeinput', e => { if (e.inputType === 'insertText' && /[^\d.,+\u2212\u2013-]/.test(e.data || '')) e.preventDefault(); });
   input.addEventListener('input', change);
   sign.addEventListener('click', () => {
     if (input.readOnly || input.disabled) return;

@@ -1,7 +1,7 @@
 // The exam page. Answers live in exam-store.js, time in exam-clock.js; this file draws and listens.
 import { createStore } from './exam-store.js';
 import { createClock, show, notice } from './exam-clock.js';
-import { make, tidy, rich, optionButtons, numberBox, drawMaths } from './question.js';
+import { make, tidy, rich, optionButtons, optionForKey, numberBox, drawMaths } from './question.js';
 
 const $ = (sel, from = document) => from.querySelector(sel);
 const readData = doc => JSON.parse($('#exam-data', doc).textContent);
@@ -150,7 +150,7 @@ function build(q, i) {
   } else card.append(optionButtons(q.options, name, answer));
   card.append(
     make('button', { type: 'button', className: 'btn q-clear', 'data-do': 'clear' }, 'Clear answer'),
-    make('p', { className: 'q-keys' }, number ? 'Keyboard: type the number, then press Enter. Arrow keys move.' : 'Keyboard: 1 to 4 picks an answer, arrow keys move.'));
+    make('p', { className: 'q-keys' }, number ? 'Keyboard: type the number, then press Enter. Arrow keys move.' : 'Keyboard: A to D picks an answer, arrow keys move.'));
   return card;
 }
 
@@ -298,7 +298,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') return void open(at - 1);
   const input = $('.q-number input', slot);
   if (input) { if (/^[-.\d]$/.test(e.key)) input.focus(); return; }
-  if (/^[1-4]$/.test(e.key)) slot.querySelectorAll('.opt')[e.key - 1]?.click();
+  slot.querySelectorAll('.opt')[optionForKey(e.key)]?.click();
 });
 
 store.subscribe(({ changed, refused } = {}) => {

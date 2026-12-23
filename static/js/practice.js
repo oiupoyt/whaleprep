@@ -1,5 +1,5 @@
 // A practice session: one question at a time, marked at once.
-import { make, isNumber, tidy, optionButtons, numberBox, rich, drawMaths } from './question.js';
+import { make, isNumber, tidy, optionButtons, optionForKey, numberBox, rich, drawMaths } from './question.js';
 import { reveal } from './feedback.js';
 
 const $ = (sel, from = document) => from.querySelector(sel);
@@ -86,7 +86,7 @@ async function feedback(q, fresh) {
   drawNext();
   const extra = [];
   if (back) extra.push(make('p', {}, back));
-  const drawn = reveal(card, q, a, ...extra);
+  const drawn = reveal(card, a, ...extra);
   if (!a.right && a.try_id) card.append(reasons(a));
   const verdict = await drawn;
   if (!fresh || mine !== card) return;
@@ -99,7 +99,7 @@ async function feedback(q, fresh) {
 function build(q, i) {
   const name = `name-${q.id}`;
   const c = make('article', { className: 'q', 'data-card': '' }, make('h1', { className: 'q-name', id: name, tabIndex: -1 }, `Question ${i + 1}, ${q.unit}`), rich(q.stem, 'q-stem', `question ${i + 1}`));
-  if (q.kind === 'mcq') { c.append(optionButtons(q.options, name, answer)); return c; }
+  if (q.kind === 'mcq') { c.append(optionButtons(q.options, name, answer), make('p', { className: 'q-keys' }, 'Keyboard: A to D picks an answer, Enter moves on.')); return c; }
   const box = numberBox(q.id, () => { help.textContent = ''; help.classList.remove('wrong'); }), input = $('input', box), help = $('small', box);
   const check = make('button', { type: 'button', className: 'btn btn-solid', 'data-check': '' }, 'Check answer');
   const go = () => {
@@ -192,7 +192,8 @@ setInterval(() => { if (clockOn) drawClock(); }, 1000);
 nextButton.addEventListener('click', next);
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.altKey || e.metaKey || !card || e.target.matches('input, button, a')) return;
-  if (/^[1-4]$/.test(e.key)) card.querySelectorAll('.opt')[e.key - 1]?.click();
+  const option = card.querySelectorAll('.opt')[optionForKey(e.key)];
+  if (option) option.click();
   else if ((e.key === 'Enter' || e.key === 'ArrowRight') && done(questions[at])) next();
 });
 
