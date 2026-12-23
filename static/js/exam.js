@@ -119,8 +119,9 @@ const cards = new Map();
 let at = Math.max(0, questions.findIndex(q => `#q${q.id}` === location.hash)), since = performance.now();
 
 const answered = q => store.get(q.id).value !== '';
-const nums = subject => questions.filter(q => q.kind === 'num' && q.subject === subject && answered(q)).length;
-const full = q => q.kind === 'num' && data.num_max != null && !answered(q) && nums(q.subject) >= data.num_max;
+// Numericals that cannot earn marks do not count towards the limit, here or on the server.
+const nums = subject => questions.filter(q => q.kind === 'num' && q.scored && q.subject === subject && answered(q)).length;
+const full = q => q.kind === 'num' && q.scored && data.num_max != null && !answered(q) && nums(q.subject) >= data.num_max;
 
 function bankTime() {
   const q = questions[at], t = performance.now();

@@ -240,3 +240,22 @@ def test_phone_buttons_take_two_rows(exam):
     exam.expect_status("Saved")
     exam.wait(0.6)
     assert exam.stored() == ""
+
+
+def test_unscored_numbers_do_not_use_up_the_five(exam):
+    exam.server.num_max = 2
+    exam.page.reload()
+    exam.page.wait_for_selector(".q")
+    box = exam.page.locator(".q-number input")
+    for n in (25, 21):  # question 25 is not scored
+        exam.go(n)
+        box.fill("7")
+    exam.go(22)
+    assert box.is_editable()
+    box.fill("7")
+    exam.go(23)
+    assert not box.is_editable()
+    exam.go(25)
+    box.fill("8")
+    exam.go(22); exam.go(25)
+    assert box.is_editable() and exam.stored(25) == "8"
