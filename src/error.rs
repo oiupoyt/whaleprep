@@ -19,6 +19,8 @@ pub enum Error {
     SignedOut,
     Forbidden,
     Closed,
+    /// A practice question is marked only once.
+    Answered,
     BadInput(String),
     Internal(anyhow::Error),
 }
@@ -66,6 +68,7 @@ impl IntoResponse for Error {
             Self::SignedOut => (StatusCode::UNAUTHORIZED, "signed_out", "Sign in first", "You are signed out. Sign in to continue.".into()),
             Self::Forbidden => (StatusCode::FORBIDDEN, "forbidden", "Not accepted", "That request did not come from this site. Open the page again and retry.".into()),
             Self::Closed => (StatusCode::CONFLICT, "closed", "Already closed", CLOSED.into()),
+            Self::Answered => (StatusCode::CONFLICT, "answered", "Already answered", "You have already answered this question.".into()),
             Self::BadInput(text) => (StatusCode::UNPROCESSABLE_ENTITY, "bad_input", "Check what you entered", text),
             Self::Internal(e) => {
                 tracing::error!("{e:#}");

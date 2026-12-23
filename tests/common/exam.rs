@@ -78,6 +78,12 @@ impl TestApp {
     }
 }
 
+/// The JSON a page gives its script.
+pub fn script_data(page: &str, id: &str) -> Value {
+    let start = page.split(&format!(r#"<script type="application/json" id="{id}">"#)).nth(1).unwrap_or_else(|| panic!("no {id}: {page}"));
+    serde_json::from_str(start.split("</script>").next().unwrap()).unwrap()
+}
+
 pub fn item(qid: i64, seq: i64, value: &str) -> Value {
     json!({ "qid": qid, "seq": seq, "value": value, "marked": false, "ms": 1000 })
 }
@@ -109,9 +115,7 @@ impl Client {
 
     /// The JSON the exam page gives its script.
     pub async fn exam_data(&self, attempt: &str) -> Value {
-        let page = self.get(&format!("/exam/{attempt}")).await.text().await.unwrap();
-        let start = page.split(r#"<script type="application/json" id="exam-data">"#).nth(1).expect(&page);
-        serde_json::from_str(start.split("</script>").next().unwrap()).unwrap()
+        script_data(&self.page(&format!("/exam/{attempt}")).await, "exam-data")
     }
 
     pub async fn deadline(&self, attempt: &str) -> i64 {

@@ -14,7 +14,7 @@ use sqlx::sqlite::{Sqlite, SqliteConnection, SqliteExecutor};
 use sqlx::Transaction;
 
 use crate::auth::User;
-use crate::bank::{Kind, Question, paper_questions, rich};
+use crate::bank::{Kind, Question, is_possible, paper_questions, rich};
 use crate::error::{CLOSED, Checked, Error};
 use crate::marking::{Given, Outcome, Rules, mark};
 use crate::progress::record;
@@ -258,20 +258,6 @@ async fn store(tx: &mut SqliteConnection, attempt: &Attempt, items: &[Item]) -> 
         }
     }
     Ok(saved)
-}
-
-fn is_possible(kind: Kind, value: &str) -> bool {
-    value.is_empty()
-        || match kind {
-            Kind::Mcq => matches!(value, "A" | "B" | "C" | "D"),
-            Kind::Num => value.len() <= 20 && is_decimal(value.strip_prefix('-').unwrap_or(value)),
-        }
-}
-
-fn is_decimal(s: &str) -> bool {
-    let (whole, part) = s.split_once('.').unwrap_or((s, "0"));
-    let digits = |s: &str| s.bytes().all(|b| b.is_ascii_digit());
-    digits(whole) && digits(part) && !part.is_empty() && !s.is_empty()
 }
 
 /// Marks an open attempt and records what follows from it. The caller holds the write lock and has

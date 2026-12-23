@@ -22,11 +22,17 @@ impl Clock {
     }
 }
 
+const IST_OFFSET: i64 = 330 * 60_000;
+const DAY: i64 = 24 * 3_600_000;
+
 /// Days since the epoch in IST (UTC+05:30).
 pub fn ist_day(ms: i64) -> i64 {
-    const IST_OFFSET: i64 = 330 * 60_000;
-    const DAY: i64 = 24 * 3_600_000;
     (ms + IST_OFFSET).div_euclid(DAY)
+}
+
+/// When an IST day begins.
+pub fn ist_midnight(day: i64) -> i64 {
+    day * DAY - IST_OFFSET
 }
 
 #[cfg(test)]
@@ -63,5 +69,6 @@ mod tests {
         assert_eq!(ist_day(half_past_six - 1), 0);
         assert_eq!(ist_day(half_past_six), 1);
         assert_eq!(ist_day(-half_past_six), -1);
+        assert_eq!((ist_midnight(1), ist_day(ist_midnight(20_000)), ist_day(ist_midnight(20_000) - 1)), (half_past_six, 20_000, 19_999));
     }
 }

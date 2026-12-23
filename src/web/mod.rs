@@ -1,17 +1,20 @@
-use askama::Template;
-use axum::{Json, Router};
+pub(crate) mod front;
+mod practice;
+mod voyage;
+
+use axum::Router;
 use axum::extract::{Request, State};
 use axum::http::HeaderValue;
 use axum::http::header::{CACHE_CONTROL, CONTENT_SECURITY_POLICY, ORIGIN};
 use axum::middleware::{Next, from_fn_with_state};
-use axum::response::{Html, Response};
+use axum::response::Response;
 use axum::routing::get;
 use tower_http::compression::CompressionLayer;
 use tower_http::services::ServeDir;
 
 use crate::Ctx;
 use crate::{attempts, papers};
-use crate::auth::{self, User, Viewer};
+use crate::auth::{self, User};
 use crate::error::{Error, show_errors};
 
 /// What base.html needs. Every template has this as its `page` field; get it from
@@ -28,12 +31,12 @@ pub struct Page<'a> {
 pub fn app(ctx: Ctx) -> Router {
     let policies = Policies::new(ctx.google.is_some(), ctx.cfg.stats_origin.as_deref());
     Router::new()
-        .route("/", get(home))
         .route("/healthz", get(healthz))
-        .route("/api/me", get(me))
         .merge(auth::routes(&ctx))
         .merge(attempts::routes())
         .merge(papers::routes())
+        .merge(voyage::routes())
+        .merge(practice::routes())
         .nest_service("/static", ServeDir::new(&ctx.cfg.static_dir))
         .fallback(async || Error::NotFound)
         .method_not_allowed_fallback(async || Error::NotFound)
@@ -49,18 +52,22 @@ async fn healthz(State(ctx): State<Ctx>) -> Result<&'static str, Error> {
     Ok("ok")
 }
 
-#[derive(Template)]
-#[template(path = "home.html")]
-struct HomePage<'a> {
-    page: Page<'a>,
+/// One subject and its units, for pages that list units under headings.
+pub(crate) struct Subject<T> {
+    pub name: String,
+    pub units: Vec<T>,
 }
 
-async fn home(State(ctx): State<Ctx>, viewer: Viewer) -> Result<Html<String>, Error> {
-    Ok(Html(HomePage { page: viewer.page(&ctx, "voyage") }.render()?))
-}
-
-async fn me(user: User) -> Json<serde_json::Value> {
-    Json(serde_json::json!({ "name": user.name, "theme": user.theme, "goal_days": user.goal_days }))
+/// Groups units that already come subject by subject.
+pub(crate) fn by_subject<T>(units: impl Iterator<Item = (String, T)>) -> Vec<Subject<T>> {
+    let mut subjects: Vec<Subject<T>> = Vec::new();
+    for (name, unit) in units {
+        match subjects.last_mut() {
+            Some(subject) if subject.name == name => subject.units.push(unit),
+            _ => subjects.push(Subject { name, units: vec![unit] }),
+        }
+    }
+    subjects
 }
 
 /// Refuses state changes that a page on another site could have started.

@@ -239,3 +239,29 @@ async fn papers_need_a_student() {
     assert_eq!(visitor.post_json("/api/papers/count", json!({})).await.status(), 401);
     assert_eq!(visitor.post("/papers/real/1").await.headers()["location"], "/sign-in");
 }
+
+#[tokio::test]
+async fn fifty_unstarted_papers_are_kept() {
+    let (t, c) = user().await;
+    let friend = t.login("Friend").await;
+    let theirs = friend.build(json!({ "count": 5 })).await;
+    c.sit_real(1).await;
+    let mut mine = Vec::new();
+    for _ in 0..52 {
+        mine.push(c.build(json!({ "count": 5 })).await);
+        if mine.len() == 3 {
+            c.start(&mine[0]).await;
+            friend.start(&mine[1]).await;
+        }
+    }
+    // The first two were started, one of them only by a friend, so the 50 after them all fit.
+    let kept: Vec<String> = sqlx::query_scalar("SELECT id FROM papers").fetch_all(&t.ctx.db).await.unwrap();
+    assert!(mine.iter().chain([&theirs]).all(|p| kept.contains(p)));
+    assert_eq!(kept.len(), 54);
+
+    let newest = c.build(json!({ "count": 5 })).await;
+    let kept: Vec<String> = sqlx::query_scalar("SELECT id FROM papers").fetch_all(&t.ctx.db).await.unwrap();
+    assert!(!kept.contains(&mine[2]), "the oldest unstarted one goes");
+    assert!(kept.contains(&newest) && kept.contains(&mine[3]) && kept.contains(&mine[0]) && kept.contains(&mine[1]) && kept.contains(&theirs));
+    assert_eq!((kept.len(), t.paper_len(&mine[2]).await), (54, 0));
+}

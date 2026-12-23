@@ -60,7 +60,8 @@ fn missing(ids: &[i64], found: &[Question]) -> Vec<i64> {
     ids.iter().copied().filter(|id| !found.contains(id)).collect()
 }
 
-async fn held<'e>(db: impl SqliteExecutor<'e>, ids: &[i64]) -> Result<Vec<Question>, Error> {
+/// Loads the questions the bank holds, in the order of `ids`.
+pub(crate) async fn held<'e>(db: impl SqliteExecutor<'e>, ids: &[i64]) -> Result<Vec<Question>, Error> {
     Ok(sqlx::query_as(
         "SELECT q.id, u.id AS unit_id, u.name AS unit, u.subject, q.kind, q.stem, q.options, q.answer, q.solution, q.difficulty, q.year
          FROM json_each(?) want
@@ -72,6 +73,44 @@ async fn held<'e>(db: impl SqliteExecutor<'e>, ids: &[i64]) -> Result<Vec<Questi
     .bind(sqlx::types::Json(ids))
     .fetch_all(db)
     .await?)
+}
+
+/// A unit with something to ask.
+#[derive(sqlx::FromRow)]
+pub struct Unit {
+    pub id: i64,
+    pub name: String,
+    pub subject: String,
+    /// The class it is taught in, 11 or 12.
+    pub grade: i64,
+    pub questions: i64,
+}
+
+/// Units in teaching order. Those on topics NTA has removed have no usable question, so they are left out.
+pub async fn units<'e>(db: impl SqliteExecutor<'e>) -> Result<Vec<Unit>, Error> {
+    Ok(sqlx::query_as(
+        "SELECT u.id, u.name, u.subject, u.grade, count(*) AS questions
+         FROM bank.units u JOIN bank.topics t ON t.unit_id=u.id JOIN bank.questions q ON q.topic_id=t.id
+         WHERE q.in_syllabus=1 AND q.answer IS NOT NULL
+         GROUP BY u.id ORDER BY CASE u.subject WHEN 'Physics' THEN 0 WHEN 'Chemistry' THEN 1 ELSE 2 END, u.ord",
+    )
+    .fetch_all(db)
+    .await?)
+}
+
+/// Whether a student could have given this as an answer. A blank is possible.
+pub(crate) fn is_possible(kind: Kind, value: &str) -> bool {
+    value.is_empty()
+        || match kind {
+            Kind::Mcq => matches!(value, "A" | "B" | "C" | "D"),
+            Kind::Num => value.len() <= 20 && is_decimal(value.strip_prefix('-').unwrap_or(value)),
+        }
+}
+
+fn is_decimal(s: &str) -> bool {
+    let (whole, part) = s.split_once('.').unwrap_or((s, "0"));
+    let digits = |s: &str| s.bytes().all(|b| b.is_ascii_digit());
+    digits(whole) && digits(part) && !part.is_empty() && !s.is_empty()
 }
 
 /// A whole-number answer needs the exact value. Other numbers may be off by 0.1%, plus a hair for float error.

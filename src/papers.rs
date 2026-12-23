@@ -12,14 +12,14 @@ use sqlx::sqlite::SqliteConnection;
 
 use crate::attempts::{exam_url, lock, start};
 use crate::auth::{User, Viewer};
-use crate::bank::Kind;
+use crate::bank::{Kind, Unit, units};
 use crate::error::{Checked, Error, sign_in_address};
-use crate::marking::Rules;
+use crate::marking::CURRENT;
 use crate::web::Page;
 use crate::{App, Ctx};
 
-/// How the current exam is marked, used for every custom paper.
-const RULES: Rules = Rules { right: 4, wrong: -1, num_wrong: -1, num_max: None };
+/// How many papers nobody has started are kept for each student.
+const UNSTARTED: i64 = 50;
 
 /// A custom paper. An empty list leaves that choice open.
 #[derive(Deserialize)]
@@ -100,10 +100,20 @@ pub async fn build(app: &App, user: &str, want: &Want) -> Result<String, Error> 
         bank_paper: None,
         title: &title(&picked),
         minutes: want.minutes,
-        rules: &serde_json::to_string(&RULES)?,
+        rules: &serde_json::to_string(&CURRENT)?,
         qids: &picked.iter().map(|q| q.id).collect::<Vec<_>>(),
     };
     let id = insert(&mut tx, app.clock.now(), &paper).await?;
+    sqlx::query(
+        "DELETE FROM papers WHERE id IN(
+           SELECT p.id FROM papers p WHERE p.owner_id=? AND p.bank_paper_id IS NULL
+           AND NOT EXISTS(SELECT 1 FROM attempts a WHERE a.paper_id=p.id)
+           ORDER BY p.created_at DESC, p.rowid DESC LIMIT -1 OFFSET ?)",
+    )
+    .bind(user)
+    .bind(UNSTARTED)
+    .execute(&mut *tx)
+    .await?;
     tx.commit().await?;
     Ok(id)
 }
@@ -240,33 +250,23 @@ pub struct RealPaper {
     pub unmarked: i64,
 }
 
+impl RealPaper {
+    /// Such as "7 April 2025, evening shift".
+    pub fn when(&self) -> String {
+        let shift = if self.shift == 1 { "morning" } else { "evening" };
+        match chrono::NaiveDate::parse_from_str(&self.date, "%Y-%m-%d") {
+            Ok(date) => format!("{}, {shift} shift", date.format("%-d %B %Y")),
+            Err(_) => self.title.clone(),
+        }
+    }
+}
+
 /// Published papers, newest first.
 pub async fn real_papers(app: &App) -> Result<Vec<RealPaper>, Error> {
     Ok(sqlx::query_as(
         "SELECT p.id, p.title, p.date, p.shift, p.year, p.minutes, p.expected, count(q.id) AS held, count(q.id)-count(q.answer) AS unmarked
          FROM bank.papers p JOIN bank.questions q ON q.paper_id=p.id
          WHERE p.published=1 GROUP BY p.id ORDER BY p.date DESC, p.shift DESC",
-    )
-    .fetch_all(&app.db)
-    .await?)
-}
-
-/// A unit the builder can offer, with how many questions it has.
-#[derive(sqlx::FromRow)]
-pub struct UnitChoice {
-    pub id: i64,
-    pub name: String,
-    pub subject: String,
-    pub questions: i64,
-}
-
-/// Units with something to ask. Units on topics NTA has removed have nothing, so they are left out.
-pub async fn unit_choices(app: &App) -> Result<Vec<UnitChoice>, Error> {
-    Ok(sqlx::query_as(
-        "SELECT u.id, u.name, u.subject, count(*) AS questions
-         FROM bank.units u JOIN bank.topics t ON t.unit_id=u.id JOIN bank.questions q ON q.topic_id=t.id
-         WHERE q.in_syllabus=1 AND q.answer IS NOT NULL
-         GROUP BY u.id ORDER BY CASE u.subject WHEN 'Physics' THEN 0 WHEN 'Chemistry' THEN 1 ELSE 2 END, u.ord",
     )
     .fetch_all(&app.db)
     .await?)
@@ -291,7 +291,7 @@ pub fn routes() -> Router<Ctx> {
 struct PapersPage<'a> {
     page: Page<'a>,
     real: Vec<RealPaper>,
-    units: Vec<UnitChoice>,
+    units: Vec<Unit>,
     years: Vec<i64>,
 }
 
@@ -299,7 +299,7 @@ async fn papers_page(State(ctx): State<Ctx>, user: User) -> Result<Html<String>,
     let page = PapersPage {
         page: user.page(&ctx, "papers"),
         real: real_papers(&ctx).await?,
-        units: unit_choices(&ctx).await?,
+        units: units(&ctx.db).await?,
         years: year_choices(&ctx).await?,
     };
     Ok(Html(page.render()?))
