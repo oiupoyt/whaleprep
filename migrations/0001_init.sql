@@ -1,0 +1,14 @@
+CREATE TABLE users(id TEXT PRIMARY KEY, google_sub TEXT UNIQUE, name TEXT NOT NULL, email TEXT, goal_days INTEGER NOT NULL DEFAULT 5, theme TEXT NOT NULL DEFAULT 'auto', created_at INTEGER NOT NULL);
+CREATE TABLE sessions(token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL);
+CREATE TABLE start_units(user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, unit_id INTEGER NOT NULL, PRIMARY KEY(user_id,unit_id));
+CREATE TABLE papers(id TEXT PRIMARY KEY, owner_id TEXT REFERENCES users(id) ON DELETE SET NULL, bank_paper_id INTEGER, title TEXT NOT NULL, minutes INTEGER NOT NULL, rules TEXT NOT NULL, share TEXT UNIQUE NOT NULL, created_at INTEGER NOT NULL);
+CREATE TABLE paper_questions(paper_id TEXT NOT NULL REFERENCES papers(id) ON DELETE CASCADE, qid INTEGER NOT NULL, ord INTEGER NOT NULL, PRIMARY KEY(paper_id,qid));
+CREATE TABLE attempts(id TEXT PRIMARY KEY, paper_id TEXT NOT NULL REFERENCES papers(id), user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, started_at INTEGER NOT NULL, deadline_at INTEGER NOT NULL, submitted_at INTEGER, score INTEGER, max_score INTEGER, right_n INTEGER, wrong_n INTEGER);
+CREATE UNIQUE INDEX one_open ON attempts(paper_id,user_id) WHERE submitted_at IS NULL;
+CREATE TABLE answers(attempt_id TEXT NOT NULL REFERENCES attempts(id) ON DELETE CASCADE, qid INTEGER NOT NULL, value TEXT NOT NULL DEFAULT '', marked INTEGER NOT NULL DEFAULT 0, ms INTEGER NOT NULL DEFAULT 0, seq INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(attempt_id,qid));
+CREATE TABLE practice(id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, source TEXT NOT NULL, qids TEXT NOT NULL, created_at INTEGER NOT NULL, finished_at INTEGER);
+CREATE TABLE tries(id INTEGER PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, qid INTEGER NOT NULL, unit_id INTEGER NOT NULL, value TEXT NOT NULL, is_right INTEGER NOT NULL, marks INTEGER NOT NULL, ms INTEGER NOT NULL, at INTEGER NOT NULL, practice_id TEXT, attempt_id TEXT, reason TEXT);
+CREATE UNIQUE INDEX once_practice ON tries(practice_id,qid) WHERE practice_id IS NOT NULL;
+CREATE UNIQUE INDEX once_attempt ON tries(attempt_id,qid) WHERE attempt_id IS NOT NULL;
+CREATE INDEX tries_user ON tries(user_id,unit_id,at);
+CREATE TABLE retries(user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, qid INTEGER NOT NULL, streak INTEGER NOT NULL DEFAULT 0, due_day INTEGER NOT NULL, last_day INTEGER NOT NULL, PRIMARY KEY(user_id,qid));

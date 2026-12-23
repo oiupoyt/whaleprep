@@ -13,7 +13,7 @@
       <input type="hidden" name="next" value="{{ next }}">
     </form>
     <div class="google" id="google-button" data-client-id="{{ google.client_id }}"></div>
-    <p>If no button appears, or its window does not open, <a href="{{ google.full_page }}">sign in on Google's page</a>.</p>
+    {% if let Some(link) = google.full_page.as_ref() %}<p>If no button appears, or its window does not open, <a href="{{ link }}">sign in on Google's page</a>.</p>{% endif %}
     <p class="mute">WhalePrep gets your name and email address from Google, never your password. <a href="/privacy">What is stored and why</a>.</p>
     {% else %}
     <p><b>Sign-in is not set up yet.</b> You cannot sign in for now. Please come back later.</p>
