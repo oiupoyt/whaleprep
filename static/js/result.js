@@ -10,8 +10,8 @@ const signed = n => (n > 0 ? `+${n}` : String(n).replace('-', '\u2212'));
 
 function verdict(q) {
   if (q.outcome === 'right') return 'Correct.';
-  if (q.outcome === 'wrong') return `Not quite. The answer is ${q.answer}.`;
-  if (q.outcome === 'blank') return `You left this blank. The answer is ${q.answer}.`;
+  if (q.outcome === 'wrong') return q.answer == null ? 'Not quite.' : `Not quite. The answer is ${q.answer}.`; // marked, then dropped from the bank
+  if (q.outcome === 'blank') return q.answer == null ? 'You left this blank.' : `You left this blank. The answer is ${q.answer}.`;
   if (q.answer == null) return 'Not marked. The answer could not be checked, so it does not count.';
   return `Not marked. Only the first ${limit} number answers in each subject count. The answer is ${q.answer}.`;
 }

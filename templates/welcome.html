@@ -10,9 +10,9 @@
   <fieldset>
     <legend>Which class are you in?</legend>
     <div class="classes">
-      <label class="opt"><input type="radio" name="class" value="11"><span>Class 11</span></label>
-      <label class="opt"><input type="radio" name="class" value="12"><span>Class 12</span></label>
-      <label class="opt"><input type="radio" name="class" value="done"><span>Finished Class 12</span></label>
+      <label class="opt"><input type="radio" name="class" value="11"{% if class == "11" %} checked{% endif %}><span>Class 11</span></label>
+      <label class="opt"><input type="radio" name="class" value="12"{% if class == "12" %} checked{% endif %}><span>Class 12</span></label>
+      <label class="opt"><input type="radio" name="class" value="done"{% if class == "done" %} checked{% endif %}><span>Finished Class 12</span></label>
     </div>
   </fieldset>
   <fieldset>
@@ -27,7 +27,7 @@
       {% endfor %}
     </div>
   </fieldset>
-  <div class="welcome-foot"><p role="status" data-count></p><button class="btn btn-main">Continue</button></div>
+  <div class="welcome-foot"><p role="status" data-count></p><button class="link" name="skip" value="1">Skip for now</button><button class="btn btn-main">Continue</button></div>
 </form>
 {% endblock %}
 {% block scripts %}<script type="module" src="/static/js/welcome.js"></script>{% endblock %}

@@ -243,6 +243,22 @@ def test_result_words(student):
         expect(rows.nth(i)).to_contain_text(words)
 
 
+def test_a_dropped_question_shows_no_missing_answer(student):
+    student.finish_exam(right=0, wrong=1)
+    made = student.server.result
+    def dropped(a):
+        r = made(a)
+        for i in (0, 1): r["data"]["questions"][i].update(answer=None, stem="<p>This question is no longer available.</p>", options=[], solution="")
+        return r
+    student.server.result = dropped
+    student.page.reload()
+    rows = student.page.locator("[data-questions] details")
+    for i, words in enumerate(["Not quite.", "You left this blank."]):
+        rows.nth(i).locator("summary").click()
+        expect(rows.nth(i)).to_contain_text(words)
+        assert "null" not in rows.nth(i).inner_text()
+
+
 def test_late_answers_are_mentioned_once(student):
     student.finish_exam(right=1, wrong=0)
     attempt = student.page.url.split("/")[-1]

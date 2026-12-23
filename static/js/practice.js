@@ -9,7 +9,7 @@ const data = readData(document), { questions } = data, answers = new Map(Object.
 const slot = $('[data-slot]'), nextButton = $('[data-do=next]');
 const signIn = `/sign-in?next=${encodeURIComponent(location.pathname)}`;
 const REASONS = [['concept', 'Did not know it'], ['calculation', 'Calculation slip'], ['misread', 'Misread it'], ['time', 'Ran out of time'], ['guess', 'Guessed']];
-const done = q => answers.has(String(q.id)), say = text => { $('[data-say]').textContent = text; };
+const done = q => answers.has(String(q.id));
 
 let at = 0, card = null, shownAt = 0, sending = false;
 const skipped = new Set();
@@ -51,8 +51,10 @@ async function answer(value) {
   trouble(reply.status === 0 ? 'Could not reach WhalePrep, so this is not marked yet. ' : `${reply.body?.error || 'That did not work'}. This is not marked yet. `, again);
 }
 
+// Three days is the last step before a mistake is cleared. A nearer date means it has a round left.
+const lastTime = a => a.right && /\b3 days/.test(a.back_on);
 function comesBack(a) {
-  if (a.back_on) return a.right ? `One more time to be sure: it is back ${a.back_on}.` : `This one is back ${a.back_on}.`;
+  if (a.back_on) return !a.right ? `This one is back ${a.back_on}.` : lastTime(a) ? `One more time to be sure: it is back ${a.back_on}.` : `It is back ${a.back_on}.`;
   return a.right && data.unit_id == null ? 'Cleared from your mistakes.' : '';
 }
 
@@ -86,8 +88,10 @@ async function feedback(q, fresh) {
   if (!a.right && a.try_id) card.append(reasons(a));
   const verdict = await drawn;
   if (!fresh || mine !== card) return;
-  say(`${verdict} ${back} The working is below.`);
-  $('[data-feedback]', card).scrollIntoView({ block: 'nearest' });
+  // The picked option is now disabled, so the keyboard would otherwise be left nowhere. Moving here also reads the result out.
+  const box = $('[data-feedback]', card);
+  box.setAttribute('role', 'group'); box.setAttribute('aria-label', `${verdict} ${back}`.trim()); box.tabIndex = -1;
+  box.focus({ preventScroll: true }); box.scrollIntoView({ block: 'nearest' });
 }
 
 // ---- Moving through ----
@@ -146,11 +150,11 @@ function summary() {
   card = null;
   const got = questions.filter(done).map(q => answers.get(String(q.id))), right = got.filter(a => a.right).length, left = questions.filter(q => !done(q));
   const lines = new Map();
-  for (const a of got) if (a.back_on) lines.set(`${a.right}|${a.back_on}`, (lines.get(`${a.right}|${a.back_on}`) || 0) + 1);
+  for (const a of got) if (a.back_on) { const key = `${a.right ? (lastTime(a) ? 'last' : 'again') : 'wrong'}|${a.back_on}`; lines.set(key, (lines.get(key) || 0) + 1); }
   const box = make('section', { className: 'summary', 'data-summary': '' }, make('h1', { tabIndex: -1 }, got.length ? `${right} of ${got.length} right` : 'Nothing answered yet'));
   for (const [key, n] of lines) {
-    const [ok, when] = key.split('|');
-    box.append(make('p', {}, ok === 'true' ? `${many(n, 'question is', 'questions are')} back ${when}, one last time.` : `${many(n, 'mistake is', 'mistakes are')} back ${when}.`));
+    const [kind, when] = key.split('|');
+    box.append(make('p', {}, `${kind === 'wrong' ? many(n, 'mistake is', 'mistakes are') : many(n, 'question is', 'questions are')} back ${when}${kind === 'last' ? ', one last time' : ''}.`));
   }
   if (got.length && right === got.length) box.append(make('p', {}, 'No new mistakes.'));
   const buttons = make('div', { className: 'btns' }, make('a', { className: 'btn btn-main', href: '/' }, 'Back to the map'));
@@ -187,7 +191,10 @@ setInterval(() => { if (clockOn) drawClock(); }, 1000);
 
 nextButton.addEventListener('click', next);
 document.addEventListener('keydown', e => {
-  if (e.ctrlKey || e.altKey || e.metaKey || !card || e.target.matches('input, button, a')) return;
+  if (e.ctrlKey || e.altKey || e.metaKey || !card) return;
+  // Enter on a reason already given moves on, like Enter anywhere else.
+  if (e.key === 'Enter' && e.target.matches('.reasons [aria-pressed=true]')) { e.preventDefault(); return next(); }
+  if (e.target.matches('input, button, a')) return;
   const option = card.querySelectorAll('.opt')[optionForKey(e.key)];
   if (option) option.click();
   else if ((e.key === 'Enter' || e.key === 'ArrowRight') && done(questions[at])) next();

@@ -60,8 +60,15 @@ def test_three_chapters_at_most(new_student):
 
 
 def test_continue_with_nothing_picked_explains(new_student):
+    new_student.choose_class("12")
     new_student.page.get_by_role("button", name="Continue").click()
     new_student.expect_text("Pick one to three chapters.")
+    assert new_student.page.get_by_role("radio", name="Class 12", exact=True).is_checked()
+
+
+def test_welcome_can_be_skipped(new_student):
+    new_student.page.get_by_role("button", name="Skip for now").click()
+    new_student.expect_text("Start 10 questions")
 
 
 # ---- Home ----
@@ -94,6 +101,14 @@ def test_mistakes_row(student):
     student.home(); student.expect_text("Nothing to retry today")
     student.server.due = [1, 2]
     student.home(); student.expect_text("2 mistakes to retry")
+
+
+def test_growth_is_not_compared_with_the_last_student(student):
+    student.stage("Unit 2")
+    student.page.context.route("https://accounts.google.com/**", lambda r: r.fulfill(content_type="text/javascript", body="window.google = { accounts: { id: { initialize() {}, renderButton() {} } } }"))
+    if BINARY: return  # the test server has no Google sign-in
+    student.open("/sign-in"); student.page.wait_for_timeout(300)
+    assert student.page.evaluate("sessionStorage.getItem('wp-sea')") is None
 
 
 # ---- Practice ----
@@ -189,6 +204,19 @@ def test_keyboard_practice(student):
     expect(student.page.locator("[data-at]")).not_to_have_text(here)
 
 
+def test_enter_moves_on_after_a_reason(student):
+    student.start_with_options()
+    here = student.page.locator("[data-at]").inner_text()
+    student.press("a")
+    student.expect_text("Not quite.")
+    assert student.page.evaluate("document.activeElement.matches('[data-feedback]')")
+    b = student.page.get_by_role("button", name="Guessed")
+    b.focus(); student.press("Enter")
+    expect(b).to_have_attribute("aria-pressed", "true")
+    student.press("Enter")
+    expect(student.page.locator("[data-at]")).not_to_have_text(here)
+
+
 def test_practice_keys_take_letters_too(student):
     student.start_with_options()
     assert student.page.locator(".opt > i").all_inner_texts() == ["A", "B", "C", "D"]
@@ -266,3 +294,18 @@ def test_pages_fit(learner, width, path):
     s.server.signed_in = False
     s.open("/"); s.page.wait_for_timeout(300)
     assert sideways(s.page) <= 0
+
+
+@pytest.mark.skipif(bool(BINARY), reason="needs made-up dates")
+def test_words_for_a_right_retry(student):
+    student.server.due = [1, 2]
+    student.server.back_when_right = "in 3 days"
+    student.open("/mistakes"); student.page.get_by_role("button", name="Retry 2 mistakes").click()
+    student.page.wait_for_selector(".q"); student.pick()
+    student.expect_text("One more time to be sure: it is back in 3 days.")
+    student.server.back_when_right = "tomorrow"
+    student.next(); student.pick()
+    student.expect_text("It is back tomorrow.")
+    assert student.page.locator("[data-feedback]").get_by_text("One more time").count() == 0
+    student.next()
+    student.expect_text("1 question is back in 3 days, one last time."); student.expect_text("1 question is back tomorrow.")
