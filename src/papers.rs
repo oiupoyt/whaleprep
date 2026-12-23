@@ -267,9 +267,18 @@ pub struct RealPaper {
 impl RealPaper {
     /// Such as "7 April 2025, evening shift".
     pub fn when(&self) -> String {
+        self.named(date_words)
+    }
+
+    /// The same without the year, for lists that are grouped by year.
+    pub fn day(&self) -> String {
+        self.named(|date| date.format("%-d %B").to_string())
+    }
+
+    fn named(&self, words: impl Fn(chrono::NaiveDate) -> String) -> String {
         let shift = if self.shift == 1 { "morning" } else { "evening" };
         match chrono::NaiveDate::parse_from_str(&self.date, "%Y-%m-%d") {
-            Ok(date) => format!("{}, {shift} shift", date_words(date)),
+            Ok(date) => format!("{}, {shift} shift", words(date)),
             Err(_) => self.title.clone(),
         }
     }

@@ -7,7 +7,7 @@ use crate::App;
 use crate::bank::{Kind, held, is_possible, is_right, rich};
 use crate::error::Error;
 use crate::marking::CURRENT;
-use crate::progress::{in_days, next, record};
+use crate::progress::{in_days, next, record, unit_stage};
 use crate::time::ist_day;
 
 const SESSIONS_A_DAY: i64 = 200;
@@ -79,12 +79,25 @@ pub struct Feedback {
     pub back_on: Option<String>,
 }
 
+/// The reply to an answer. `stage` is the unit's island now, or `None` in a retry session, which mixes units.
+#[derive(Serialize)]
+pub struct Marked {
+    #[serde(flatten)]
+    pub feedback: Feedback,
+    pub stage: Option<u8>,
+}
+
+/// The unit a session practises, or `None` for a retry session.
+fn unit_of(source: &str) -> Option<i64> {
+    source.strip_prefix("unit:")?.parse().ok()
+}
+
 /// Marks one answer for good.
-pub async fn answer(app: &App, user: &str, practice: &str, qid: i64, value: &str, ms: i64) -> Result<Feedback, Error> {
+pub async fn answer(app: &App, user: &str, practice: &str, qid: i64, value: &str, ms: i64) -> Result<Marked, Error> {
     let now = app.clock.now();
     let mut tx = app.write().await?;
-    let Json(qids): Json<Vec<i64>> =
-        sqlx::query_scalar("SELECT qids FROM practice WHERE id=? AND user_id=?").bind(practice).bind(user).fetch_optional(&mut *tx).await?.ok_or(Error::NotFound)?;
+    let (source, Json(qids)): (String, Json<Vec<i64>>) =
+        sqlx::query_as("SELECT source, qids FROM practice WHERE id=? AND user_id=?").bind(practice).bind(user).fetch_optional(&mut *tx).await?.ok_or(Error::NotFound)?;
     if !qids.contains(&qid) {
         return Err(Error::NotFound);
     }
@@ -126,14 +139,13 @@ pub async fn answer(app: &App, user: &str, practice: &str, qid: i64, value: &str
         .bind(practice)
         .execute(&mut *tx)
         .await?;
+    let stage = match unit_of(&source) {
+        Some(unit) => Some(unit_stage(&mut *tx, user, unit, None).await?),
+        None => None,
+    };
     tx.commit().await?;
-    Ok(Feedback {
-        try_id,
-        right,
-        answer: correct,
-        solution_html: rich(&question.solution),
-        back_on: due.map(|day| in_days(day - ist_day(now))),
-    })
+    let back_on = due.map(|day| in_days(day - ist_day(now)));
+    Ok(Marked { feedback: Feedback { try_id, right, answer: correct, solution_html: rich(&question.solution), back_on }, stage })
 }
 
 /// Notes why an answer went wrong.
@@ -152,6 +164,9 @@ pub async fn give_reason(app: &App, user: &str, try_id: i64, reason: &str) -> Re
 pub struct Session {
     pub id: String,
     pub unit_id: Option<i64>,
+    /// The unit's island without this session's answers, and with them. `None` in a retry session.
+    pub stage_before: Option<u8>,
+    pub stage: Option<u8>,
     pub questions: Vec<Asked>,
     pub answers: BTreeMap<i64, Given>,
     #[serde(skip)]
@@ -189,10 +204,14 @@ struct Tried {
 pub async fn session(app: &App, user: &str, id: &str) -> Result<Session, Error> {
     let (source, Json(qids)): (String, Json<Vec<i64>>) =
         sqlx::query_as("SELECT source, qids FROM practice WHERE id=? AND user_id=?").bind(id).bind(user).fetch_optional(&app.db).await?.ok_or(Error::NotFound)?;
-    let unit_id = source.strip_prefix("unit:").and_then(|unit| unit.parse().ok());
+    let unit_id = unit_of(&source);
     let title = match unit_id {
-        Some::<i64>(unit) => sqlx::query_scalar("SELECT name FROM bank.units WHERE id=?").bind(unit).fetch_optional(&app.db).await?.unwrap_or_else(|| "Practice".into()),
+        Some(unit) => sqlx::query_scalar("SELECT name FROM bank.units WHERE id=?").bind(unit).fetch_optional(&app.db).await?.unwrap_or_else(|| "Practice".into()),
         None => "Mistakes".into(),
+    };
+    let (stage_before, stage) = match unit_id {
+        Some(unit) => (Some(unit_stage(&app.db, user, unit, Some(id)).await?), Some(unit_stage(&app.db, user, unit, None).await?)),
+        None => (None, None),
     };
     let tried: Vec<Tried> = sqlx::query_as(
         "SELECT t.id, t.qid, t.value, t.is_right, t.reason, r.due_day FROM tries t
@@ -225,5 +244,5 @@ pub async fn session(app: &App, user: &str, id: &str) -> Result<Session, Error> 
             options: question.options.iter().map(|option| rich(option)).collect(),
         });
     }
-    Ok(Session { id: id.into(), unit_id, questions, answers, title })
+    Ok(Session { id: id.into(), unit_id, stage_before, stage, questions, answers, title })
 }

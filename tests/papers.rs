@@ -241,6 +241,18 @@ async fn only_published_papers_can_be_seen_or_taken() {
 }
 
 #[tokio::test]
+async fn a_real_paper_can_name_its_day() {
+    let (t, _) = user().await;
+    let name = async || {
+        let paper = whaleprep::papers::real_papers(&t.ctx).await.unwrap().remove(0);
+        (paper.when(), paper.day())
+    };
+    assert_eq!(name().await, ("22 January 2025, morning shift".into(), "22 January, morning shift".into()));
+    t.edit_bank("UPDATE papers SET date='2025-04-08', shift=2").await;
+    assert_eq!(name().await, ("8 April 2025, evening shift".into(), "8 April, evening shift".into()));
+}
+
+#[tokio::test]
 async fn the_list_says_what_a_real_paper_is_missing() {
     let (t, c) = user().await;
     let page = c.page("/papers").await;
