@@ -170,7 +170,9 @@ async fn text_is_compressed_the_best_way_the_browser_knows() {
     for path in [t.ctx.assets.address("katex/katex.min.js"), t.ctx.assets.address("css/base.css"), "/privacy".into()] {
         let (encoding, vary, plain) = get(&path, "identity").await;
         assert!(encoding.is_empty() && vary.contains("accept-encoding"), "{path}: {encoding} {vary}");
-        for (accept, want) in [("gzip, deflate, br, zstd", "br"), ("gzip", "gzip"), ("br;q=0, gzip", "gzip")] {
+        // Brotli made afresh for each page takes megabytes of memory and saves nothing over gzip.
+        let best = if path.starts_with("/static/") { "br" } else { "gzip" };
+        for (accept, want) in [("gzip, deflate, br, zstd", best), ("gzip", "gzip"), ("br;q=0, gzip", "gzip")] {
             let (encoding, vary, bytes) = get(&path, accept).await;
             assert_eq!((encoding.as_str(), vary.contains("accept-encoding")), (want, true), "{path} {accept}");
             assert!(bytes.len() * 2 < plain.len(), "{path} {accept}: {} of {}", bytes.len(), plain.len());
@@ -189,7 +191,7 @@ async fn pages_name_every_module_they_need_up_front() {
     let session = c.practise("unit=1").await;
     let page = c.page(&format!("/practice/{session}")).await;
     let preloaded: Vec<&str> = page.split(r#"<link rel="modulepreload" href=""#).skip(1).map(|rest| rest.split('"').next().unwrap()).collect();
-    for name in ["js/question.js", "js/math.js", "js/spoken.js", "js/sea.js", "js/feedback.js", "js/post.js", "katex/katex.min.js"] {
+    for name in ["js/question.js", "js/math.js", "js/spoken.js", "js/feedback.js", "js/post.js", "katex/katex.min.js"] {
         assert!(preloaded.contains(&t.ctx.assets.address(name).as_str()), "{name}: {preloaded:?}");
     }
     t.edit_bank(r"UPDATE questions SET stem='<p>No maths</p>'").await;
