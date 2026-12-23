@@ -190,6 +190,50 @@ def follow(v):
         if r.status != 200: v.problems.append(f"link {link} gives {r.status}")
 
 
+# ---- The limit on changes ----
+
+def use_up_the_minute(v):
+    for _ in range(400):
+        r = v.context.request.post(v.site.origin + "/api/papers/count", headers={"origin": v.site.origin}, data={})
+        if r.status == 429: return r.json()["error"]
+    raise AssertionError("400 changes in a row and no limit")
+
+
+@pytest.mark.parametrize("width", [390, 1440])
+def test_limit_page_can_be_read(site, browser, width):
+    v = Visitor(site, browser, width, name=f"Busy {width}")
+    welcome(v)
+    v.go("/practice")
+    said = use_up_the_minute(v)
+    v.expected = "429"
+    v.page.get_by_role("button", name="Start 10 questions").click()
+    expect(v.page.get_by_text(said)).to_be_visible()
+    v.check("too many changes")
+    v.page.get_by_role("link", name="Go to the home page").click()
+    v.page.wait_for_selector("#sea[data-settled]")
+    report(v)
+
+
+def test_exam_keeps_answers_through_the_limit(site, browser):
+    v = Visitor(site, browser, 390, name="Busy in an exam")
+    welcome(v)
+    path, status = v.exam(), v.page.locator("[data-status]")
+    v.expected = "429"
+    v.go(path, ".q")
+    site.post("/test-clock", {"advance": 0})  # stops the clock, so the allowance does not refill by itself
+    use_up_the_minute(v)
+    if v.page.locator(".opt").count(): v.page.locator(".opt").first.click()
+    else: v.page.locator(".q-number input").fill("7")
+    expect(status).to_have_text("Kept on this device")
+    v.page.wait_for_timeout(1500)
+    expect(status).not_to_have_text("Saved")
+    site.post("/test-clock", {"advance": 60_000})
+    expect(status).to_have_text("Saved", timeout=20_000)
+    site.post("/test-clock", {"set": 0})
+    assert site.one("SELECT count(*) FROM answers WHERE attempt_id=? AND value<>''", path.split("/")[-1]) == 1
+    report(v)
+
+
 # ---- Controls ----
 
 NOTE = """() => { window.happened = []; window.typed = () => [...document.querySelectorAll('input')].map(e => e.value).join('|'); window.before = window.typed(); const add = x => window.happened.push(x);
