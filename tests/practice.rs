@@ -499,7 +499,7 @@ async fn when_everything_is_lit_the_one_left_longest_is_next() {
     for (unit, days) in [(1, 3), (2, 9), (3, 1), (4, 12), (5, 2), (6, 4)] {
         t.tried("Asha", unit, &ten(8), now - days * DAY).await;
     }
-    assert_eq!(c.me().await["next"], json!({ "unit_id": 4, "unit": "Unit 4", "reason": "You last practised this 12 days ago." }));
+    assert_eq!(c.me().await["next"], json!({ "unit_id": 4, "unit": "Chemical Thermodynamics", "reason": "You last practised this 12 days ago." }));
     // A chapter that is all right so far but not lit has more to gain.
     t.tried("Asha", 3, &[true; 20], now).await;
     sqlx::query("DELETE FROM tries WHERE unit_id=3 AND id NOT IN(SELECT max(id) FROM tries)").execute(&t.ctx.db).await.unwrap();
@@ -511,7 +511,7 @@ async fn next_is_then_a_chosen_chapter_then_a_new_one() {
     let (t, c) = user().await;
     let next = async || c.me().await["next"].clone();
     assert_eq!(c.post_fields("/welcome", "class=11&unit=4&unit=6").await.status(), 303);
-    assert_eq!(next().await, json!({ "unit_id": 4, "unit": "Unit 4", "reason": "You chose this chapter when you signed up." }));
+    assert_eq!(next().await, json!({ "unit_id": 4, "unit": "Chemical Thermodynamics", "reason": "You chose this chapter when you signed up." }));
     let now = t.clock.now();
     t.tried("Asha", 4, &[true], now - 3 * DAY).await;
     assert_eq!(next().await["unit_id"], 6);
@@ -522,7 +522,7 @@ async fn next_is_then_a_chosen_chapter_then_a_new_one() {
     for unit in [3, 5, 2] {
         t.tried("Asha", unit, &[true], now).await;
     }
-    assert_eq!(next().await, json!({ "unit_id": 4, "unit": "Unit 4", "reason": "You last practised this 3 days ago." }));
+    assert_eq!(next().await, json!({ "unit_id": 4, "unit": "Chemical Thermodynamics", "reason": "You last practised this 3 days ago." }));
 }
 
 #[tokio::test]
@@ -551,7 +551,7 @@ async fn a_new_student_is_welcomed_once() {
     let (t, c) = user().await;
     let page = c.page("/").await;
     assert!(page.contains("Where shall we start?"), "{page}");
-    assert!(page.contains(r#"data-grade="12"><input type="checkbox" name="unit" value="6">Unit 6"#), "{page}");
+    assert!(page.contains(r#"data-grade="12"><input type="checkbox" name="unit" value="6">Binomial Theorem and Its Simple Applications"#), "{page}");
     for form in ["", "class=12", "unit=1&unit=2&unit=3&unit=4", "unit=61", "unit=x", "class=12&unit=1&unit=99"] {
         let r = c.post_fields("/welcome", form).await;
         assert_eq!(r.status(), 422, "{form}");

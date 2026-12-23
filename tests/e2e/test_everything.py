@@ -3,7 +3,10 @@
 With WHALEPREP_REAL_BANK=path/to/bank.db it uses the whole question bank, otherwise the fixture.
 """
 import os
+import sqlite3
+from contextlib import closing
 from pathlib import Path
+from urllib.parse import quote
 
 import pytest
 from playwright.sync_api import expect
@@ -16,6 +19,11 @@ WIDTHS, THEMES = [390, 820, 1024, 1440], ["light", "dark"]
 
 class Site(RealSite):
     real_bank = "WHALEPREP_REAL_BANK" in os.environ
+
+    def __init__(self):
+        super().__init__()
+        with closing(sqlite3.connect(f"file:{quote(str(self.bank_file))}?mode=ro", uri=True)) as bank:
+            self.widest, = bank.execute("SELECT id FROM units WHERE name='Chemical Thermodynamics'").fetchone()
 
 
 @pytest.fixture(scope="module")
@@ -90,7 +98,9 @@ class Visitor:
         return f"/result/{attempt}"
 
 
-def welcome(v): v.send("/welcome", form={"unit": "1"})
+def welcome(v):
+    """Picks the chapter whose name is hardest to fit, so that it is the next stop on the home page."""
+    v.send("/welcome", form={"unit": str(v.site.widest)})
 
 
 @pytest.mark.parametrize("theme", THEMES)
@@ -182,7 +192,7 @@ def follow(v):
 
 # ---- Controls ----
 
-NOTE = """() => { window.happened = []; const add = x => window.happened.push(x);
+NOTE = """() => { window.happened = []; window.typed = () => [...document.querySelectorAll('input')].map(e => e.value).join('|'); window.before = window.typed(); const add = x => window.happened.push(x);
   new MutationObserver(m => add('page ' + m.length)).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
   for (const t of ['submit', 'scroll', 'toggle', 'change', 'close']) addEventListener(t, () => add(t), true); }"""
 PICK = """() => { const found = new Map(), modal = document.querySelector('dialog[open], [aria-modal="true"]');
@@ -225,7 +235,7 @@ def test_every_control_does_something(site, browser, width):
             page.wait_for_timeout(250)
             page.remove_listener("request", listen)
             tried += 1
-            if not (asked or page.url != before or page.evaluate("(window.happened || ['left']).length")): dead.append(f"{path}: {name}")
+            if not (asked or page.url != before or page.evaluate("(window.happened || ['left']).length || window.typed() !== window.before")): dead.append(f"{path}: {name}")
     print(f"{tried} controls tried at {width} px")
     assert not dead, "\n".join(dead)
     assert tried > 60

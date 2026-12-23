@@ -48,7 +48,7 @@ async function answer(value) {
   if (reply.status === 401) return trouble(make('b', {}, 'You have been signed out. '), make('a', { href: signIn }, 'Sign in again'), ' to carry on from this question.');
   const again = make('button', { type: 'button', className: 'btn' }, 'Try again');
   again.addEventListener('click', () => answer(value));
-  trouble(reply.status === 0 ? 'Could not reach WhalePrep, so this is not marked yet. ' : `${reply.body?.error || 'That did not work'}. This is not marked yet. `, again);
+  trouble(reply.status === 0 ? 'Could not reach WhalePrep, so this is not marked yet. ' : `${(reply.body?.error || 'That did not work').replace(/\.$/, '')}. This is not marked yet. `, again);
 }
 
 // Three days is the last step before a mistake is cleared. A nearer date means it has a round left.

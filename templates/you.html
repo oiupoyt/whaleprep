@@ -17,13 +17,13 @@
   </form>
   <fieldset class="panel" data-theme-choice>
     <legend>Theme</legend>
-    <label class="pickbox"><input type="radio" name="theme" value="auto"{% if page.theme == "auto" %} checked{% endif %}>Same as this device</label>
-    <label class="pickbox"><input type="radio" name="theme" value="light"{% if page.theme == "light" %} checked{% endif %}>Light</label>
-    <label class="pickbox"><input type="radio" name="theme" value="dark"{% if page.theme == "dark" %} checked{% endif %}>Dark</label>
+    <label class="pickbox"><input type="radio" name="theme" autocomplete="off" value="auto"{% if page.theme == "auto" %} checked{% endif %}>Same as this device</label>
+    <label class="pickbox"><input type="radio" name="theme" autocomplete="off" value="light"{% if page.theme == "light" %} checked{% endif %}>Light</label>
+    <label class="pickbox"><input type="radio" name="theme" autocomplete="off" value="dark"{% if page.theme == "dark" %} checked{% endif %}>Dark</label>
   </fieldset>
   {% if let Some(user) = page.user %}<div class="panel">
     <h2>Keyboard</h2>
-    <label class="pickbox"><input type="checkbox" data-keys{% if user.letter_keys %} checked{% endif %}>Answer with letter and number keys</label>
+    <label class="pickbox"><input type="checkbox" autocomplete="off" data-keys{% if user.letter_keys %} checked{% endif %}>Answer with letter and number keys</label>
     <p class="mute">A to D or 1 to 4 picks an answer. Turn this off if you use speech input, or keep picking answers by accident.</p>
     <p class="keys-said" role="status" data-keys-said></p>
   </div>{% endif %}
