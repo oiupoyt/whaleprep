@@ -7,3 +7,11 @@ whaleprep.db*
 # Question figures: 200MB of WebP/SVG, deployed by rsync not git
 /static/qimg/
 __pycache__/
+
+/.worktrees/
+/.superpowers/
+/.venv/
+/bank.db*
+/app.db*
+/deploy/*.env
+/whaleprep.env

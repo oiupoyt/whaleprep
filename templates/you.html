@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}You | WhalePrep{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/learn.css"><link rel="stylesheet" href="/static/css/papers.css">{% endblock %}
+{% block main %}
+<div class="page narrow you">
+  <h1>{{ name }}</h1>
+  {% if let Some(email) = email %}<p class="mute">Signed in with Google as {{ email }}</p>{% endif %}
+  <form class="panel" method="post" action="/account/goal">
+    <h2>Weekly goal</h2>
+    <p>A day counts once you have answered 10 questions. Missing one costs nothing.</p>
+    <div class="goal">
+      <label class="field"><span>Days a week</span><select name="days">
+        <option value="1"{% if goal == 1 %} selected{% endif %}>1</option><option value="2"{% if goal == 2 %} selected{% endif %}>2</option><option value="3"{% if goal == 3 %} selected{% endif %}>3</option><option value="4"{% if goal == 4 %} selected{% endif %}>4</option><option value="5"{% if goal == 5 %} selected{% endif %}>5</option><option value="6"{% if goal == 6 %} selected{% endif %}>6</option><option value="7"{% if goal == 7 %} selected{% endif %}>7</option>
+      </select></label>
+      <button class="btn">Save goal</button>
+    </div>
+  </form>
+  <fieldset class="panel" data-theme-choice>
+    <legend>Theme</legend>
+    <label class="pickbox"><input type="radio" name="theme" autocomplete="off" value="auto"{% if page.theme == "auto" %} checked{% endif %}>Same as this device</label>
+    <label class="pickbox"><input type="radio" name="theme" autocomplete="off" value="light"{% if page.theme == "light" %} checked{% endif %}>Light</label>
+    <label class="pickbox"><input type="radio" name="theme" autocomplete="off" value="dark"{% if page.theme == "dark" %} checked{% endif %}>Dark</label>
+  </fieldset>
+  {% if let Some(user) = page.user %}<div class="panel">
+    <h2>Keyboard</h2>
+    <label class="pickbox"><input type="checkbox" autocomplete="off" data-keys{% if user.letter_keys %} checked{% endif %}>Answer with letter and number keys</label>
+    <p class="mute">A to D or 1 to 4 picks an answer. Turn this off if you use speech input, or keep picking answers by accident.</p>
+    <p class="keys-said" role="status" data-keys-said></p>
+  </div>{% endif %}
+  <nav class="panel rows" aria-label="More"><a class="row" href="/mistakes"><b>Mistakes</b><span>Questions coming back to you</span></a><a class="row" href="/privacy"><b>Privacy</b><span>What is stored and why</span></a><a class="row" href="/terms"><b>Terms</b></a></nav>
+  <form method="post" action="/sign-out"><button class="btn btn-wide">Sign out</button></form>
+  <button type="button" class="btn danger btn-wide" data-delete>Delete my account</button>
+  <dialog class="ask-dialog" id="delete-dialog" aria-labelledby="delete-title">
+    <h2 id="delete-title">Delete your account?</h2>
+    <p>This removes your name, email address, answers, results, mistakes and progress straight away, and from the backups within 30 days. It cannot be undone.</p>
+    <p>Papers you made stay open to friends who have the link, without your name.</p>
+    <form method="post" action="/account/delete" data-delete-form><div class="btns"><button type="button" class="btn" data-keep>Keep my account</button><button class="btn danger">Delete everything</button></div></form>
+  </dialog>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/you.js"></script>{% endblock %}

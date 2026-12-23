@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Welcome | WhalePrep{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/learn.css">{% endblock %}
+{% block shell %}{% endblock %}
+{% block main %}
+<form class="page welcome" method="post" action="/welcome" id="welcome">
+  <h1>Where shall we start?</h1>
+  <p class="lead">Your first session comes from chapters you have already studied. You can practise any chapter later.</p>
+  {% if let Some(problem) = problem %}<p class="notice bad" role="alert">{{ problem }}</p>{% endif %}
+  <fieldset>
+    <legend>Which class are you in?</legend>
+    <div class="classes">
+      <label class="opt"><input type="radio" name="class" value="11"{% if class == "11" %} checked{% endif %}><span>Class 11</span></label>
+      <label class="opt"><input type="radio" name="class" value="12"{% if class == "12" %} checked{% endif %}><span>Class 12</span></label>
+      <label class="opt"><input type="radio" name="class" value="done"{% if class == "done" %} checked{% endif %}><span>Finished Class 12</span></label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Pick up to three chapters you have studied</legend>
+    <div class="subjects">
+      {% for subject in subjects %}
+      <section>
+        <h2>{{ subject.name }}</h2>
+        {% for unit in subject.units %}<label class="pickbox" data-unit data-grade="{{ unit.grade }}"><input type="checkbox" name="unit" value="{{ unit.unit_id }}">{{ unit.name }}</label>
+        {% endfor %}
+      </section>
+      {% endfor %}
+    </div>
+  </fieldset>
+  <div class="welcome-foot"><p role="status" data-count></p><button class="link" name="skip" value="1">Skip for now</button><button class="btn btn-main">Continue</button></div>
+</form>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/welcome.js"></script>{% endblock %}

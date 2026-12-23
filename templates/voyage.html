@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Voyage | WhalePrep{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/map.css">{% endblock %}
+{% block top %}<span class="week"><span class="week-days" aria-hidden="true">{% for on in week.days %}<i{% if on %} class="on"{% endif %}></i>{% endfor %}</span><span>{{ week.done }} of {{ week.goal }}<span class="hidden"> days this week</span></span></span>{% endblock %}
+{% block main %}
+<script type="application/json" id="voyage-data">{{ data|json|safe }}</script>
+<div class="voyage">
+  <section class="sea" id="sea" aria-label="Your chapters">
+    <noscript><p class="notice">The map needs JavaScript. <a href="/practice">Pick a chapter from the list instead</a>.</p></noscript>
+  </section>
+  <section class="voyage-next" aria-label="Next step">
+    <p class="week"><span class="week-days" aria-hidden="true">{% for on in week.days %}<i{% if on %} class="on"{% endif %}></i>{% endfor %}</span>{{ week.done }} of {{ week.goal }} days this week</p>
+    <p class="notice good" role="status" data-grew hidden></p>
+    <div aria-live="polite">
+      <h2 data-stop>Next stop: {{ next.unit }}</h2>
+      <p class="mute" data-why>{{ next.reason }}</p>
+    </div>
+    <form method="post" action="/practice">
+      <input type="hidden" name="unit" value="{{ next.unit_id }}" data-unit-field>
+      <button class="btn btn-main btn-wide">Start 10 questions</button>
+    </form>
+    <a class="row" href="/mistakes">{% if due > 0 %}<b>{{ due }} {% if due == 1 %}mistake{% else %}mistakes{% endif %} to retry</b><span>Right twice clears each one</span>{% else %}<b>Mistakes</b><span>Nothing to retry today</span>{% endif %}</a>
+    {% if let Some(paper) = paper %}<a class="row" href="/papers"><b>Sit a real paper</b><span>{{ paper.title }}</span></a>{% endif %}
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/voyage.js"></script>{% endblock %}

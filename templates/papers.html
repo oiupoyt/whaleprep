@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Papers | WhalePrep{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/learn.css"><link rel="stylesheet" href="/static/css/papers.css">{% endblock %}
+{% block main %}
+<div class="page">
+  <h1>Papers</h1>
+  {% for attempt in open %}<div class="notice carry"><p><b>{{ attempt.title }}</b> is still open and its clock is running.</p><a class="btn btn-solid" href="/exam/{{ attempt.attempt }}">Carry on</a></div>
+  {% endfor %}
+  <section class="panel own">
+    <div><h2>Make your own paper</h2><p class="mute">Choose the chapters, how many questions and how long. It is different every time.</p></div>
+    <a class="btn btn-main" href="/papers/new">Make a paper</a>
+  </section>
+
+  <h2 class="gap">Real papers</h2>
+  <p class="mute">By date and shift, marked by that year's rules. Open one to see what it holds before you begin.</p>
+  {% for group in groups %}
+  <details class="year"{% if loop.first %} open{% endif %}>
+    <summary>{{ group.year }}</summary>
+    {% for paper in group.papers %}
+    <details class="paper">
+      <summary>{{ paper.day() }}</summary>
+      <p>{% if paper.held < paper.expected %}{{ paper.held }} of {{ paper.expected }} questions available.{% else %}{{ paper.held }} questions.{% endif %}</p>
+      {% if paper.unmarked > 0 %}<p>{{ paper.unmarked }} {% if paper.unmarked == 1 %}question is{% else %}questions are{% endif %} not marked, because we could not check the {% if paper.unmarked == 1 %}answer{% else %}answers{% endif %}. You still see {% if paper.unmarked == 1 %}it{% else %}them{% endif %} in the paper, but {% if paper.unmarked == 1 %}it does{% else %}they do{% endif %} not change your score.</p>{% endif %}
+      <p><b>The {% if paper.minutes == 180 %}3-hour{% else %}{{ paper.minutes }}-minute{% endif %} clock starts as soon as you begin.</b> It keeps running if you leave.</p>
+      <form method="post" action="/papers/real/{{ paper.id }}"><button class="btn btn-main">Begin this paper</button></form>
+    </details>
+    {% endfor %}
+  </details>
+  {% else %}
+  <p class="notice">No real papers are ready yet. You can make your own above.</p>
+  {% endfor %}
+
+  <h2 class="gap">Your results</h2>
+  {% if past.is_empty() %}
+  <p class="notice">Papers you finish appear here, with your score and every solution.</p>
+  {% else %}
+  <ul class="papers" data-past>
+    {% for result in past %}<li><div><a href="/result/{{ result.attempt }}"><b>{{ result.title }}</b></a><span>{{ result.taken_on }}</span></div><strong>{{ result.score }} of {{ result.max_score }}</strong></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</div>
+{% endblock %}

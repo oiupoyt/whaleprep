@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ paper.title }} | WhalePrep{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/learn.css">{% endblock %}
+{% block main %}
+<div class="page narrow">
+  <h1>{{ paper.title }}</h1>
+  <div class="panel">
+    <p class="lead">{{ paper.questions }} questions, {{ paper.minutes }} minutes.</p>
+    {% if paper.unmarked > 0 %}<p>{{ paper.unmarked }} {% if paper.unmarked == 1 %}question is{% else %}questions are{% endif %} not marked, because we could not check the {% if paper.unmarked == 1 %}answer{% else %}answers{% endif %}.</p>{% endif %}
+    <p>The clock starts as soon as you begin. Nobody else sees your answers or your score.</p>
+    {% if page.user.is_some() %}
+    <form method="post" action="/papers/{{ paper.id }}/start"><button class="btn btn-main btn-wide">Take this paper</button></form>
+    {% else %}
+    <a class="btn btn-main btn-wide" href="{{ sign_in }}">Sign in to take this paper</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Your result | WhalePrep{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/question.css"><link rel="stylesheet" href="/static/css/learn.css"><link rel="stylesheet" href="/static/css/papers.css">{% endblock %}
+{% block main %}
+<script type="application/json" id="result-data">{{ data|json|safe }}</script>
+<div class="page">
+  <h1>Your result</h1>
+  <p class="mute">{{ title }}, {{ taken_on }}</p>
+  <p class="notice" role="status" data-late hidden></p>
+  <div class="result-top">
+    <section class="panel score" aria-label="Score">
+      <p class="score-line"><strong data-score>{{ score }}</strong> of {{ max_score }}</p>
+      <dl>
+        <div><dt>Right</dt><dd>{{ right }}</dd></div>
+        <div><dt>Wrong</dt><dd>{{ wrong }}</dd></div>
+        <div><dt>Not answered</dt><dd>{{ blank }}</dd></div>
+        {% if not_marked > 0 %}<div><dt>Not marked</dt><dd>{{ not_marked }}</dd></div>{% endif %}
+      </dl>
+    </section>
+    <section class="panel" aria-labelledby="do-next">
+      <h2 id="do-next">What to do next</h2>
+      {% if actions.is_empty() %}
+      <p>No chapter cost you marks in this paper. Try a harder one, or another real paper.</p>
+      <a class="btn btn-main" href="/papers">Choose a paper</a>
+      {% else %}
+      <ol class="actions" data-actions>
+        {% for action in actions %}<li><form method="post" action="/practice"><div><b>{{ action.unit }}</b><span>{{ action.reason }}</span></div><button class="btn{% if loop.first %} btn-main{% endif %}" name="unit" value="{{ action.unit_id }}" aria-label="Practise {{ action.unit }}">Practise</button></form></li>
+        {% endfor %}
+      </ol>
+      {% endif %}
+    </section>
+  </div>
+
+  <h2 class="gap">Marks by subject</h2>
+  <div class="wide-table"><table class="table">
+    <thead><tr><th scope="col">Subject</th><th scope="col">Right</th><th scope="col">Wrong</th><th scope="col">Blank</th><th scope="col">Marks</th></tr></thead>
+    <tbody>{% for row in subjects %}<tr><th scope="row">{{ row.name }}</th><td>{{ row.right }}</td><td>{{ row.wrong }}</td><td>{{ row.blank }}</td><td>{{ row.marks }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <details class="year">
+    <summary>Marks by chapter</summary>
+    <div class="wide-table"><table class="table">
+      <thead><tr><th scope="col">Chapter</th><th scope="col">Right</th><th scope="col">Wrong</th><th scope="col">Blank</th><th scope="col">Marks</th></tr></thead>
+      <tbody>{% for row in chapters %}<tr><th scope="row">{{ row.name }}</th><td>{{ row.right }}</td><td>{{ row.wrong }}</td><td>{{ row.blank }}</td><td>{{ row.marks }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </details>
+
+  <h2 class="gap">Every question and solution</h2>
+  <noscript><p class="notice">The solutions need JavaScript.</p></noscript>
+  <div class="filters" role="group" aria-label="Show" data-filters></div>
+  <div class="asks" data-questions></div>
+
+  <h2 class="gap">Send this paper to a friend</h2>
+  <p class="mute">They get the same questions. They never see your answers or your score.</p>
+  <div data-share-box data-url="{{ share_url }}"></div>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/result.js"></script>{% endblock %}

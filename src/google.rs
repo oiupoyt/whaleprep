@@ -1,7 +1,7 @@
 // Google Identity Services.
 //
 // Two paths end at the same place:
-//   1. The One Tap / button popup hands the browser an ID token, posted to /student/google.
+//   1. The button popup hands the browser an ID token, posted to /sign-in/google.
 //   2. Where a popup is blocked (in-app browsers, hardened settings) the page falls back
 //      to the authorization-code + PKCE redirect, which returns the same ID token.
 //
@@ -21,17 +21,18 @@ use sha2::{Digest, Sha256};
 use tokio::sync::RwLock;
 
 const JWKS_URL: &str = "https://www.googleapis.com/oauth2/v3/certs";
+const SIGN_IN_URL: &str = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
 const ISSUERS: &[&str] = &["https://accounts.google.com", "accounts.google.com"];
 const CLOCK_SKEW: u64 = 60;
 const JWKS_TTL: Duration = Duration::from_secs(3600);
-const MAX_CREDENTIAL: usize = 8192;
+/// Google's tokens are normally under 2,000 characters, and their headers under 200.
+const MAX_CREDENTIAL: usize = 4096;
+const MAX_HEADER: usize = 512;
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct Claims {
-    /// Google's stable account id. Decoded so the token round-trips fully; the
-    /// account here is keyed on email instead.
-    #[allow(dead_code)]
+    /// Google's stable account id, which accounts here are keyed on. An email can change hands.
     pub sub: String,
     pub email: String,
     pub email_verified: Option<bool>,
@@ -48,9 +49,17 @@ impl Claims {
     }
 }
 
+/// Why a sign-in failed. The text is for the log only.
+#[derive(Debug)]
+pub enum Fault {
+    Unreachable(String),
+    Refused(String),
+}
+
 pub struct Google {
     client_id: String,
     client_secret: String,
+    token_url: String,
     http: reqwest::Client,
     keys: Arc<RwLock<Cached>>,
 }
@@ -65,9 +74,10 @@ impl Google {
         Self {
             client_id: client_id.to_string(),
             client_secret: client_secret.to_string(),
+            token_url: TOKEN_URL.to_string(),
             http: reqwest::Client::builder()
                 .timeout(Duration::from_secs(10))
-                .user_agent(concat!("pyq-clone/", env!("CARGO_PKG_VERSION")))
+                .user_agent(concat!("whaleprep/", env!("CARGO_PKG_VERSION")))
                 .build()
                 .unwrap_or_default(),
             keys: Arc::new(RwLock::new(Cached {
@@ -76,6 +86,38 @@ impl Google {
                 keys: Vec::new(),
             })),
         }
+    }
+
+    /// Uses the given signing keys and token address instead of Google's, so tests need no network.
+    pub fn with_keys(client_id: &str, keys: Vec<(String, DecodingKey)>, token_url: &str) -> Self {
+        Self {
+            token_url: token_url.to_string(),
+            keys: Arc::new(RwLock::new(Cached { fetched: Instant::now(), keys })),
+            ..Self::new(client_id, "fixture-secret")
+        }
+    }
+
+    pub fn client_id(&self) -> &str {
+        &self.client_id
+    }
+
+    /// Where the full-page flow starts, or `None` without the client secret that finishes it.
+    pub fn sign_in_url(&self, state: &str, verifier: &str, redirect_uri: &str) -> Option<String> {
+        if self.client_secret.is_empty() {
+            return None;
+        }
+        let query = serde_urlencoded::to_string([
+            ("client_id", self.client_id.as_str()),
+            ("redirect_uri", redirect_uri),
+            ("response_type", "code"),
+            ("scope", "openid email profile"),
+            ("code_challenge", &challenge(verifier)),
+            ("code_challenge_method", "S256"),
+            ("prompt", "select_account"),
+            ("state", state),
+        ])
+        .expect("pairs of strings always encode");
+        Some(format!("{SIGN_IN_URL}?{query}"))
     }
 
     async fn jwks(&self) -> anyhow::Result<Vec<(String, DecodingKey)>> {
@@ -114,21 +156,22 @@ impl Google {
 
     /// Verifies an ID token end to end: signature, audience, issuer, expiry, then the
     /// account fields this app actually depends on.
-    pub async fn verify(&self, id_token: &str) -> Result<Claims, String> {
-        let kid = header_kid(id_token).ok_or("that credential is not a Google sign-in token")?;
-        let keys = self.jwks().await.map_err(|e| format!("cannot reach Google right now: {e}"))?;
+    pub async fn verify(&self, id_token: &str) -> Result<Claims, Fault> {
+        let refused = |why: &str| Fault::Refused(why.into());
+        let kid = header_kid(id_token).ok_or_else(|| refused("that credential is not a Google sign-in token"))?;
+        let keys = self.jwks().await.map_err(|e| Fault::Unreachable(format!("{e:#}")))?;
         let key = keys
             .iter()
             .find(|(k, _)| k == &kid)
             .map(|(_, key)| key)
-            .ok_or("Google rotated this signing key, so that token cannot be checked")?;
-        let claims = decode_claims(id_token, key, &self.client_id)?;
-        usable_account(&claims)?;
+            .ok_or_else(|| refused("no published key has the id in that token"))?;
+        let claims = decode_claims(id_token, key, &self.client_id).map_err(Fault::Refused)?;
+        usable_account(&claims).map_err(Fault::Refused)?;
         Ok(claims)
     }
 
     /// Authorization-code redemption, used by the redirect fallback.
-    pub async fn exchange_code(&self, code: &str, verifier: &str, redirect_uri: &str) -> Result<Claims, String> {
+    pub async fn exchange_code(&self, code: &str, verifier: &str, redirect_uri: &str) -> Result<Claims, Fault> {
         let mut form = vec![
             ("code", code.to_string()),
             ("client_id", self.client_id.clone()),
@@ -141,18 +184,21 @@ impl Google {
         }
         let res: TokenResponse = self
             .http
-            .post(TOKEN_URL)
+            .post(&self.token_url)
             .form(&form)
             .send()
             .await
-            .map_err(|e| format!("cannot reach Google right now: {e}"))?
+            .map_err(|e| Fault::Unreachable(e.to_string()))?
             .error_for_status()
-            .map_err(|e| format!("Google refused the code exchange: {e}"))?
+            .map_err(|e| match e.status() {
+                Some(status) if status.is_server_error() => Fault::Unreachable(e.to_string()),
+                _ => Fault::Refused(format!("code exchange: {e}")),
+            })?
             .json()
             .await
-            .map_err(|e| format!("Google sent an unexpected reply: {e}"))?;
+            .map_err(|e| Fault::Refused(format!("unexpected reply: {e}")))?;
         if let Some(err) = res.error {
-            return Err(format!("Google rejected that sign-in: {}", err.error_description.unwrap_or(err.error)));
+            return Err(Fault::Refused(err.error_description.unwrap_or(err.error)));
         }
         self.verify(&res.id_token).await
     }
@@ -168,6 +214,8 @@ fn decode_claims(token: &str, key: &DecodingKey, client_id: &str) -> Result<Clai
     v.set_issuer(ISSUERS);
     v.leeway = CLOCK_SKEW;
     v.validate_exp = true;
+    // Without this the library accepts a token that leaves aud or iss out.
+    v.set_required_spec_claims(&["exp", "aud", "iss", "sub"]);
 
     jsonwebtoken::decode::<Claims>(token, key, &v)
         .map(|d| d.claims)
@@ -190,32 +238,18 @@ fn header_kid(token: &str) -> Option<String> {
     struct Header {
         kid: Option<String>,
     }
-    let raw = B64.decode(token.split('.').next()?).ok()?;
+    let head = token.split('.').next().filter(|head| head.len() <= MAX_HEADER)?;
+    let raw = B64.decode(head).ok()?;
     serde_json::from_slice::<Header>(&raw).ok()?.kid
-}
-
-pub fn new_verifier() -> String {
-    random_b64()
 }
 
 pub fn challenge(verifier: &str) -> String {
     B64.encode(Sha256::digest(verifier.as_bytes()))
 }
 
-pub fn new_state() -> String {
-    random_b64()
-}
-
-fn random_b64() -> String {
-    // Two UUIDs give 32 bytes, base64url-encoded to 43 characters: inside the
-    // 43..128 range RFC 7636 asks of a PKCE verifier.
-    let bytes: Vec<u8> = uuid::Uuid::new_v4()
-        .as_bytes()
-        .iter()
-        .chain(uuid::Uuid::new_v4().as_bytes().iter())
-        .copied()
-        .collect();
-    B64.encode(bytes)
+/// 32 random bytes as 43 characters, a length RFC 7636 accepts for a PKCE verifier.
+pub fn random_token() -> String {
+    B64.encode(rand::random::<[u8; 32]>())
 }
 
 #[derive(Deserialize)]
@@ -267,7 +301,9 @@ mod tests {
         #[serde(skip_serializing_if = "Option::is_none")]
         name: Option<String>,
         exp: usize,
+        #[serde(skip_serializing_if = "String::is_empty")]
         aud: String,
+        #[serde(skip_serializing_if = "String::is_empty")]
         iss: String,
     }
 
@@ -349,6 +385,14 @@ mod tests {
     }
 
     #[test]
+    fn rejects_a_token_that_does_not_say_who_it_is_from_or_for() {
+        let f = fixture();
+        for t in [token(&f, |c| c.aud.clear()), token(&f, |c| c.iss.clear())] {
+            assert!(decode_claims(&t, &f.verifying, APP).is_err());
+        }
+    }
+
+    #[test]
     fn rejects_an_expired_token() {
         let f = fixture();
         let past = chrono::Utc::now().timestamp() as usize - 3600;
@@ -395,11 +439,17 @@ mod tests {
 
     #[test]
     fn verifiers_and_states_are_unique_and_sized_for_rfc_7636() {
-        let a = new_verifier();
-        let b = new_verifier();
+        let (a, b) = (random_token(), random_token());
         assert_ne!(a, b);
-        assert!((43..=128).contains(&a.len()), "verifier length {} is out of range", a.len());
-        assert_ne!(new_state(), new_state());
+        assert!((43..=128).contains(&a.len()), "length {} is out of range", a.len());
+    }
+
+    /// The header is the only part read before the signature is checked.
+    #[test]
+    fn a_long_header_is_not_read() {
+        let header = |extra: usize| format!("{}.e30.c2ln", B64.encode(format!(r#"{{"kid":"k","x":"{}"}}"#, "x".repeat(extra))));
+        assert_eq!(header_kid(&header(300)).as_deref(), Some("k"));
+        assert_eq!(header_kid(&header(400)), None);
     }
 
     #[test]

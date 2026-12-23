@@ -1,31 +1,44 @@
-# Security notes
+# Security
 
-Audited 2026-10-13 with `cargo audit` (1307 advisories, 333 crates).
+## Report a problem
 
-## RUSTSEC-2023-0071: rsa crate, Marvin timing sidechannel (medium, no fix)
+Use "Report a vulnerability" on the Security tab of the GitHub repository, rather than a public issue.
 
-The `rsa` crate (via `jsonwebtoken`'s `rust_crypto` feature, used to verify
-Google ID-token signatures) has no fixed upgrade. Assessment for this
-service: the Marvin attack recovers **private** keys through a decryption
-timing oracle. This server only performs **public-key verification** of
-Google-issued tokens; it holds no RSA private key and never decrypts or
-signs with RSA. The vulnerable operation does not occur here. Accepted risk,
-revisit if an upstream fix lands or if private-key RSA use is added.
+## Signing in
 
-## Session handling
+- Google is the only way in. There are no passwords.
+- The server checks each Google token itself: signature against Google's published keys, audience, issuer, expiry and verified email. Accounts are tied to Google's account ID, because an email address can change hands.
+- The full-page sign-in uses PKCE, and a `state` value that must match a cookie in the same browser.
+- A session is 32 random bytes in a cookie that scripts cannot read. Only its SHA-256 is stored. It ends after 90 days or at sign-out. On the public site its name starts with `__Host-`, so another `oiupoyt.space` site cannot plant one.
 
-- Sessions are random 128-bit tokens in HttpOnly, SameSite=Lax cookies,
-  30-day expiry. No passwords exist; email sign-in is deliberately
-  low-assurance (any name + email starts a local-only account).
-- Google sign-in verifies ID-token signature, audience, issuer, expiry,
-  and email_verified server-side; `state` is single-use, 10-minute expiry.
-- Autosave is per-user rate-limited (30/min) to protect SQLite's writer.
+## Requests and pages
 
-## Data handling
+- Anything that changes data must be a request from the site's own address, checked by its `Origin` header.
+- Requests are limited to 64 KB and Google tokens to 4,096 characters, so nobody can feed the server a huge or endlessly nested one.
+- Each student can start 30 papers and 200 practice sessions in 24 hours, and make 120 changes a minute. An answer refused for this stays on the device and is sent again.
+- Browsers are told to keep nothing except static files, so Back after signing out does not show the last student's pages.
+- Templates escape text. Question HTML is cut down to a short list of tags without attributes when the bank is built, and again each time it is shown.
+- The content security policy allows only the site's own scripts, plus the page counter if it is set. The sign-in page also allows Google's script, inline styles and `data:` images, which its button needs.
+- A student's papers, answers and sessions give "not found" to everyone else. A shared paper shows its questions, but never who made it or how anyone did.
+- Answers and solutions reach the browser only after the student has answered or finished. The sample question on the front page is the exception.
 
-- All app data stays on the host's SQLite file. The app has no analytics and
-  no third-party trackers. The public site counts page views with self-hosted
-  GoatCounter (stats.oiupoyt.space): no cookies, no IP storage, no cross-site
-  tracking, nothing shared with third parties. CDN dependencies (KaTeX, Google Fonts, Google Identity
-  Services) load from their CDNs only on pages that need them.
-- Daily backups: `deploy/termux-backup.sh` (VACUUM INTO, 7-day rotation).
+## Data
+
+- Students' data is in one SQLite file on our server. [The privacy page](templates/privacy.html) lists what is kept.
+- Deleting an account removes the student's data at once, and overwrites it in the file. Papers they made stay without a name, so shared links keep working. Backups keep older copies until they are replaced.
+- Page counts, if turned on, go to our own GoatCounter. Fonts and maths are served from the site itself.
+
+## Test login
+
+`WHALEPREP_TEST_LOGIN=1` signs anyone in as anyone and can move the clock. The program refuses to start with it unless both its address and its public address are local, and those routes answer only when the request names a local host. Never set it on the server.
+
+## Known advisories
+
+From `cargo audit` on 23 December 2026:
+
+| Advisory | Why it is accepted |
+|---|---|
+| RUSTSEC-2026-0459, SQLite before 3.54 can return leftover memory | It takes a prepared database and `-wal` file placed beside ours, and anyone who can do that already has our files. SQLx 0.9 does not allow the fixed version yet. Update when it does. |
+| RUSTSEC-2023-0071, timing leak in `rsa` | Used only by tests, to sign made-up tokens. It is not in the program. |
+
+It also warns that `chrono` and `basic-toml` are no longer maintained, and about a function in `tokio` that we do not call.

@@ -1,0 +1,37 @@
+{
+ "2019": {
+  "right": 4, "wrong": -1, "num_wrong": 0, "num_max": null, "expected": 90, "minutes": 180,
+  "source": "https://nta.ac.in/Download/ExamPaper/Paper_20200509175507.pdf",
+  "note": "NTA's own paper for 11 January 2019, shift 2. Every question prints \"Correct Marks : 4 Wrong Marks : 1\", with 30 questions a subject, \"Total Marks: 360\" and \"Duration: 180\". No April 2019 paper was found on an official site, but NTA's April answer key also has 90 questions with option keys: https://nta.ac.in/Download/Notice/20190429154957.pdf. There were no numerical questions, so num_wrong is unused."
+ },
+ "2020": {
+  "right": 4, "wrong": -1, "num_wrong": 0, "num_max": null, "expected": 75, "minutes": 180,
+  "source": "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2022/01/2022012179.pdf",
+  "note": "January 2020 bulletin. The April 2020 bulletin, used for September, has the same rule: https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2022/01/2022012111.pdf"
+ },
+ "2021": {
+  "right": 4, "wrong": -1, "num_wrong": 0, "num_max": 5, "expected": 90, "minutes": 180,
+  "source": "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2022/01/2022012142.pdf",
+  "note": "2021 bulletin."
+ },
+ "2022": {
+  "right": 4, "wrong": -1, "num_wrong": -1, "num_max": 5, "expected": 90, "minutes": 180,
+  "source": "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2022/03/2022030181.pdf",
+  "note": "2022 bulletin. One sentence in it says Section B has no negative marking, but its own marking table and NTA's FAQ say -1: https://nta.ac.in/Download/FAQ/FAQ_20220302130135.pdf"
+ },
+ "2023": {
+  "right": 4, "wrong": -1, "num_wrong": -1, "num_max": 5, "expected": 90, "minutes": 180,
+  "source": "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2022/12/2022121526.pdf",
+  "note": "2023 bulletin."
+ },
+ "2024": {
+  "right": 4, "wrong": -1, "num_wrong": -1, "num_max": 5, "expected": 90, "minutes": 180,
+  "source": "https://nta.ac.in/Download/ExamPaper/Paper_20250306190254.pdf",
+  "note": "NTA's own paper for 8 April 2024, shift 1. Every question in Section A and in Section B prints \"Correct Marks : 4 Wrong Marks : 1\". Section B is 10 questions with \"Number of Questions to be attempted : 5\". \"Total Marks : 300\", \"Duration : 180\". The 31 January 2024 paper is the same: https://nta.ac.in/Download/ExamPaper/Paper_20250910120211.pdf"
+ },
+ "2025": {
+  "right": 4, "wrong": -1, "num_wrong": -1, "num_max": null, "expected": 75, "minutes": 180,
+  "source": "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2024/10/2024102824.pdf",
+  "note": "2025 bulletin. Notice ending optional questions: https://nta.ac.in/Download/Notice/Notice_20241017210007.pdf"
+ }
+}

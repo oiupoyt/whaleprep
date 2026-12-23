@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Sign in | WhalePrep{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/learn.css">{% endblock %}
+{% block main %}
+<div class="page narrow">
+  <h1>Sign in</h1>
+  {% if let Some(problem) = problem %}<p class="notice bad" role="alert">{{ problem }}</p>{% endif %}
+  <div class="panel">
+    {% if let Some(google) = google %}
+    <p>Use your Google account. It keeps your answers and results together on every device.</p>
+    <form method="post" action="/sign-in/google" id="google-form">
+      <input type="hidden" name="credential">
+      <input type="hidden" name="next" value="{{ next }}">
+    </form>
+    <div class="google" id="google-button" data-client-id="{{ google.client_id }}"></div>
+    {% if let Some(link) = google.full_page.as_ref() %}<p>If no button appears, or its window does not open, <a href="{{ link }}">sign in on Google's page</a>.</p>{% endif %}
+    <p class="mute">WhalePrep gets your name and email address from Google, never your password. <a href="/privacy">What is stored and why</a>.</p>
+    {% else %}
+    <p><b>Sign-in is not set up yet.</b> You cannot sign in for now. Please come back later.</p>
+    <a class="btn" href="/">Go to the front page</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}{% if google.is_some() %}<script type="module" src="/static/js/sign-in.js"></script>{% endif %}{% endblock %}

@@ -1,0 +1,2125 @@
+{
+ "sources": {
+  "current": "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/10/20261024683680768.pdf",
+  "removed": "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2022/12/2022121630.pdf"
+ },
+ "units": [
+  {
+   "id": 1,
+   "subject": "Physics",
+   "ord": 1,
+   "grade": 11,
+   "name": "Units and Measurements",
+   "removed": false,
+   "topics": {
+    "Dimensions of physical quantities": [
+     "units-and-measurements/dimensions-of-physical-quantities"
+    ],
+    "Errors in measurement": [
+     "units-and-measurements/errors-in-measurement"
+    ],
+    "Units of physical quantities": [
+     "units-and-measurements/unit-of-physical-quantities"
+    ]
+   }
+  },
+  {
+   "id": 2,
+   "subject": "Physics",
+   "ord": 2,
+   "grade": 11,
+   "name": "Kinematics",
+   "removed": false,
+   "topics": {
+    "Motion under gravity": [
+     "motion-in-a-straight-line/motion-under-gravity"
+    ],
+    "Constant acceleration motion": [
+     "motion-in-a-straight-line/constant-acceleration-motion"
+    ],
+    "Average velocity and instantaneous velocity": [
+     "motion-in-a-straight-line/average-velocity-and-instantaneous-velocity"
+    ],
+    "Variable acceleration motion": [
+     "motion-in-a-straight-line/variable-acceleration-motion"
+    ],
+    "Motion graphs": [
+     "motion-in-a-straight-line/graph-based-problem"
+    ],
+    "Relative motion in one dimension": [
+     "motion-in-a-straight-line/relative-motion-in-one-dimension"
+    ],
+    "Average acceleration and instantaneous acceleration": [
+     "motion-in-a-straight-line/average-acceleration-and-instantaneous-acceleration"
+    ],
+    "Average speed and instantaneous speed": [
+     "motion-in-a-straight-line/average-speed-and-instantaneous-speed"
+    ],
+    "Projectile motion": [
+     "motion-in-a-plane/projectile-motion"
+    ],
+    "Relative motion in two dimensions": [
+     "motion-in-a-plane/relative-motion-in-two-dimension"
+    ],
+    "River boat problems": [
+     "motion-in-a-plane/river-boat-problems"
+    ],
+    "Rain and man problems": [
+     "motion-in-a-plane/rain-man-problems"
+    ],
+    "Vectors: dot and cross product": [
+     "vector-algebra/dot-product-and-cross-product"
+    ],
+    "Vectors: addition and components": [
+     "vector-algebra/vector-arithmetic"
+    ],
+    "Vectors: projections": [
+     "vector-algebra/vector-projections"
+    ]
+   }
+  },
+  {
+   "id": 3,
+   "subject": "Physics",
+   "ord": 3,
+   "grade": 11,
+   "name": "Laws of Motion",
+   "removed": false,
+   "topics": {
+    "Equilibrium of a particle": [
+     "laws-of-motion/equilibrium-of-a-particle"
+    ],
+    "Newton's laws of motion": [
+     "laws-of-motion/newtons-laws-of-motion"
+    ],
+    "Motion of connected bodies": [
+     "laws-of-motion/motion-of-connected-bodies"
+    ],
+    "Friction force": [
+     "laws-of-motion/friction-force"
+    ],
+    "Motion on an inclined plane": [
+     "laws-of-motion/motion-on-an-inclined-plane"
+    ],
+    "Spring force": [
+     "laws-of-motion/spring-force"
+    ],
+    "Uniform circular motion": [
+     "circular-motion/uniform-circular-motion"
+    ],
+    "Impulse momentum theorem": [
+     "center-of-mass/impulse-momentum-theorem"
+    ]
+   }
+  },
+  {
+   "id": 4,
+   "subject": "Physics",
+   "ord": 4,
+   "grade": 11,
+   "name": "Work, Energy and Power",
+   "removed": false,
+   "topics": {
+    "Energy": [
+     "work-power-and-energy/energy"
+    ],
+    "Work": [
+     "work-power-and-energy/work"
+    ],
+    "Power": [
+     "work-power-and-energy/power"
+    ],
+    "Non uniform circular motion": [
+     "circular-motion/non-uniform-circular-motion"
+    ],
+    "Collisions": [
+     "center-of-mass/collision"
+    ],
+    "Spring and mass systems": [
+     "center-of-mass/spring-mass-system"
+    ]
+   }
+  },
+  {
+   "id": 5,
+   "subject": "Physics",
+   "ord": 5,
+   "grade": 11,
+   "name": "Rotational Motion",
+   "removed": false,
+   "topics": {
+    "Moment of inertia": [
+     "rotational-motion/moment-of-inertia"
+    ],
+    "Angular momentum": [
+     "rotational-motion/angular-momentum"
+    ],
+    "Combined translational and rotational motion": [
+     "rotational-motion/combined-translational-and-rotational-motion"
+    ],
+    "Torque": [
+     "rotational-motion/torque"
+    ],
+    "Rotation about a fixed axis": [
+     "rotational-motion/rotational-motion-about-fixed-axis-of-rigid-body"
+    ],
+    "Angular momentum conservation": [
+     "rotational-motion/angular-momentum-conservation"
+    ],
+    "Motion of the centre of mass": [
+     "center-of-mass/motion-of-center-of-mass"
+    ],
+    "Centre of mass of a continuous body": [
+     "center-of-mass/center-of-mass-of-continuous-mass-distribution"
+    ],
+    "Centre of mass of particles": [
+     "center-of-mass/center-of-mass-of-discrete-particles"
+    ],
+    "Cavity problems": [
+     "center-of-mass/cavity-problems"
+    ]
+   }
+  },
+  {
+   "id": 6,
+   "subject": "Physics",
+   "ord": 6,
+   "grade": 11,
+   "name": "Gravitation",
+   "removed": false,
+   "topics": {
+    "Escape speed and motion of satellites": [
+     "gravitation/escape-speed-and-motion-of-satellites"
+    ],
+    "Kepler's laws and universal law of gravitation": [
+     "gravitation/keplers-law-and-universal-law-of-gravitation"
+    ],
+    "Gravitational potential and potential energy": [
+     "gravitation/gravitational-potential-and-gravitational-potential-energy"
+    ],
+    "Acceleration due to gravity and its variation": [
+     "gravitation/acceleration-due-to-gravity-and-its-variation"
+    ]
+   }
+  },
+  {
+   "id": 7,
+   "subject": "Physics",
+   "ord": 7,
+   "grade": 11,
+   "name": "Properties of Solids and Liquids",
+   "removed": false,
+   "topics": {
+    "Fluid flow, Bernoulli's principle and viscosity": [
+     "properties-of-matter/fluid-flow-bernoullis-principle-and-viscosity"
+    ],
+    "Newton's law of cooling": [
+     "properties-of-matter/newtons-law-of-cooling"
+    ],
+    "Mechanical properties of solids": [
+     "properties-of-matter/mechanical-properties-of-solids"
+    ],
+    "Surface tension, excess pressure and capillarity": [
+     "properties-of-matter/surface-tension-excess-pressure-and-capillarity"
+    ],
+    "Stress-strain curve, thermal stress and elastic energy": [
+     "properties-of-matter/stress-strain-curve-thermal-stress-and-elastic-pe"
+    ],
+    "Pressure, density, Pascal's law and Archimedes' principle": [
+     "properties-of-matter/pressure-density-pascals-law-and-archimedes-principle"
+    ],
+    "Heat transfer": [
+     "heat-and-thermodynamics/heat-transfer"
+    ],
+    "Specific heat capacity, calorimetry and change of state": [
+     "heat-and-thermodynamics/specific-heat-capacity-calorimetry-and-change-of-state"
+    ],
+    "Thermometry and thermal expansion": [
+     "heat-and-thermodynamics/thermometry-and-thermal-expansion"
+    ]
+   }
+  },
+  {
+   "id": 8,
+   "subject": "Physics",
+   "ord": 8,
+   "grade": 11,
+   "name": "Thermodynamics",
+   "removed": false,
+   "topics": {
+    "Heat engines, second law and Carnot engine": [
+     "heat-and-thermodynamics/heat-engine-second-law-of-thermodynamics-and-carnot-engine"
+    ],
+    "Thermodynamic processes": [
+     "heat-and-thermodynamics/thermodynamics-process"
+    ],
+    "Zeroth and first law": [
+     "heat-and-thermodynamics/zeroth-and-first-law-of-thermodynamics"
+    ]
+   }
+  },
+  {
+   "id": 9,
+   "subject": "Physics",
+   "ord": 9,
+   "grade": 11,
+   "name": "Kinetic Theory of Gases",
+   "removed": false,
+   "topics": {
+    "Kinetic theory of gases and gas laws": [
+     "heat-and-thermodynamics/kinetic-theory-of-gases-and-gas-laws"
+    ],
+    "Degree of freedom and law of equipartition of energy": [
+     "heat-and-thermodynamics/degree-of-freedom-and-law-of-equipartition-of-energy"
+    ]
+   }
+  },
+  {
+   "id": 10,
+   "subject": "Physics",
+   "ord": 10,
+   "grade": 11,
+   "name": "Oscillations and Waves",
+   "removed": false,
+   "topics": {
+    "Simple harmonic motion": [
+     "simple-harmonic-motion/simple-harmonic-motion"
+    ],
+    "Systems executing SHM": [
+     "simple-harmonic-motion/some-systems-of-executing-shm"
+    ],
+    "Forced and damped oscillations, resonance": [
+     "simple-harmonic-motion/forced-damped-oscillations-and-resonance"
+    ],
+    "Superposition and reflection of waves": [
+     "waves/superposition-and-reflection-of-waves"
+    ],
+    "Basics of waves and progressive waves": [
+     "waves/basic-of-waves-and-progressive-waves"
+    ],
+    "Doppler effect": [
+     "waves/doppler-effect"
+    ]
+   }
+  },
+  {
+   "id": 11,
+   "subject": "Physics",
+   "ord": 11,
+   "grade": 12,
+   "name": "Electrostatics",
+   "removed": false,
+   "topics": {
+    "Electric potential energy and electric potential": [
+     "electrostatics/electric-potential-energy-and-electric-potential"
+    ],
+    "Electric flux and Gauss's law": [
+     "electrostatics/electric-flux-and-gauss-law"
+    ],
+    "Electric charges and Coulomb's law": [
+     "electrostatics/electric-charges-and-coulombs-law"
+    ],
+    "Electric field and electric field intensity": [
+     "electrostatics/electric-field-and-electric-field-intensity"
+    ],
+    "Electric dipole": [
+     "electrostatics/electric-dipole"
+    ],
+    "Electric energy stored by capacitor": [
+     "capacitor/electric-energy-stored-by-capacitor"
+    ],
+    "Capacitance": [
+     "capacitor/capacitance"
+    ],
+    "Capacitors with dielectric": [
+     "capacitor/capacitors-with-dielectric"
+    ],
+    "Combination of capacitors": [
+     "capacitor/combination-of-capacitors"
+    ],
+    "Parallel plate capacitor": [
+     "capacitor/parallel-plate-capacitor"
+    ],
+    "RC circuit": [
+     "capacitor/rc-circuit"
+    ],
+    "Capacitor in circuit": [
+     "capacitor/capacitor-in-circuit"
+    ]
+   }
+  },
+  {
+   "id": 12,
+   "subject": "Physics",
+   "ord": 12,
+   "grade": 12,
+   "name": "Current Electricity",
+   "removed": false,
+   "topics": {
+    "Galvanometer, voltmeter and ammeter": [
+     "current-electricity/galvanometer-voltmeter-and-ammeter"
+    ],
+    "Electric power and heating effect of current": [
+     "current-electricity/electric-power-and-heating-effect-of-current"
+    ],
+    "Electric cell or battery": [
+     "current-electricity/electric-cell-or-battery"
+    ],
+    "Resistance and resistivity": [
+     "current-electricity/resistance-and-resistivity"
+    ],
+    "Kirchhoff's circuit laws": [
+     "current-electricity/kirchhoffs-circuit-laws"
+    ],
+    "Potentiometer": [
+     "current-electricity/potentiometer"
+    ],
+    "Combination of resistances": [
+     "current-electricity/combination-of-resistances"
+    ],
+    "Meter bridge": [
+     "current-electricity/meter-bridge"
+    ],
+    "Ohm's law": [
+     "current-electricity/ohms-law"
+    ],
+    "Electric current, current density and drift velocity": [
+     "current-electricity/electric-current-current-density-and-drift-velocity"
+    ],
+    "Wheatstone bridge": [
+     "current-electricity/wheatstone-bridge"
+    ],
+    "Colour coding of resistance": [
+     "current-electricity/color-coding-of-resistance"
+    ]
+   }
+  },
+  {
+   "id": 13,
+   "subject": "Physics",
+   "ord": 13,
+   "grade": 12,
+   "name": "Magnetic Effects of Current and Magnetism",
+   "removed": false,
+   "topics": {
+    "Biot-Savart law and field of a current-carrying wire": [
+     "magnetics/biot-savarts-law-and-magnetic-field-due-to-current-carrying-wire"
+    ],
+    "Motion of charged particle inside magnetic field": [
+     "magnetics/motion-of-charged-particle-inside-magnetic-field"
+    ],
+    "Force and torque on current carrying conductor": [
+     "magnetics/force-and-torque-on-current-carrying-conductor"
+    ],
+    "Ampere's circuital law": [
+     "magnetics/amperes-circuital-law"
+    ],
+    "Magnetic moment": [
+     "magnetics/magnetic-moment"
+    ],
+    "Moving coil galvanometer": [
+     "magnetics/moving-coil-galvanometer"
+    ],
+    "Magnetic field of moving charge": [
+     "magnetics/magnetic-field-of-moving-charge"
+    ],
+    "Bar magnet or magnetic dipole": [
+     "magnetic-properties-of-matter/bar-magnet-or-magnetic-dipole"
+    ],
+    "Earth magnetism": [
+     "magnetic-properties-of-matter/earth-magnetism"
+    ],
+    "Magnetic properties of matter": [
+     "magnetic-properties-of-matter/magnetic-properties-of-matter"
+    ]
+   }
+  },
+  {
+   "id": 14,
+   "subject": "Physics",
+   "ord": 14,
+   "grade": 12,
+   "name": "Electromagnetic Induction and Alternating Currents",
+   "removed": false,
+   "topics": {
+    "Self and mutual inductance": [
+     "electromagnetic-induction/inductance-self-and-mutual"
+    ],
+    "Motional EMF and eddy current": [
+     "electromagnetic-induction/motional-emf-and-eddy-current"
+    ],
+    "Magnetic flux, Faraday's and Lenz's laws": [
+     "electromagnetic-induction/magnetic-flux-faradays-and-lenzs-laws"
+    ],
+    "AC generator and transformer": [
+     "alternating-current/ac-generator-and-transformer"
+    ],
+    "AC circuits and power in AC circuits": [
+     "alternating-current/ac-circuits-and-power-in-ac-circuits"
+    ],
+    "Growth and decay of current": [
+     "alternating-current/growth-and-decay-of-current"
+    ],
+    "Quality factor": [
+     "alternating-current/quality-factor"
+    ]
+   }
+  },
+  {
+   "id": 15,
+   "subject": "Physics",
+   "ord": 15,
+   "grade": 12,
+   "name": "Electromagnetic Waves",
+   "removed": false,
+   "topics": {
+    "Displacement current and properties of EM waves": [
+     "electromagnetic-waves/displacement-current-and-properties-of-em-waves"
+    ],
+    "EM spectrum": [
+     "electromagnetic-waves/em-spectrum"
+    ]
+   }
+  },
+  {
+   "id": 16,
+   "subject": "Physics",
+   "ord": 16,
+   "grade": 12,
+   "name": "Optics",
+   "removed": false,
+   "topics": {
+    "Reflection of light": [
+     "geometrical-optics/reflection-of-light"
+    ],
+    "Optical instruments": [
+     "geometrical-optics/optical-instruments"
+    ],
+    "Refraction, total internal reflection and prisms": [
+     "geometrical-optics/refraction-tir-and-prism"
+    ],
+    "Lenses": [
+     "geometrical-optics/lenses"
+    ],
+    "Huygens' principle and interference of light": [
+     "wave-optics/huygens-principle-and-interference-of-light"
+    ],
+    "Polarisation": [
+     "wave-optics/polarisation"
+    ],
+    "Diffraction and Doppler effect of light": [
+     "wave-optics/diffraction-and-doppler-effect-of-light"
+    ]
+   }
+  },
+  {
+   "id": 17,
+   "subject": "Physics",
+   "ord": 17,
+   "grade": 12,
+   "name": "Dual Nature of Matter and Radiation",
+   "removed": false,
+   "topics": {
+    "Photoelectric effect": [
+     "dual-nature-of-radiation/photoelectric-effect"
+    ],
+    "Matter waves": [
+     "dual-nature-of-radiation/matter-waves-davisson-and-germer-experiment"
+    ],
+    "Particle nature of light: the photon": [
+     "dual-nature-of-radiation/particle-nature-of-light-the-photon"
+    ],
+    "Davisson and Germer experiment": [
+     "dual-nature-of-radiation/davisson-and-germer-experiment"
+    ]
+   }
+  },
+  {
+   "id": 18,
+   "subject": "Physics",
+   "ord": 18,
+   "grade": 12,
+   "name": "Atoms and Nuclei",
+   "removed": false,
+   "topics": {
+    "Nucleus and radioactivity": [
+     "atoms-and-nuclei/nucleus-and-radioactivity"
+    ],
+    "Bohr's model and hydrogen spectrum": [
+     "atoms-and-nuclei/bohrs-model-and-hydrogen-spectrum"
+    ],
+    "Fission, fusion and binding energy": [
+     "atoms-and-nuclei/nuclear-fission-and-fusion-and-binding-energy"
+    ],
+    "Alpha particle scattering and Rutherford model of atom": [
+     "atoms-and-nuclei/alpha-particle-scattering-and-rutherford-model-of-atom"
+    ]
+   }
+  },
+  {
+   "id": 19,
+   "subject": "Physics",
+   "ord": 19,
+   "grade": 12,
+   "name": "Electronic Devices",
+   "removed": false,
+   "topics": {
+    "Semiconductors and p-n junction diode": [
+     "electronic-devices/semiconductor-and-p-n-junction-diode"
+    ],
+    "Transistors": [
+     "electronic-devices/transistors"
+    ],
+    "Digital circuits": [
+     "electronic-devices/digital-circuits"
+    ]
+   }
+  },
+  {
+   "id": 20,
+   "subject": "Physics",
+   "ord": 20,
+   "grade": 11,
+   "name": "Experimental Skills",
+   "removed": false,
+   "topics": {
+    "Screw gauge": [
+     "units-and-measurements/screw-gauge"
+    ],
+    "Vernier calipers": [
+     "units-and-measurements/vernier-calipers"
+    ]
+   }
+  },
+  {
+   "id": 21,
+   "subject": "Physics",
+   "ord": 21,
+   "grade": 11,
+   "name": "Communication Systems",
+   "removed": true,
+   "topics": {
+    "Elements of communication system and propagation of EM wave": [
+     "communication-systems/elements-of-communication-system-and-propagation-of-em-wave"
+    ],
+    "Modulation and demodulation": [
+     "communication-systems/modulation-and-demodulation"
+    ]
+   }
+  },
+  {
+   "id": 22,
+   "subject": "Chemistry",
+   "ord": 1,
+   "grade": 11,
+   "name": "Some Basic Concepts in Chemistry",
+   "removed": false,
+   "topics": {
+    "Quantitative measures in chemical equations": [
+     "some-basic-concepts-of-chemistry/quantitative-measures-in-chemical-equations"
+    ],
+    "Concentration terms": [
+     "some-basic-concepts-of-chemistry/concentration-terms"
+    ],
+    "Mole concept": [
+     "some-basic-concepts-of-chemistry/mole-concept"
+    ],
+    "Laws of chemical combination": [
+     "some-basic-concepts-of-chemistry/laws-of-chemical-combination"
+    ],
+    "Significant figures": [
+     "some-basic-concepts-of-chemistry/significant-figures"
+    ]
+   }
+  },
+  {
+   "id": 23,
+   "subject": "Chemistry",
+   "ord": 2,
+   "grade": 11,
+   "name": "Atomic Structure",
+   "removed": false,
+   "topics": {
+    "Bohr's model for hydrogen atom": [
+     "structure-of-atom/bohrs-model-for-hydrogen-atom"
+    ],
+    "Heisenberg uncertainty principle": [
+     "structure-of-atom/heisenberg-uncertainty-principle"
+    ],
+    "Electronic configuration and nodes": [
+     "structure-of-atom/electronic-configuration-and-nodes"
+    ],
+    "De Broglie hypothesis": [
+     "structure-of-atom/de-broglie-hypothesis"
+    ],
+    "Quantum numbers and orbitals": [
+     "structure-of-atom/quantum-numbers-and-orbitals"
+    ],
+    "Hydrogen spectrum": [
+     "structure-of-atom/hydrogen-spectrum"
+    ],
+    "Photoelectric effect": [
+     "structure-of-atom/photoelectric-effect"
+    ],
+    "Quantum mechanical model of atom": [
+     "structure-of-atom/quantum-mechanical-model-of-atom"
+    ],
+    "Thomson's and Rutherford's models": [
+     "structure-of-atom/thomsons-model-and-rutherfords-model"
+    ]
+   }
+  },
+  {
+   "id": 24,
+   "subject": "Chemistry",
+   "ord": 3,
+   "grade": 11,
+   "name": "Chemical Bonding and Molecular Structure",
+   "removed": false,
+   "topics": {
+    "Hybridisation and VSEPR theory": [
+     "chemical-bonding-and-molecular-structure/hybridization-and-vsepr-theory"
+    ],
+    "Molecular orbital theory": [
+     "chemical-bonding-and-molecular-structure/molecular-orbital-theory"
+    ],
+    "Covalent and coordinate bonds": [
+     "chemical-bonding-and-molecular-structure/covalent-and-co-ordinate-bond"
+    ],
+    "Dipole moment": [
+     "chemical-bonding-and-molecular-structure/dipole-moment"
+    ],
+    "Bond parameters": [
+     "chemical-bonding-and-molecular-structure/bond-parameters"
+    ],
+    "Ionic bond": [
+     "chemical-bonding-and-molecular-structure/ionic-bond"
+    ],
+    "Hydrogen bonding": [
+     "chemical-bonding-and-molecular-structure/hydrogen-bonding"
+    ],
+    "Back bonding": [
+     "chemical-bonding-and-molecular-structure/back-bonding"
+    ],
+    "Valence bond theory": [
+     "chemical-bonding-and-molecular-structure/valence-bond-theory"
+    ],
+    "Lewis theory": [
+     "chemical-bonding-and-molecular-structure/lewis-theory"
+    ],
+    "Van der Waals forces": [
+     "chemical-bonding-and-molecular-structure/van-der-walls-forces"
+    ],
+    "Hydrolysis": [
+     "chemical-bonding-and-molecular-structure/hydrolysis"
+    ],
+    "Resonance": [
+     "chemical-bonding-and-molecular-structure/resonance"
+    ]
+   }
+  },
+  {
+   "id": 25,
+   "subject": "Chemistry",
+   "ord": 4,
+   "grade": 11,
+   "name": "Chemical Thermodynamics",
+   "removed": false,
+   "topics": {
+    "Enthalpy and Hess's law": [
+     "thermodynamics/reactions-related-to-enthalpies-and-hesss-law"
+    ],
+    "Entropy, free energy and spontaneity": [
+     "thermodynamics/entropy-free-energy-change-and-spontaneity"
+    ],
+    "First law of thermodynamics": [
+     "thermodynamics/first-law-of-thermodynamics"
+    ],
+    "Fundamentals": [
+     "thermodynamics/fundamentals-of-thermodynamics"
+    ],
+    "Second law of thermodynamics": [
+     "thermodynamics/second-law-of-thermodynamics"
+    ]
+   }
+  },
+  {
+   "id": 26,
+   "subject": "Chemistry",
+   "ord": 5,
+   "grade": 12,
+   "name": "Solutions",
+   "removed": false,
+   "topics": {
+    "Raoult's law and lowering of vapour pressure": [
+     "solutions/relative-lowering-of-vapour-pressure-and-roults-law"
+    ],
+    "Depression in freezing point": [
+     "solutions/depression-in-freezing-point"
+    ],
+    "Elevation in boiling point": [
+     "solutions/elevation-in-boiling-point"
+    ],
+    "Abnormal colligative properties and van't Hoff factor": [
+     "solutions/abnormal-colligative-property-and-vant-hoff-factor"
+    ],
+    "Osmotic pressure": [
+     "solutions/osmotic-pressure"
+    ],
+    "Henry's law": [
+     "solutions/henrys-law"
+    ]
+   }
+  },
+  {
+   "id": 27,
+   "subject": "Chemistry",
+   "ord": 6,
+   "grade": 11,
+   "name": "Equilibrium",
+   "removed": false,
+   "topics": {
+    "Law of mass action and equilibrium constant": [
+     "chemical-equilibrium/chemical-equilibrium-law-of-mass-action-and-equilibrium-constant"
+    ],
+    "Le Chatelier's principle": [
+     "chemical-equilibrium/le-chateliers-principle-and-factors-affecting-chemical-equilibrium"
+    ],
+    "Ostwald's dilution law, acids and bases": [
+     "ionic-equilibrium/ostwalds-dilution-law-and-concept-of-acid-and-base"
+    ],
+    "pH, buffers and indicators": [
+     "ionic-equilibrium/ph-buffer-and-indicators"
+    ],
+    "Solubility product and common ion effect": [
+     "ionic-equilibrium/solubility-product-and-common-ion-effect"
+    ],
+    "Salt hydrolysis": [
+     "ionic-equilibrium/salt-hydrolysis"
+    ]
+   }
+  },
+  {
+   "id": 28,
+   "subject": "Chemistry",
+   "ord": 7,
+   "grade": 11,
+   "name": "Redox Reactions and Electrochemistry",
+   "removed": false,
+   "topics": {
+    "Oxidation and reduction reactions": [
+     "redox-reactions/oxidation-and-reduction-reactions"
+    ],
+    "Balancing of redox reactions": [
+     "redox-reactions/balancing-of-redox-reactions"
+    ],
+    "Equivalence": [
+     "redox-reactions/equivalence"
+    ],
+    "Redox titration": [
+     "redox-reactions/redox-titration"
+    ],
+    "Oxidation number": [
+     "redox-reactions/oxidation-number"
+    ],
+    "Types of redox reactions": [
+     "redox-reactions/types-of-redox-reactions"
+    ],
+    "Conductance and electrolysis": [
+     "electrochemistry/conductance-and-electrolysis"
+    ],
+    "Electrochemical series, cells and EMF": [
+     "electrochemistry/electrochemical-series-cell-and-their-emf"
+    ],
+    "Batteries, fuel cells and corrosion": [
+     "electrochemistry/batteries-fuel-cells-and-corrosion"
+    ]
+   }
+  },
+  {
+   "id": 29,
+   "subject": "Chemistry",
+   "ord": 8,
+   "grade": 12,
+   "name": "Chemical Kinetics",
+   "removed": false,
+   "topics": {
+    "Rate laws and rate constant": [
+     "chemical-kinetics-and-nuclear-chemistry/rate-laws-and-rate-constant"
+    ],
+    "Integrated rate law equations": [
+     "chemical-kinetics-and-nuclear-chemistry/integrated-rate-law-equations"
+    ],
+    "Nuclear chemistry": [
+     "chemical-kinetics-and-nuclear-chemistry/nuclear-chemistry"
+    ],
+    "Rate of reaction": [
+     "chemical-kinetics-and-nuclear-chemistry/rate-of-reaction"
+    ],
+    "Arrhenius equation": [
+     "chemical-kinetics-and-nuclear-chemistry/arrhenius-equation"
+    ],
+    "Different methods to determine order of reaction": [
+     "chemical-kinetics-and-nuclear-chemistry/different-methods-to-determine-order-of-reaction"
+    ]
+   }
+  },
+  {
+   "id": 30,
+   "subject": "Chemistry",
+   "ord": 9,
+   "grade": 11,
+   "name": "Classification of Elements and Periodicity in Properties",
+   "removed": false,
+   "topics": {
+    "Atomic and ionic radius": [
+     "periodic-table-and-periodicity/atomic-and-ionic-radius"
+    ],
+    "Periodic table and its features": [
+     "periodic-table-and-periodicity/periodic-table-and-its-features"
+    ],
+    "Ionization energy": [
+     "periodic-table-and-periodicity/ionization-energy"
+    ],
+    "Nature of oxide": [
+     "periodic-table-and-periodicity/nature-of-oxide"
+    ],
+    "Electronegativity": [
+     "periodic-table-and-periodicity/electronegativity"
+    ],
+    "Electron gain enthalpy": [
+     "periodic-table-and-periodicity/electron-gain-enthalpy"
+    ],
+    "Effective nuclear charge": [
+     "periodic-table-and-periodicity/effective-nuclear-charge"
+    ]
+   }
+  },
+  {
+   "id": 31,
+   "subject": "Chemistry",
+   "ord": 10,
+   "grade": 11,
+   "name": "p-Block Elements",
+   "removed": false,
+   "topics": {
+    "Group 18: noble gases": [
+     "p-block-elements/group-18-elements-inert-or-noble-gases"
+    ],
+    "Group 15: nitrogen family": [
+     "p-block-elements/group-15-elements-nitrogen-family"
+    ],
+    "Group 16: oxygen family": [
+     "p-block-elements/group-16-elements-oxygen-family"
+    ],
+    "Group 17: halogens": [
+     "p-block-elements/group-17-elements-halogen-family"
+    ],
+    "Group 14: carbon family": [
+     "p-block-elements/group-14-elements-carbon-family"
+    ],
+    "Group 13: boron family": [
+     "p-block-elements/group-13-elements-boron-family"
+    ]
+   }
+  },
+  {
+   "id": 32,
+   "subject": "Chemistry",
+   "ord": 11,
+   "grade": 12,
+   "name": "d- and f-Block Elements",
+   "removed": false,
+   "topics": {
+    "Important compounds of transition elements": [
+     "d-and-f-block-elements/important-compounds-of-transition-elements"
+    ],
+    "Inner transition elements: lanthanoids and actinoids": [
+     "d-and-f-block-elements/inner-transition-elements-lanthanoids-and-actinoids"
+    ],
+    "Properties of transition elements": [
+     "d-and-f-block-elements/properties-of-transition-elements"
+    ]
+   }
+  },
+  {
+   "id": 33,
+   "subject": "Chemistry",
+   "ord": 12,
+   "grade": 12,
+   "name": "Coordination Compounds",
+   "removed": false,
+   "topics": {
+    "Crystal field theory": [
+     "coordination-compounds/crystal-field-theory-cft"
+    ],
+    "Applications and organometallic compounds": [
+     "coordination-compounds/application-of-coordination-compound-and-organometallic-compounds"
+    ],
+    "Isomerism": [
+     "coordination-compounds/isomerism-of-coordination-compounds",
+     "coordination-compounds/isomerisom-of-coordination-compounds"
+    ],
+    "Coordination number": [
+     "coordination-compounds/coordination-number"
+    ],
+    "Werner's theory and valence bond theory": [
+     "coordination-compounds/warners-theory-and-valence-bond-theory"
+    ],
+    "Nomenclature": [
+     "coordination-compounds/nomenclature-of-coordination-compounds"
+    ]
+   }
+  },
+  {
+   "id": 34,
+   "subject": "Chemistry",
+   "ord": 13,
+   "grade": 11,
+   "name": "Purification and Characterisation of Organic Compounds",
+   "removed": false,
+   "topics": {
+    "Purification of organic compounds": [
+     "basics-of-organic-chemistry/purification-of-organic-compounds"
+    ]
+   }
+  },
+  {
+   "id": 35,
+   "subject": "Chemistry",
+   "ord": 14,
+   "grade": 11,
+   "name": "Some Basic Principles of Organic Chemistry",
+   "removed": false,
+   "topics": {
+    "Isomerism": [
+     "basics-of-organic-chemistry/isomerism"
+    ],
+    "Electron displacement effects": [
+     "basics-of-organic-chemistry/electron-displacement-effect"
+    ],
+    "IUPAC nomenclature": [
+     "basics-of-organic-chemistry/iupac-nomenclature"
+    ],
+    "Acid and base strength": [
+     "basics-of-organic-chemistry/acid-and-base-strength"
+    ],
+    "Stability of intermediates": [
+     "basics-of-organic-chemistry/stability-of-intermediate"
+    ],
+    "Aromaticity": [
+     "basics-of-organic-chemistry/aromaticity"
+    ]
+   }
+  },
+  {
+   "id": 36,
+   "subject": "Chemistry",
+   "ord": 15,
+   "grade": 11,
+   "name": "Hydrocarbons",
+   "removed": false,
+   "topics": {
+    "Reaction of alkynes": [
+     "hydrocarbons/reaction-of-alkynes"
+    ],
+    "Reaction of alkenes": [
+     "hydrocarbons/reaction-of-alkenes"
+    ],
+    "Reaction of alkanes": [
+     "hydrocarbons/reaction-of-alkanes"
+    ],
+    "Properties and preparation of alkanes": [
+     "hydrocarbons/properties-and-preparation-of-alkanes"
+    ],
+    "Properties and preparation of alkenes": [
+     "hydrocarbons/properties-and-preparation-of-alkenes"
+    ],
+    "Aromatic hydrocarbons": [
+     "hydrocarbons/aromatic-hydrocarbons"
+    ],
+    "Properties and preparation of alkynes": [
+     "hydrocarbons/properties-and-preparation-of-alkynes"
+    ]
+   }
+  },
+  {
+   "id": 37,
+   "subject": "Chemistry",
+   "ord": 16,
+   "grade": 12,
+   "name": "Organic Compounds Containing Halogens",
+   "removed": false,
+   "topics": {
+    "Haloalkanes": [
+     "haloalkanes-and-haloarenes/haloalkanes"
+    ],
+    "Haloarenes": [
+     "haloalkanes-and-haloarenes/haloarenes"
+    ],
+    "Polyhalogen compounds": [
+     "haloalkanes-and-haloarenes/some-important-polyhalogens-compounds"
+    ]
+   }
+  },
+  {
+   "id": 38,
+   "subject": "Chemistry",
+   "ord": 17,
+   "grade": 12,
+   "name": "Organic Compounds Containing Oxygen",
+   "removed": false,
+   "topics": {
+    "Ethers": [
+     "alcohols-phenols-and-ethers/properties-preparation-and-uses-of-ethers"
+    ],
+    "Alcohols": [
+     "alcohols-phenols-and-ethers/properties-preparation-and-uses-of-alcohols"
+    ],
+    "Phenols": [
+     "alcohols-phenols-and-ethers/properties-preparation-and-uses-of-phenols"
+    ],
+    "Carboxylic acids": [
+     "aldehydes-ketones-and-carboxylic-acids/preparation-properties-and-uses-of-carboxylic-acids"
+    ],
+    "Preparation of aldehydes and ketones": [
+     "aldehydes-ketones-and-carboxylic-acids/preparation-methods-for-both-aldehydes-and-ketones"
+    ],
+    "Reactions of aldehydes": [
+     "aldehydes-ketones-and-carboxylic-acids/reactions-involving-aldehydes"
+    ],
+    "Reactions of aldehydes and ketones": [
+     "aldehydes-ketones-and-carboxylic-acids/chemical-reactions-for-aldehydes-and-ketones"
+    ],
+    "Preparation of aldehydes": [
+     "aldehydes-ketones-and-carboxylic-acids/method-of-preparation-for-aldehydes"
+    ],
+    "Tests for aldehydes and ketones": [
+     "aldehydes-ketones-and-carboxylic-acids/tests-for-aldehyde-and-ketones"
+    ]
+   }
+  },
+  {
+   "id": 39,
+   "subject": "Chemistry",
+   "ord": 18,
+   "grade": 12,
+   "name": "Organic Compounds Containing Nitrogen",
+   "removed": false,
+   "topics": {
+    "Diazonium salts and other nitrogen containing compounds": [
+     "compounds-containing-nitrogen/diazonium-salts-and-other-nitrogen-containing-compounds"
+    ],
+    "Aliphatic amines": [
+     "compounds-containing-nitrogen/aliphatic-amines"
+    ],
+    "Aromatic amines": [
+     "compounds-containing-nitrogen/aromatic-amines"
+    ]
+   }
+  },
+  {
+   "id": 40,
+   "subject": "Chemistry",
+   "ord": 19,
+   "grade": 12,
+   "name": "Biomolecules",
+   "removed": false,
+   "topics": {
+    "Proteins and enzymes": [
+     "biomolecules/proteins-and-enzymes"
+    ],
+    "Vitamins and nucleic acids": [
+     "biomolecules/vitamins-and-nucleic-acids"
+    ],
+    "Carbohydrates": [
+     "biomolecules/carbohydrates"
+    ]
+   }
+  },
+  {
+   "id": 41,
+   "subject": "Chemistry",
+   "ord": 20,
+   "grade": 11,
+   "name": "Principles Related to Practical Chemistry",
+   "removed": false,
+   "topics": {
+    "Preparation of organic and inorganic compounds": [
+     "practical-organic-chemistry/chemistry-involved-in-the-preparation-of-organic-and-inorganic-compounds"
+    ],
+    "Detection of extra elements and functional groups": [
+     "practical-organic-chemistry/detection-of-extra-elements-and-functional-groups"
+    ],
+    "Qualitative salt analysis": [
+     "practical-organic-chemistry/qualitative-salt-analysis"
+    ],
+    "Titrimetric experiments": [
+     "practical-organic-chemistry/chemistry-involved-in-titrimetric-experiments"
+    ],
+    "Physical chemistry experiments": [
+     "practical-organic-chemistry/experiments-involving-physical-chemistry"
+    ],
+    "Systematic analysis of cations": [
+     "salt-analysis/systematic-analysis-of-cations"
+    ],
+    "Chemical principles": [
+     "salt-analysis/chemical-principles"
+    ],
+    "Systematic analysis of anions": [
+     "salt-analysis/systematic-analysis-of-anions"
+    ],
+    "Flame and charcoal tests": [
+     "salt-analysis/flame-and-charcoal-tests"
+    ],
+    "Preliminary tests": [
+     "salt-analysis/preliminary-tests"
+    ],
+    "Introduction to qualitative analysis": [
+     "salt-analysis/introduction-to-qualitative-analysis"
+    ]
+   }
+  },
+  {
+   "id": 42,
+   "subject": "Chemistry",
+   "ord": 21,
+   "grade": 11,
+   "name": "States of Matter",
+   "removed": true,
+   "topics": {
+    "Ideal gas equation": [
+     "gaseous-state/ideal-gas-equation"
+    ],
+    "Kinetic theory of gases": [
+     "gaseous-state/kinetic-theory-of-gases"
+    ],
+    "Real gas and van der Waals equation": [
+     "gaseous-state/real-gas-and-van-der-walls-equation"
+    ],
+    "Maxwell's distribution of speed": [
+     "gaseous-state/maxwells-distribution-of-speed"
+    ],
+    "Dalton's law of partial pressure": [
+     "gaseous-state/daltons-law-of-partial-pressure"
+    ],
+    "Gas laws": [
+     "gaseous-state/gas-laws"
+    ],
+    "Critical phenomenon and liquefaction": [
+     "gaseous-state/critical-phenomenon-and-liquefaction"
+    ],
+    "Crystal structure of solids": [
+     "solid-state/crystal-structure-of-solids"
+    ],
+    "Structure of ionic compounds": [
+     "solid-state/structure-of-ionic-compounds"
+    ],
+    "Defects in crystals": [
+     "solid-state/defects-in-crystal"
+    ],
+    "Close packing in crystals": [
+     "solid-state/close-packing-in-crystals"
+    ],
+    "Types of solids and their properties": [
+     "solid-state/type-of-solids-and-their-properties"
+    ],
+    "Interstitial voids": [
+     "solid-state/interestitial-voids"
+    ]
+   }
+  },
+  {
+   "id": 43,
+   "subject": "Chemistry",
+   "ord": 22,
+   "grade": 11,
+   "name": "Surface Chemistry",
+   "removed": true,
+   "topics": {
+    "Adsorption": [
+     "surface-chemistry/adsorption"
+    ],
+    "Colloids": [
+     "surface-chemistry/colloids"
+    ],
+    "Catalysis": [
+     "surface-chemistry/catalysis"
+    ]
+   }
+  },
+  {
+   "id": 44,
+   "subject": "Chemistry",
+   "ord": 23,
+   "grade": 11,
+   "name": "General Principles and Processes of Isolation of Metals",
+   "removed": true,
+   "topics": {
+    "Extraction of metals": [
+     "isolation-of-elements/extractions-of-metals"
+    ],
+    "Concentration of ore": [
+     "isolation-of-elements/concentration-of-ore"
+    ],
+    "Refining or purification of metal": [
+     "isolation-of-elements/refining-or-purification-of-metal"
+    ],
+    "Minerals and ores": [
+     "isolation-of-elements/minerals-and-ores"
+    ],
+    "Ellingham diagram": [
+     "isolation-of-elements/ellingham-diagram"
+    ]
+   }
+  },
+  {
+   "id": 45,
+   "subject": "Chemistry",
+   "ord": 24,
+   "grade": 11,
+   "name": "Hydrogen",
+   "removed": true,
+   "topics": {
+    "Hard and soft water": [
+     "hydrogen/hard-and-soft-water"
+    ],
+    "Preparation and properties of hydrogen": [
+     "hydrogen/preparation-and-properties-of-hydrogen"
+    ],
+    "Hydrogen peroxide": [
+     "hydrogen/hydrogen-peroxide"
+    ],
+    "Water and heavy water": [
+     "hydrogen/water-and-heavy-water"
+    ],
+    "Hydrides": [
+     "hydrogen/hydrides"
+    ]
+   }
+  },
+  {
+   "id": 46,
+   "subject": "Chemistry",
+   "ord": 25,
+   "grade": 11,
+   "name": "s-Block Elements",
+   "removed": true,
+   "topics": {
+    "Physicochemical trends in alkali metals": [
+     "s-block-elements/physiochemical-trends-in-alkali-metals"
+    ],
+    "Compounds of alkali metals": [
+     "s-block-elements/compounds-of-alkali-metals"
+    ],
+    "Physicochemical trends in alkaline earth metals": [
+     "s-block-elements/physiochemical-trends-in-alkaline-earth-metals"
+    ],
+    "Compounds of alkaline earth metals": [
+     "s-block-elements/compounds-of-alkaline-earth-metals"
+    ]
+   }
+  },
+  {
+   "id": 47,
+   "subject": "Chemistry",
+   "ord": 26,
+   "grade": 11,
+   "name": "Environmental Chemistry",
+   "removed": true,
+   "topics": {
+    "Air pollution": [
+     "environmental-chemistry/air-pollution"
+    ],
+    "Environmental pollution": [
+     "environmental-chemistry/environmental-pollution"
+    ],
+    "Water pollution": [
+     "environmental-chemistry/water-pollution"
+    ],
+    "Soil pollution": [
+     "environmental-chemistry/soil-pollution"
+    ]
+   }
+  },
+  {
+   "id": 48,
+   "subject": "Chemistry",
+   "ord": 27,
+   "grade": 11,
+   "name": "Polymers",
+   "removed": true,
+   "topics": {
+    "Uses": [
+     "polymers/uses-of-polymers"
+    ],
+    "Classification, preparation and properties": [
+     "polymers/classification-preparations-and-properties-of-polymers"
+    ]
+   }
+  },
+  {
+   "id": 49,
+   "subject": "Chemistry",
+   "ord": 28,
+   "grade": 11,
+   "name": "Chemistry in Everyday Life",
+   "removed": true,
+   "topics": {
+    "Chemicals in medicines": [
+     "chemistry-in-everyday-life/chemicals-in-medicines"
+    ],
+    "Cleansing agents": [
+     "chemistry-in-everyday-life/cleansing-agents"
+    ],
+    "Chemicals in foods": [
+     "chemistry-in-everyday-life/chemicals-in-foods"
+    ]
+   }
+  },
+  {
+   "id": 50,
+   "subject": "Maths",
+   "ord": 1,
+   "grade": 11,
+   "name": "Sets, Relations and Functions",
+   "removed": false,
+   "topics": {
+    "Symmetric, transitive and reflexive relations": [
+     "sets-and-relations/symmetric-transitive-and-reflexive-properties"
+    ],
+    "Venn diagram": [
+     "sets-and-relations/venn-diagram"
+    ],
+    "Number of sets and relations": [
+     "sets-and-relations/number-of-sets-and-relations"
+    ],
+    "Periodic functions": [
+     "functions/periodic-functions"
+    ],
+    "Functions: domain": [
+     "functions/domain"
+    ],
+    "Even and odd functions": [
+     "functions/even-and-odd-functions"
+    ],
+    "Classification of functions": [
+     "functions/classification-of-functions"
+    ],
+    "Functional equations": [
+     "functions/functional-equations"
+    ],
+    "Functions: range": [
+     "functions/range"
+    ],
+    "Composite functions": [
+     "functions/composite-functions"
+    ],
+    "Inverse functions": [
+     "functions/inverse-functions"
+    ]
+   }
+  },
+  {
+   "id": 51,
+   "subject": "Maths",
+   "ord": 2,
+   "grade": 11,
+   "name": "Complex Numbers and Quadratic Equations",
+   "removed": false,
+   "topics": {
+    "Algebra of complex numbers": [
+     "complex-numbers/algebra-of-complex-numbers"
+    ],
+    "Argument of complex numbers": [
+     "complex-numbers/argument-of-complex-numbers"
+    ],
+    "Applications of complex numbers in coordinate geometry": [
+     "complex-numbers/applications-of-complex-numbers-in-coordinate-geometry"
+    ],
+    "De Moivre's theorem": [
+     "complex-numbers/de-moivres-theorem"
+    ],
+    "Cube roots of unity": [
+     "complex-numbers/cube-roots-of-unity"
+    ],
+    "Modulus of complex numbers": [
+     "complex-numbers/modulus-of-complex-numbers"
+    ],
+    "Nth roots of unity": [
+     "complex-numbers/nth-roots-of-unity"
+    ],
+    "Conjugate of complex numbers": [
+     "complex-numbers/conjugate-of-complex-numbers"
+    ],
+    "Square root of a complex number": [
+     "complex-numbers/square-root-of-a-complex-number"
+    ],
+    "Modulus equations": [
+     "quadratic-equation-and-inequalities/modulus-function"
+    ],
+    "Relation between roots and coefficients": [
+     "quadratic-equation-and-inequalities/relation-between-roots-and-coefficients"
+    ],
+    "Inequalities": [
+     "quadratic-equation-and-inequalities/inequalities"
+    ],
+    "Common roots": [
+     "quadratic-equation-and-inequalities/common-roots"
+    ],
+    "Nature of roots": [
+     "quadratic-equation-and-inequalities/nature-of-roots"
+    ],
+    "Graph and sign of quadratic expression": [
+     "quadratic-equation-and-inequalities/graph-and-sign-of-quadratic-expression"
+    ],
+    "Range of quadratic expression": [
+     "quadratic-equation-and-inequalities/range-of-quadratic-expression"
+    ],
+    "Location of roots": [
+     "quadratic-equation-and-inequalities/location-of-roots"
+    ],
+    "Greatest integer and fractional part functions": [
+     "quadratic-equation-and-inequalities/greatest-integer-and-fractional-part-functions"
+    ],
+    "Algebraic equations of higher degree": [
+     "quadratic-equation-and-inequalities/algebraic-equations-of-higher-degree"
+    ],
+    "Logarithmic equations": [
+     "logarithm/logarithmic-equations"
+    ],
+    "Logarithm inequalities": [
+     "logarithm/logarithm-inequalities"
+    ]
+   }
+  },
+  {
+   "id": 52,
+   "subject": "Maths",
+   "ord": 3,
+   "grade": 12,
+   "name": "Matrices and Determinants",
+   "removed": false,
+   "topics": {
+    "Expansion of determinant": [
+     "matrices-and-determinants/expansion-of-determinant"
+    ],
+    "Multiplication of matrices": [
+     "matrices-and-determinants/multiplication-of-matrices"
+    ],
+    "Systems of linear equations": [
+     "matrices-and-determinants/solutions-of-system-of-linear-equations-in-two-or-three-variables-using-determinants-and-matrices"
+    ],
+    "Inverse of a matrix": [
+     "matrices-and-determinants/inverse-of-a-matrix"
+    ],
+    "Operations on matrices": [
+     "matrices-and-determinants/operations-on-matrices"
+    ],
+    "Properties of determinants": [
+     "matrices-and-determinants/properties-of-determinants"
+    ],
+    "Trace of a matrix": [
+     "matrices-and-determinants/trace-of-a-matrix"
+    ],
+    "Basics of matrices": [
+     "matrices-and-determinants/basic-of-matrix"
+    ],
+    "Symmetric and skew symmetric matrices": [
+     "matrices-and-determinants/symmetric-and-skew-symmetric-matrices"
+    ],
+    "Transpose of a matrix": [
+     "matrices-and-determinants/transpose-of-a-matrix"
+    ],
+    "Adjoint of a matrix": [
+     "matrices-and-determinants/adjoint-of-a-matrix"
+    ]
+   }
+  },
+  {
+   "id": 53,
+   "subject": "Maths",
+   "ord": 4,
+   "grade": 11,
+   "name": "Permutations and Combinations",
+   "removed": false,
+   "topics": {
+    "Conditional permutations": [
+     "permutations-and-combinations/conditional-permutations"
+    ],
+    "Divisibility of numbers": [
+     "permutations-and-combinations/divisibility-of-numbers"
+    ],
+    "Conditional combinations": [
+     "permutations-and-combinations/conditional-combinations"
+    ],
+    "Circular permutations": [
+     "permutations-and-combinations/circular-permutations"
+    ],
+    "Number of combinations": [
+     "permutations-and-combinations/number-of-combinations"
+    ],
+    "Number of permutations": [
+     "permutations-and-combinations/number-of-permutations"
+    ],
+    "Factorial": [
+     "permutations-and-combinations/factorial"
+    ],
+    "Application of permutations and combination in geometry": [
+     "permutations-and-combinations/application-of-permutations-and-combination-in-geometry"
+    ],
+    "Derangement": [
+     "permutations-and-combinations/dearrangement"
+    ],
+    "Sum of numbers": [
+     "permutations-and-combinations/sum-of-numbers"
+    ]
+   }
+  },
+  {
+   "id": 54,
+   "subject": "Maths",
+   "ord": 5,
+   "grade": 11,
+   "name": "Binomial Theorem and Its Simple Applications",
+   "removed": false,
+   "topics": {
+    "Binomial coefficients": [
+     "binomial-theorem/problems-based-on-binomial-co-efficient-and-collection-of-binomial-co-efficient"
+    ],
+    "General term": [
+     "binomial-theorem/general-term"
+    ],
+    "Binomial theorem for any index": [
+     "binomial-theorem/binomial-theorem-for-any-index"
+    ],
+    "Negative and fractional index": [
+     "binomial-theorem/negative-and-fractional-index"
+    ],
+    "Middle term": [
+     "binomial-theorem/middle-term"
+    ],
+    "Divisibility and remainders": [
+     "binomial-theorem/divisibility-concept-and-remainder-concept"
+    ],
+    "Integral and fractional part of a number": [
+     "binomial-theorem/integral-and-fractional-part-of-a-number"
+    ],
+    "Multinomial theorem": [
+     "binomial-theorem/multinomial-theorem"
+    ]
+   }
+  },
+  {
+   "id": 55,
+   "subject": "Maths",
+   "ord": 6,
+   "grade": 11,
+   "name": "Sequence and Series",
+   "removed": false,
+   "topics": {
+    "Geometric progression": [
+     "sequences-and-series/geometric-progression"
+    ],
+    "Arithmetic progression": [
+     "sequences-and-series/arithmetic-progression"
+    ],
+    "Summation of series": [
+     "sequences-and-series/summation-of-series"
+    ],
+    "Harmonic progression": [
+     "sequences-and-series/harmonic-progression"
+    ],
+    "AM, GM and HM": [
+     "sequences-and-series/am-gm-and-hm"
+    ],
+    "Arithmetico geometric progression": [
+     "sequences-and-series/arithmetico-geometric-progression"
+    ]
+   }
+  },
+  {
+   "id": 56,
+   "subject": "Maths",
+   "ord": 7,
+   "grade": 11,
+   "name": "Limit, Continuity and Differentiability",
+   "removed": false,
+   "topics": {
+    "Limits of trigonometric functions": [
+     "limits-continuity-and-differentiability/limits-of-trigonometric-functions"
+    ],
+    "Limits of exponential functions": [
+     "limits-continuity-and-differentiability/limits-of-exponential-functions"
+    ],
+    "Limits of algebraic functions": [
+     "limits-continuity-and-differentiability/limits-of-algebric-function",
+     "definite-integration/limits-of-algebric-function"
+    ],
+    "Limits of logarithmic functions": [
+     "limits-continuity-and-differentiability/limits-of-logarithmic-functions"
+    ],
+    "Continuity": [
+     "limits-continuity-and-differentiability/continuity"
+    ],
+    "Differentiability": [
+     "limits-continuity-and-differentiability/differentiability"
+    ],
+    "Existence of limits": [
+     "limits-continuity-and-differentiability/existance-of-limits"
+    ],
+    "Differentiation of implicit function": [
+     "differentiation/differentiation-of-implicit-function"
+    ],
+    "Successive differentiation": [
+     "differentiation/successive-differentiation"
+    ],
+    "Differentiation of logarithmic function": [
+     "differentiation/differentiation-of-logarithmic-function"
+    ],
+    "Differentiation of composite function": [
+     "differentiation/differentiation-of-composite-function"
+    ],
+    "Methods of differentiation": [
+     "differentiation/methods-of-differentiation"
+    ],
+    "Differentiation of inverse trigonometric function": [
+     "differentiation/differentiation-of-inverse-trigonometric-function"
+    ],
+    "Differentiation of a function with respect to another function": [
+     "differentiation/differentiation-of-a-function-with-respect-to-another-function"
+    ],
+    "Differentiation of parametric function": [
+     "differentiation/differentiation-of-parametric-function"
+    ],
+    "Maxima and minima": [
+     "application-of-derivatives/maxima-and-minima"
+    ],
+    "Mean value theorem": [
+     "application-of-derivatives/mean-value-theorem"
+    ],
+    "Rate of change of quantity": [
+     "application-of-derivatives/rate-of-change-of-quantity"
+    ],
+    "Tangents and normals": [
+     "application-of-derivatives/tangent-and-normal"
+    ],
+    "Monotonicity": [
+     "application-of-derivatives/monotonicity"
+    ],
+    "Nature of roots using derivatives": [
+     "application-of-derivatives/nature-of-roots"
+    ]
+   }
+  },
+  {
+   "id": 57,
+   "subject": "Maths",
+   "ord": 8,
+   "grade": 12,
+   "name": "Integral Calculus",
+   "removed": false,
+   "topics": {
+    "Standard integral": [
+     "indefinite-integrals/standard-integral"
+    ],
+    "Integration by substitution": [
+     "indefinite-integrals/integration-by-substitution"
+    ],
+    "Integration by parts": [
+     "indefinite-integrals/integration-by-parts"
+    ],
+    "Integration by partial fraction": [
+     "indefinite-integrals/integration-by-partial-fraction"
+    ],
+    "Definite integral as a limit of sum": [
+     "definite-integration/definite-integral-as-a-limit-of-sum"
+    ],
+    "Properties of definite integration": [
+     "definite-integration/properties-of-definite-integration"
+    ],
+    "Leibnitz rule": [
+     "definite-integration/newton-lebnitz-rule-of-differentiation"
+    ],
+    "Area bounded between the curves": [
+     "area-under-the-curves/area-bounded-between-the-curves"
+    ],
+    "Area under simple curves in standard forms": [
+     "area-under-the-curves/area-under-simple-curves-in-standard-forms"
+    ]
+   }
+  },
+  {
+   "id": 58,
+   "subject": "Maths",
+   "ord": 9,
+   "grade": 12,
+   "name": "Differential Equations",
+   "removed": false,
+   "topics": {
+    "Separation of variables and homogeneous equations": [
+     "differential-equations/solution-of-differential-equations-by-method-of-separation-variables-and-homogeneous"
+    ],
+    "Order and degree": [
+     "differential-equations/order-and-degree"
+    ],
+    "Linear differential equations": [
+     "differential-equations/linear-differential-equations"
+    ],
+    "Formation of differential equations": [
+     "differential-equations/formation-of-differential-equations"
+    ]
+   }
+  },
+  {
+   "id": 59,
+   "subject": "Maths",
+   "ord": 10,
+   "grade": 11,
+   "name": "Co-ordinate Geometry",
+   "removed": false,
+   "topics": {
+    "Straight lines: pair of straight lines": [
+     "straight-lines-and-pair-of-straight-lines/pair-of-straight-lines"
+    ],
+    "Straight lines: locus": [
+     "straight-lines-and-pair-of-straight-lines/locus"
+    ],
+    "Straight lines: distance formula": [
+     "straight-lines-and-pair-of-straight-lines/distance-formula"
+    ],
+    "Straight lines: forms of the equation": [
+     "straight-lines-and-pair-of-straight-lines/various-forms-of-straight-line"
+    ],
+    "Straight lines: centres of a triangle": [
+     "straight-lines-and-pair-of-straight-lines/centers-of-triangle"
+    ],
+    "Straight lines: position of a point with respect to a line": [
+     "straight-lines-and-pair-of-straight-lines/position-of-a-point-with-respect-to-a-line"
+    ],
+    "Straight lines: angle bisector": [
+     "straight-lines-and-pair-of-straight-lines/angle-bisector"
+    ],
+    "Straight lines: area of a triangle and collinearity": [
+     "straight-lines-and-pair-of-straight-lines/area-of-triangle-and-condition-of-collinearity"
+    ],
+    "Straight lines: section formula": [
+     "straight-lines-and-pair-of-straight-lines/section-formula"
+    ],
+    "Straight lines: distance of a point from a line": [
+     "straight-lines-and-pair-of-straight-lines/distance-of-a-point-from-a-line"
+    ],
+    "Straight lines: angle between two lines": [
+     "straight-lines-and-pair-of-straight-lines/angle-between-two-lines"
+    ],
+    "Straight lines: family of lines": [
+     "straight-lines-and-pair-of-straight-lines/family-of-straight-line"
+    ],
+    "Straight lines: concurrency": [
+     "straight-lines-and-pair-of-straight-lines/condition-of-concurrency"
+    ],
+    "Circle: chord with a given middle point": [
+     "circle/chord-with-a-given-middle-point"
+    ],
+    "Circle: pair of tangents": [
+     "circle/pair-of-tangents"
+    ],
+    "Circle: basic theorems": [
+     "circle/basic-theorems-of-a-circle"
+    ],
+    "Circle: family of circles": [
+     "circle/family-of-circle"
+    ],
+    "Circle: common tangents and position of two circles": [
+     "circle/number-of-common-tangents-and-position-of-two-circle"
+    ],
+    "Circle: orthogonality of two circles": [
+     "circle/orthogonality-of-two-circles"
+    ],
+    "Circle: radical axis": [
+     "circle/radical-axis"
+    ],
+    "Circle: intercepts": [
+     "circle/intercepts-of-a-circle"
+    ],
+    "Circle: position of a point": [
+     "circle/position-of-a-point-with-respect-to-circle"
+    ],
+    "Circle: tangent and normal": [
+     "circle/tangent-and-normal"
+    ],
+    "Circle: chord of contact": [
+     "circle/chord-of-contact"
+    ],
+    "Circle: director circle": [
+     "circle/director-circle"
+    ],
+    "Circle: parametric form": [
+     "circle/parametric-form-of-a-circle"
+    ],
+    "Parabola: common tangent": [
+     "parabola/common-tangent"
+    ],
+    "Parabola: normal": [
+     "parabola/normal-to-parabola"
+    ],
+    "Parabola: chord": [
+     "parabola/chord-of-parabola"
+    ],
+    "Parabola: locus": [
+     "parabola/locus"
+    ],
+    "Parabola: definition and parametric form": [
+     "parabola/question-based-on-basic-definition-and-parametric-representation"
+    ],
+    "Parabola: tangent": [
+     "parabola/tangent-to-parabola"
+    ],
+    "Parabola: chord of contact": [
+     "parabola/chord-of-contact"
+    ],
+    "Parabola: position of a point and chord joining two points": [
+     "parabola/position-of-point-and-chord-joining-of-two-points"
+    ],
+    "Parabola: pair of tangents": [
+     "parabola/pair-of-tangents"
+    ],
+    "Ellipse: definition and parametric form": [
+     "ellipse/question-based-on-basic-definition-and-parametric-representation"
+    ],
+    "Ellipse: common tangent": [
+     "ellipse/common-tangent"
+    ],
+    "Ellipse: position of a point and chord joining two points": [
+     "ellipse/position-of-point-and-chord-joining-of-two-points"
+    ],
+    "Ellipse: locus": [
+     "ellipse/locus"
+    ],
+    "Ellipse: tangent": [
+     "ellipse/tangent-to-ellipse"
+    ],
+    "Ellipse: normal": [
+     "ellipse/normal-to-ellipse"
+    ],
+    "Ellipse: chord": [
+     "ellipse/chord-of-ellipse"
+    ],
+    "Hyperbola: definition and parametric form": [
+     "hyperbola/question-based-on-basic-definition-and-parametric-representation"
+    ],
+    "Hyperbola: tangent": [
+     "hyperbola/tangent-to-hyperbola"
+    ],
+    "Hyperbola: normal": [
+     "hyperbola/normal-to-hyperbola"
+    ],
+    "Hyperbola: locus": [
+     "hyperbola/locus"
+    ],
+    "Hyperbola: common tangent": [
+     "hyperbola/common-tangent"
+    ],
+    "Hyperbola: position of a point and chord joining two points": [
+     "hyperbola/position-of-point-and-chord-joining-of-two-points"
+    ]
+   }
+  },
+  {
+   "id": 60,
+   "subject": "Maths",
+   "ord": 11,
+   "grade": 11,
+   "name": "Three Dimensional Geometry",
+   "removed": false,
+   "topics": {
+    "Lines and plane": [
+     "3d-geometry/lines-and-plane"
+    ],
+    "Plane in space": [
+     "3d-geometry/plane-in-space"
+    ],
+    "Direction cosines and direction ratios of a line": [
+     "3d-geometry/direction-cosines-and-direction-ratios-of-a-line"
+    ],
+    "Lines in space": [
+     "3d-geometry/lines-in-space"
+    ]
+   }
+  },
+  {
+   "id": 61,
+   "subject": "Maths",
+   "ord": 12,
+   "grade": 12,
+   "name": "Vector Algebra",
+   "removed": false,
+   "topics": {}
+  },
+  {
+   "id": 62,
+   "subject": "Maths",
+   "ord": 13,
+   "grade": 11,
+   "name": "Statistics and Probability",
+   "removed": false,
+   "topics": {
+    "Mean, median and mode": [
+     "statistics/calculation-of-mean-median-and-mode-of-grouped-and-ungrouped-data"
+    ],
+    "Standard deviation, variance and mean deviation": [
+     "statistics/calculation-of-standard-deviation-variance-and-mean-deviation-of-grouped-and-ungrouped-data"
+    ],
+    "Venn diagrams and set theory": [
+     "probability/venn-diagram-and-set-theory"
+    ],
+    "Binomial distribution": [
+     "probability/binomial-distribution"
+    ],
+    "Classical definition of probability": [
+     "probability/classical-defininition-of-probability"
+    ],
+    "Probability distribution of a random variable": [
+     "probability/probability-distribution-of-a-random-variable"
+    ],
+    "Conditional probability and multiplication theorem": [
+     "probability/conditional-probability-and-multiplication-theorem"
+    ],
+    "Problems using permutations and combinations": [
+     "probability/permutation-and-combination-based-problem"
+    ],
+    "Total probability theorem": [
+     "probability/total-probability-theorem"
+    ],
+    "Bayes' theorem": [
+     "probability/bayes-theorem"
+    ]
+   }
+  },
+  {
+   "id": 63,
+   "subject": "Maths",
+   "ord": 14,
+   "grade": 11,
+   "name": "Trigonometry",
+   "removed": false,
+   "topics": {
+    "Addition and subtraction formula": [
+     "trigonometric-ratio-and-identites/addition-and-subtraction-formula"
+    ],
+    "Range of trigonometric functions": [
+     "trigonometric-ratio-and-identites/range-of-trigonometric-functions"
+    ],
+    "Fundamental identities": [
+     "trigonometric-ratio-and-identites/fundamental-identities"
+    ],
+    "Multiple and sub multiple angle formula": [
+     "trigonometric-ratio-and-identites/multiple-and-sub-multiple-angle-formula"
+    ],
+    "Transformation formula": [
+     "trigonometric-ratio-and-identites/transformation-formula"
+    ],
+    "Trigonometric series": [
+     "trigonometric-ratio-and-identites/trigonometric-series"
+    ],
+    "Summation series problems": [
+     "trigonometric-ratio-and-identites/summation-series-problems"
+    ],
+    "Trigonometric ratio of standard angles": [
+     "trigonometric-ratio-and-identites/trigonometric-ratio-of-standard-angles"
+    ],
+    "Reduction formula": [
+     "trigonometric-ratio-and-identites/reduction-formula"
+    ],
+    "Basic definition of trigonometric function": [
+     "trigonometric-ratio-and-identites/basic-definition-of-trigonometric-function"
+    ],
+    "Solving trigonometric equations": [
+     "trigonometric-functions-and-equations/solving-trigonometric-equations"
+    ],
+    "General and principal solutions": [
+     "trigonometric-functions-and-equations/general-solution-and-principal-solution-of-the-equation"
+    ],
+    "Properties of inverse trigonometric functions": [
+     "inverse-trigonometric-functions/properties-of-inverse-trigonometric-functions"
+    ],
+    "Domain and range of inverse trigonometric functions": [
+     "inverse-trigonometric-functions/domain-and-range-of-inverse-trigonometric-functions"
+    ],
+    "Principal value of inverse trigonometric functions": [
+     "inverse-trigonometric-functions/principal-value-of-inverse-trigonometric-functions"
+    ],
+    "Sums of inverse trigonometric series": [
+     "inverse-trigonometric-functions/sum-upto-n-terms-and-infinite-terms-of-inverse-series"
+    ],
+    "Triangle: cosine rule": [
+     "properties-of-triangle/cosine-rule"
+    ],
+    "Triangle: excircle": [
+     "properties-of-triangle/ex-circle"
+    ],
+    "Triangle: half-angle formulae": [
+     "properties-of-triangle/half-angle-formulae"
+    ],
+    "Triangle: median and angle bisector": [
+     "properties-of-triangle/mediun-and-angle-bisector"
+    ],
+    "Triangle: area": [
+     "properties-of-triangle/area-of-triangle"
+    ],
+    "Triangle: circumcentre, incentre and orthocentre": [
+     "properties-of-triangle/circumcenter-incenter-and-orthocenter"
+    ],
+    "Triangle: sine rule": [
+     "properties-of-triangle/sine-rule"
+    ],
+    "Heights and distances": [
+     "height-and-distance/height-and-distance"
+    ]
+   }
+  },
+  {
+   "id": 64,
+   "subject": "Maths",
+   "ord": 15,
+   "grade": 11,
+   "name": "Mathematical Induction",
+   "removed": true,
+   "topics": {
+    "Mathematical induction": [
+     "mathematical-induction/mathematical-induction"
+    ]
+   }
+  },
+  {
+   "id": 65,
+   "subject": "Maths",
+   "ord": 16,
+   "grade": 11,
+   "name": "Mathematical Reasoning",
+   "removed": true,
+   "topics": {
+    "Logical statement": [
+     "mathematical-reasoning/logical-statement"
+    ],
+    "Logical connectives": [
+     "mathematical-reasoning/logical-connectives"
+    ]
+   }
+  }
+ ],
+ "questions": {
+  "rByu0QDKKp5o61i5MeBIg": "wave-optics/huygens-principle-and-interference-of-light",
+  "KjHbGHIUUDcEtDcMMJDhA": "atoms-and-nuclei/nucleus-and-radioactivity",
+  "B4SJs5QM7Oud7DEasbGg0": "dual-nature-of-radiation/davisson-and-germer-experiment",
+  "QyY5tvPQX162wkpPztnDL": "geometrical-optics/optical-instruments",
+  "fIicltwmGB2wA4IGnhQaO": "geometrical-optics/refraction-tir-and-prism",
+  "W6J6BOuqyJpf6x29absRg": "magnetic-properties-of-matter/magnetic-properties-of-matter",
+  "m9e5j9zk": "some-basic-concepts-of-chemistry/concentration-terms",
+  "jaoe38c1lse7p62x": "basics-of-organic-chemistry/purification-of-organic-compounds",
+  "lv2es2sk": "basics-of-organic-chemistry/purification-of-organic-compounds",
+  "m6rm3m4v": "basics-of-organic-chemistry/purification-of-organic-compounds",
+  "lsaofgdj": "haloalkanes-and-haloarenes/some-important-polyhalogens-compounds",
+  "lvc58edm": "haloalkanes-and-haloarenes/some-important-polyhalogens-compounds"
+ }
+}

@@ -1,0 +1,47 @@
+[Unit]
+Description=WhalePrep, JEE Main practice
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=oiupoyt
+Group=oiupoyt
+WorkingDirectory=/home/oiupoyt/services/whaleprep
+Environment=WHALEPREP_ADDR=127.0.0.1:8222
+Environment=WHALEPREP_DB=/home/oiupoyt/services/whaleprep/app.db
+Environment=WHALEPREP_BANK=/home/oiupoyt/services/whaleprep/bank.db
+Environment=WHALEPREP_STATIC=/home/oiupoyt/services/whaleprep/assets
+# Two memory pools instead of one per core: about 15 MB less at the busiest, and no slower.
+Environment=MALLOC_ARENA_MAX=2
+# The public address, and the Google id and secret. See env.example.
+EnvironmentFile=/home/oiupoyt/services/whaleprep/whaleprep.env
+ExecStart=/home/oiupoyt/services/bin/whaleprep
+Restart=always
+RestartSec=3
+KillMode=mixed
+TimeoutStopSec=20
+MemoryHigh=100M
+MemoryMax=160M
+OOMScoreAdjust=100
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/oiupoyt/services/whaleprep
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+UMask=0077
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

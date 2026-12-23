@@ -1,0 +1,124 @@
+<!doctype html>
+<!-- Every shared part in both themes, for the later design pass.
+     Serve the repository root, then open this page:  python3 -m http.server 8300  ->  http://localhost:8300/docs/style.html -->
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WhalePrep style page</title>
+<link rel="stylesheet" href="../static/css/tokens.css">
+<link rel="stylesheet" href="../static/css/base.css">
+<link rel="stylesheet" href="../static/css/map.css">
+<script type="module" src="../static/js/theme.js"></script>
+<style>
+.pair { display: grid; gap: 20px; margin: 16px 0 48px; }
+.pair > div { padding: 16px; min-width: 0; }
+.pair.seas > div { padding: 0; }
+.pair .sea { height: 460px; }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
+.swatches i { display: block; height: 44px; border: 2px solid var(--line); }
+.stack > * + * { margin-top: 14px; }
+@media (min-width: 1100px) { .pair:not(.seas) { grid-template-columns: 1fr 1fr; } .pair > div { padding: 24px; } .pair .sea { height: 700px; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="app member">
+<header class="shell">
+  <a class="brand" href="#main"><img src="../static/whale.webp" alt="" width="38" height="22">WhalePrep</a>
+  <div class="top-slot"><span class="week-days" role="img" aria-label="3 of 5 days this week"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span></div>
+  <nav class="tabs" aria-label="Main">
+    <a href="#voyage" aria-current="page">Voyage</a><a href="#answers">Practice</a><a href="#forms">Papers</a><a class="desk" href="#rows">Mistakes</a><a class="last" href="#type">You</a>
+  </nav>
+  <button type="button" class="theme" data-theme-switch><span class="when-light">Dark<span class="long"> theme</span></span><span class="when-dark">Light<span class="long"> theme</span></span></button>
+</header>
+<main id="main" tabindex="-1">
+<div class="voyage" id="voyage">
+  <section class="sea" data-sea="Physics" data-kind="mixed" data-main></section>
+  <section class="voyage-next" aria-live="polite">
+    <p class="week"><span class="week-days" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span>3 of 5 days this week</p>
+    <h2 id="stop">Next stop: Rotational Motion</h2>
+    <p class="mute" id="why">You lost 14 marks here last week. Ten questions, about 15 minutes.</p>
+    <button type="button" class="btn btn-main btn-wide" id="grow">Start 10 questions</button>
+    <a class="row" href="#rows"><b>6 mistakes to retry</b><span>Right twice clears each one</span></a>
+    <a class="row" href="#rows"><b>Sit a real paper</b><span>7 April 2025, evening shift</span></a>
+  </section>
+</div>
+<div class="page">
+<p class="notice">Sample progress data throughout. The start button above plays the motion: the island grows and the whale moves on.</p>
+
+<h2 id="colours">Colours</h2>
+<template><div class="swatches" data-swatches></div></template>
+
+<h2 id="type">Type</h2>
+<template><div class="stack"><h1>Next stop: Optics</h1><h2>Your three weakest chapters</h2><h3>7 April 2025, evening shift</h3><p>Reading text is Source Sans 3. Each answer is marked at once with the worked solution. <a href="#type">A link in a sentence</a>.</p><p class="mute">Quieter text for reasons and details.</p></div></template>
+
+<h2 id="buttons">Buttons</h2>
+<template><div class="stack"><button type="button" class="btn btn-main btn-wide">Start 10 questions</button><div class="btns"><button type="button" class="btn">Back</button><button type="button" class="btn">Mark for review</button><button type="button" class="btn btn-solid">Save and next</button><button type="button" class="btn" disabled>Submit paper</button></div><button type="button" class="link">See the full breakdown</button></div></template>
+
+<h2 id="answers">Answers and feedback</h2>
+<template><div><progress class="bar" max="10" value="4" aria-label="Question 4 of 10"></progress><div class="rich" style="margin:14px 0"><p>A microscope is focused on an object at the bottom of a bucket. If liquid with refractive index \(\frac{5}{3}\) is poured inside the bucket, the microscope has to be raised by 30 cm to focus the object again. The height of the liquid in the bucket is:</p></div>
+<button type="button" class="opt"><i>A</i><span>50 cm</span></button><button type="button" class="opt pick" aria-pressed="true"><i>B</i><span>18 cm, picked</span></button><button type="button" class="opt good"><i>C</i><span>75 cm</span><b>Correct</b></button><button type="button" class="opt bad"><i>D</i><span>12 cm</span><b>Your answer</b></button>
+<div class="working rich"><p><b>Not quite, it is 75 cm.</b> The rise is the apparent shift: $$h\left(1-\frac{1}{\mu}\right)=h\left(1-\frac{3}{5}\right)=\frac{2h}{5}$$ Set \(\frac{2h}{5}=30\), so \(h=75\) cm.</p></div></div></template>
+
+<h2 id="messages">Messages and tags</h2>
+<template><div><p class="notice"><b>No mistakes to retry.</b> Wrong answers from practice and papers show up here the next day.</p><p class="notice good"><b>Correct.</b> This one is cleared.</p><p class="notice bad"><b>Kept on this device.</b> The connection dropped. Keep answering; it sends when you are back.</p><span class="tag">Not marked</span> <span class="tag tag-next">Next stop</span><div class="panel" style="margin-top:14px"><h3>A panel</h3><p>White surface for grouped content.</p></div></div></template>
+
+<h2 id="forms">Forms</h2>
+<template><div><label class="field"><span>Questions</span><input type="number" value="40" inputmode="numeric"><small>5 to 90</small></label><label class="field wrong"><span>Minutes</span><input type="number" value="500" inputmode="numeric" aria-invalid="true"><small>Choose between 5 and 180 minutes</small></label><label class="field"><span>Chapter</span><select><option>Purification and Characterisation of Organic Compounds</option></select></label><label class="pickbox"><input type="checkbox" checked>Only questions I have not seen</label><label class="opt"><input type="radio" name="r" checked><i>A</i><span>An answer built from a radio input</span></label><label class="opt"><input type="radio" name="r"><i>B</i><span>Arrow keys move between these</span></label></div></template>
+
+<h2 id="rows">Rows, week and table</h2>
+<template><div><p class="week"><span class="week-days" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span>3 of 5 days this week</p><a class="row" href="#rows"><b>6 mistakes to retry</b><span>Right twice clears each one</span></a><a class="row" href="#rows"><b>Sit a real paper</b><span>7 April 2025, evening shift</span></a><table class="table"><thead><tr><th scope="col">Subject</th><th scope="col">Right</th><th scope="col">Wrong</th></tr></thead><tbody><tr><th scope="row">Physics</th><td>14</td><td>6</td></tr><tr><th scope="row">Chemistry</th><td>17</td><td>3</td></tr></tbody></table></div></template>
+
+<h2>A sea with nothing explored</h2>
+<div class="pair seas"><div data-theme="light"><section class="sea" data-sea="Maths" data-kind="none"></section></div><div data-theme="dark"><section class="sea" data-sea="Maths" data-kind="none"></section></div></div>
+
+<h2>Long chapter names</h2>
+<div class="pair seas"><div data-theme="light"><section class="sea" data-sea="Chemistry" data-kind="mixed" data-at="12"></section></div><div data-theme="dark"><section class="sea" data-sea="Chemistry" data-kind="mixed" data-at="12"></section></div></div>
+</div>
+</main>
+</div>
+<script type="module">
+import { mountSea } from '../static/js/sea.js';
+import { renderMath } from '../static/js/math.js';
+import { UNITS } from '../tests/js/units.mjs';
+
+let group = 0;
+for (const t of document.querySelectorAll('template')) {
+  const pair = Object.assign(document.createElement('div'), { className: 'pair' });
+  for (const theme of ['light', 'dark']) {
+    const side = document.createElement('div');
+    side.dataset.theme = theme;
+    side.append(t.content.cloneNode(true));
+    group++;
+    side.querySelectorAll('[name=r]').forEach(r => { r.name = 'r' + group; });
+    pair.append(side);
+  }
+  t.replaceWith(pair);
+}
+for (const s of document.querySelectorAll('[data-swatches]')) for (const [name, v] of [['Abyss', 'abyss'], ['Deep', 'deep'], ['Shallows', 'shallows'], ['Foam', 'foam'], ['Sand', 'sand'], ['Lighthouse', 'sun'], ['Palm', 'palm'], ['Coral', 'coral'], ['Page', 'page'], ['Panel', 'panel'], ['Ink', 'ink'], ['Quiet ink', 'mute'], ['Sea, top', 'sea-top'], ['Sea, middle', 'sea-mid'], ['Sea, low', 'sea-low'], ['Working', 'note']]) {
+  const d = document.createElement('div'), i = document.createElement('i');
+  i.style.background = `var(--${v})`; d.append(i, name); s.append(d);
+}
+renderMath();
+
+const MIX = [4, 4, 4, 3, 2, 1, 0, 1, 0, 0, 2, 3, 0, 1, 0, 0, 0, 1, 0, 0], RIGHT = [null, 28, 47, 61, 82];
+const make = (subject, kind) => UNITS[subject].map((name, i) => { const stage = kind === 'none' ? 0 : MIX[i]; return { unit_id: i + 1, name, subject, stage, accuracy: RIGHT[stage], tries: stage * 9 }; });
+const words = ['Unexplored. Ten questions will find land.', 'You have landed. Keep going to grow it.', 'Growing. About half right lately.', 'Nearly there. A few more good sessions light the lighthouse.', 'Lighthouse lit. A quick check now and then keeps it on.'];
+for (const host of document.querySelectorAll('[data-sea]')) {
+  const main = 'main' in host.dataset, at = main ? 4 : +(host.dataset.at || 1), subject = host.dataset.sea;
+  let islands = make(subject, host.dataset.kind);
+  const kit = mountSea(host, { subject, islands, current: at, next: host.dataset.kind === 'none' ? at : at + 1, level: main ? 1 : 3, onPick: main ? o => { document.querySelector('#stop').textContent = o.name; document.querySelector('#why').textContent = words[o.stage]; } : undefined });
+  if (main) {
+    let step = 0;
+    document.querySelector('#grow').addEventListener('click', () => {
+      const n = at + 1 + step++ % 8;
+      islands = islands.map(o => (o.unit_id === n && o.stage < 4 ? { ...o, stage: o.stage + 1, accuracy: RIGHT[o.stage + 1], tries: o.tries + 10 } : o));
+      kit.update({ islands, current: n, next: n + 1 });
+    });
+  }
+}
+document.documentElement.dataset.ready = '1';
+</script>
+</body>
+</html>
