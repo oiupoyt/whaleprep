@@ -1,6 +1,62 @@
 {
- "about": "Figures taken from NTA's own question papers in place of the source's. Each question was matched to NTA's by text, one to one within its paper, and every cut and option order was looked at by a person or model. 'nta_key' is the value in NTA's final answer key; 'answer' is the same answer as our option letter or number. 'refused' were matched but failed a check. Boxes are left, top, right, bottom in the image pdftohtml writes. Source: National Testing Agency, Government of India.",
+ "about": "Figures taken from NTA's own question papers in place of the source's. Each question was matched to NTA's by text, one to one within its paper, and every cut and option order was looked at by a person or model. 'nta_key' is the value in NTA's final answer key; 'answer' is the same answer as our option letter or number. The January 2020 papers print no question ids, so their question numbers are given, and the 2020 keys are copies from other sites (see DATA.md). 'refused' were matched but failed a check. Boxes are left, top, right, bottom in the image pdftohtml writes. Source: National Testing Agency, Government of India.",
  "papers": {
+  "Paper_20200509203411": {
+   "paper": "JEE Main 2020 (Online) 8th January Morning Slot",
+   "address": "https://nta.ac.in/Download/ExamPaper/Paper_20200509203411.pdf"
+  },
+  "Paper_20200509203441": {
+   "paper": "JEE Main 2020 (Online) 8th January Evening Slot",
+   "address": "https://nta.ac.in/Download/ExamPaper/Paper_20200509203441.pdf"
+  },
+  "Paper_20200509203520": {
+   "paper": "JEE Main 2020 (Online) 9th January Morning Slot",
+   "address": "https://nta.ac.in/Download/ExamPaper/Paper_20200509203520.pdf"
+  },
+  "Paper_20200509203555": {
+   "paper": "JEE Main 2020 (Online) 9th January Evening Slot",
+   "address": "https://nta.ac.in/Download/ExamPaper/Paper_20200509203555.pdf"
+  },
+  "Paper_20201105052840": {
+   "paper": "JEE Main 2020 (Online) 2nd September Morning Slot",
+   "address": "https://nta.ac.in/Download/ExamPaper/Paper_20201105052840.pdf"
+  },
+  "Paper_20201105053318": {
+   "paper": "JEE Main 2020 (Online) 2nd September Evening Slot",
+   "address": "https://nta.ac.in/Download/ExamPaper/Paper_20201105053318.pdf"
+  },
+  "Paper_20201105053528": {
+   "paper": "JEE Main 2020 (Online) 3rd September Morning Slot",
+   "address": "https://nta.ac.in/Download/ExamPaper/Paper_20201105053528.pdf"
+  },
+  "Paper_20201105053648": {
+   "paper": "JEE Main 2020 (Online) 3rd September Evening Slot",
+   "address": "https://nta.ac.in/Download/ExamPaper/Paper_20201105053648.pdf"
+  },
+  "Paper_20201105053734": {
+   "paper": "JEE Main 2020 (Online) 4th September Morning Slot",
+   "address": "https://nta.ac.in/Download/ExamPaper/Paper_20201105053734.pdf"
+  },
+  "Paper_20201105053904": {
+   "paper": "JEE Main 2020 (Online) 4th September Evening Slot",
+   "address": "https://nta.ac.in/Download/ExamPaper/Paper_20201105053904.pdf"
+  },
+  "Paper_20201105053943": {
+   "paper": "JEE Main 2020 (Online) 5th September Morning Slot",
+   "address": "https://nta.ac.in/Download/ExamPaper/Paper_20201105053943.pdf"
+  },
+  "Paper_20201105054030": {
+   "paper": "JEE Main 2020 (Online) 5th September Evening Slot",
+   "address": "https://nta.ac.in/Download/ExamPaper/Paper_20201105054030.pdf"
+  },
+  "Paper_20201105054105": {
+   "paper": "JEE Main 2020 (Online) 6th September Morning Slot",
+   "address": "https://nta.ac.in/Download/ExamPaper/Paper_20201105054105.pdf"
+  },
+  "Paper_20201105054135": {
+   "paper": "JEE Main 2020 (Online) 6th September Evening Slot",
+   "address": "https://nta.ac.in/Download/ExamPaper/Paper_20201105054135.pdf"
+  },
   "Paper_20210322114016": {
    "paper": "JEE Main 2021 (Online) 24th February Morning Shift",
    "address": "https://nta.ac.in/Download/ExamPaper/Paper_20210322114016.pdf"
@@ -347,6 +403,44 @@
   }
  },
  "questions": {
+  "04Yjag2oAmcOdIfR8Ljgy2xukfaxvhsl": {
+   "pdf": "Paper_20201105053904",
+   "nta_question": "40503611251",
+   "nta_key": "20.00",
+   "answer": "20",
+   "stem": [
+    {
+     "image": "p-26_4.jpg",
+     "box": [
+      11,
+      139,
+      206,
+      313
+     ],
+     "file": "04Yjag2oAmcOdIfR8Ljgy2xu-stem1-f0f345ad.webp"
+    }
+   ],
+   "options": {}
+  },
+  "0R4b2NlAgBuAi8shPnjgy2xukf25phlh": {
+   "pdf": "Paper_20201105053528",
+   "nta_question": "40503610900",
+   "nta_key": "40503639663",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-67_1.jpg",
+     "box": [
+      6,
+      95,
+      247,
+      469
+     ],
+     "file": "0R4b2NlAgBuAi8shPnjgy2xu-stem1-e674b1f9.webp"
+    }
+   ],
+   "options": {}
+  },
   "19nbBbCnM7kQT1i5FF1kltbpb4s": {
    "pdf": "Paper_20210322123630",
    "nta_question": "70819119071",
@@ -6306,7 +6400,8 @@
       253,
       375
      ],
-     "file": "1l6i3ffcb-stem1-0577cdff.webp"
+     "shaded": true,
+     "file": "1l6i3ffcb-stem1-f682b144.webp"
     }
    ],
    "options": {}
@@ -6695,7 +6790,8 @@
       353,
       500
      ],
-     "file": "1l6ko6d13-stem1-4ec604ad.webp"
+     "shaded": true,
+     "file": "1l6ko6d13-stem1-8a04f06e.webp"
     }
    ],
    "options": {}
@@ -6840,7 +6936,8 @@
       189,
       282
      ],
-     "file": "1l6mab4jz-stem1-52aa9a29.webp"
+     "shaded": true,
+     "file": "1l6mab4jz-stem1-0e1d5775.webp"
     }
    ],
    "options": {}
@@ -6922,7 +7019,8 @@
       251,
       233
      ],
-     "file": "1l6mbpdo0-stem1-15728072.webp"
+     "shaded": true,
+     "file": "1l6mbpdo0-stem1-71c19e17.webp"
     }
    ],
    "options": {}
@@ -6941,7 +7039,8 @@
       261,
       574
      ],
-     "file": "1l6mbrtzb-stem1-33bc45a0.webp"
+     "shaded": true,
+     "file": "1l6mbrtzb-stem1-007346d0.webp"
     }
    ],
    "options": {}
@@ -7457,7 +7556,8 @@
       223,
       226
      ],
-     "file": "1l6p43wr0-stem1-047d5ebd.webp"
+     "shaded": true,
+     "file": "1l6p43wr0-stem1-d06285a3.webp"
     }
    ],
    "options": {
@@ -10682,6 +10782,93 @@
    ],
    "options": {}
   },
+  "1ym8Ufjf4ERdX6s42Ajgy2xuketzv183": {
+   "pdf": "Paper_20201105053734",
+   "nta_question": "40503611168",
+   "nta_key": "40503640569",
+   "answer": "D",
+   "stem": [
+    {
+     "image": "p-23_1.jpg",
+     "box": [
+      16,
+      222,
+      150,
+      338
+     ],
+     "file": "1ym8Ufjf4ERdX6s42Ajgy2xu-stem1-1f1a94d2.webp"
+    }
+   ],
+   "options": {}
+  },
+  "23BdQWEDHcd9ZwMZljjgy2xukfg6tbnz": {
+   "pdf": "Paper_20201105053943",
+   "nta_question": "40503611763",
+   "nta_key": "40503642589",
+   "answer": "B",
+   "stem": [
+    {
+     "image": "p-11_1.jpg",
+     "box": [
+      7,
+      250,
+      146,
+      355
+     ],
+     "file": "23BdQWEDHcd9ZwMZljjgy2xu-stem1-e5186f8c.webp"
+    }
+   ],
+   "options": {}
+  },
+  "29FpNiTZ1Zk3JyyQdR7k9k2k5hgt5ci": {
+   "pdf": "Paper_20200509203441",
+   "nta_question": "question 13",
+   "nta_key": "option 3",
+   "answer": "B",
+   "stem": [],
+   "options": {
+    "A": {
+     "image": "p-26_5.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      153
+     ],
+     "file": "29FpNiTZ1Zk3JyyQdR7k9k2k-A-c4aa4f06.webp"
+    },
+    "B": {
+     "image": "p-26_4.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      148
+     ],
+     "file": "29FpNiTZ1Zk3JyyQdR7k9k2k-B-2f6f11b6.webp"
+    },
+    "C": {
+     "image": "p-26_3.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      147
+     ],
+     "file": "29FpNiTZ1Zk3JyyQdR7k9k2k-C-0e8fdc1d.webp"
+    },
+    "D": {
+     "image": "p-26_2.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      143
+     ],
+     "file": "29FpNiTZ1Zk3JyyQdR7k9k2k-D-54a17cd3.webp"
+    }
+   }
+  },
   "2LbXX7whEM9Ql7uD281kmj86o5j": {
    "pdf": "Paper_20211018171717",
    "nta_question": "8643513380",
@@ -10707,6 +10894,137 @@
     }
    }
   },
+  "2San0gkpPqtZNXmtsbjgy2xukfjfemc7": {
+   "pdf": "Paper_20201105053943",
+   "nta_question": "40503611797",
+   "nta_key": "40503642712",
+   "answer": "C",
+   "stem": [],
+   "options": {
+    "A": {
+     "image": "p-50_2.jpg",
+     "file": "2San0gkpPqtZNXmtsbjgy2xu-A-d528d4a2.webp"
+    },
+    "B": {
+     "image": "p-50_3.jpg",
+     "file": "2San0gkpPqtZNXmtsbjgy2xu-B-306aee88.webp"
+    },
+    "C": {
+     "image": "p-50_4.jpg",
+     "file": "2San0gkpPqtZNXmtsbjgy2xu-C-9934b7c7.webp"
+    },
+    "D": {
+     "image": "p-50_5.jpg",
+     "file": "2San0gkpPqtZNXmtsbjgy2xu-D-5e9b6765.webp"
+    }
+   }
+  },
+  "2bUcZfoSEZl3hlttTAjgy2xukf7ty2am": {
+   "pdf": "Paper_20201105053734",
+   "nta_question": "40503611196",
+   "nta_key": "40503640667",
+   "answer": "A",
+   "stem": [
+    {
+     "image": "p-69_1.jpg",
+     "box": [
+      9,
+      96,
+      311,
+      313
+     ],
+     "file": "2bUcZfoSEZl3hlttTAjgy2xu-stem1-432f69dd.webp"
+    }
+   ],
+   "options": {}
+  },
+  "387eAeopEkCP9blfALjgy2xukfaw5rij": {
+   "pdf": "Paper_20201105053904",
+   "nta_question": "40503611235",
+   "nta_key": "40503640794",
+   "answer": "B",
+   "stem": [
+    {
+     "image": "p-6_6.jpg",
+     "box": [
+      12,
+      6,
+      163,
+      150
+     ],
+     "file": "387eAeopEkCP9blfALjgy2xu-stem1-3b6454fe.webp"
+    }
+   ],
+   "options": {}
+  },
+  "3IHS4G6RTcILZNfZnl7k9k2k5gwb5n8": {
+   "pdf": "Paper_20200509203411",
+   "nta_question": "question 18",
+   "nta_key": "option 4",
+   "answer": "C",
+   "stem": [],
+   "options": {
+    "A": {
+     "image": "p-38_2.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      140
+     ],
+     "file": "3IHS4G6RTcILZNfZnl7k9k2k-A-c12650e8.webp"
+    },
+    "B": {
+     "image": "p-38_4.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      140
+     ],
+     "file": "3IHS4G6RTcILZNfZnl7k9k2k-B-bbce779c.webp"
+    },
+    "C": {
+     "image": "p-38_5.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      145
+     ],
+     "file": "3IHS4G6RTcILZNfZnl7k9k2k-C-e325c7f8.webp"
+    },
+    "D": {
+     "image": "p-38_3.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      144
+     ],
+     "file": "3IHS4G6RTcILZNfZnl7k9k2k-D-44afc32b.webp"
+    }
+   }
+  },
+  "3RjkvkyLxiJH3UeKaI7k9k2k5hh7cpw": {
+   "pdf": "Paper_20200509203441",
+   "nta_question": "question 11",
+   "nta_key": "option 2",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-20_6.jpg",
+     "box": [
+      15,
+      119,
+      211,
+      220
+     ],
+     "file": "3RjkvkyLxiJH3UeKaI7k9k2k-stem1-efa1b6e5.webp"
+    }
+   ],
+   "options": {}
+  },
   "3h9rsgxff6fwc92zST1klt2rjao": {
    "pdf": "Paper_20210322123630",
    "nta_question": "70819119032",
@@ -10725,6 +11043,71 @@
     }
    ],
    "options": {}
+  },
+  "3we6V8BsX7efGEzb5rjgy2xukfrmar8l": {
+   "pdf": "Paper_20201105054105",
+   "nta_question": "40503611458",
+   "nta_key": "40503641550",
+   "answer": "A",
+   "stem": [
+    {
+     "image": "p-4_1.jpg",
+     "box": [
+      15,
+      174,
+      158,
+      317
+     ],
+     "file": "3we6V8BsX7efGEzb5rjgy2xu-stem1-c95cac2f.webp"
+    }
+   ],
+   "options": {}
+  },
+  "456Rz39rS88wBtpTAHjgy2xukf266vkg": {
+   "pdf": "Paper_20201105053528",
+   "nta_question": "40503610894",
+   "nta_key": "40503639641",
+   "answer": "D",
+   "stem": [],
+   "options": {
+    "B": {
+     "image": "p-57_9.jpg",
+     "file": "456Rz39rS88wBtpTAHjgy2xu-B-a0e61b6e.webp"
+    },
+    "C": {
+     "image": "p-58_1.jpg",
+     "file": "456Rz39rS88wBtpTAHjgy2xu-C-6a236b59.webp"
+    },
+    "D": {
+     "image": "p-58_2.jpg",
+     "file": "456Rz39rS88wBtpTAHjgy2xu-D-64df994f.webp"
+    }
+   }
+  },
+  "4CgySbYagkP7F8xIJrjgy2xukfrs17g8": {
+   "pdf": "Paper_20201105054105",
+   "nta_question": "40503611464",
+   "nta_key": "40503641574",
+   "answer": "D",
+   "stem": [],
+   "options": {
+    "A": {
+     "image": "p-12_2.jpg",
+     "file": "4CgySbYagkP7F8xIJrjgy2xu-A-aac8532f.webp"
+    },
+    "B": {
+     "image": "p-12_4.jpg",
+     "file": "4CgySbYagkP7F8xIJrjgy2xu-B-13115277.webp"
+    },
+    "C": {
+     "image": "p-12_5.jpg",
+     "file": "4CgySbYagkP7F8xIJrjgy2xu-C-65b15d13.webp"
+    },
+    "D": {
+     "image": "p-12_3.jpg",
+     "file": "4CgySbYagkP7F8xIJrjgy2xu-D-41669010.webp"
+    }
+   }
   },
   "4J2JMncafkZuGsDoO01klt2zt3w": {
    "pdf": "Paper_20210322123630",
@@ -10852,6 +11235,44 @@
     }
    }
   },
+  "5mKUuQk25RkPbz6GJfjgy2xukevgx2oo": {
+   "pdf": "Paper_20201105052840",
+   "nta_question": "40503610600",
+   "nta_key": "40503638643",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-74_1.jpg",
+     "box": [
+      6,
+      36,
+      320,
+      285
+     ],
+     "file": "5mKUuQk25RkPbz6GJfjgy2xu-stem1-fb320339.webp"
+    }
+   ],
+   "options": {}
+  },
+  "6MH3vpqjhWVta17zsEjgy2xukevh31bd": {
+   "pdf": "Paper_20201105052840",
+   "nta_question": "40503610586",
+   "nta_key": "40503638587",
+   "answer": "A",
+   "stem": [
+    {
+     "image": "p-51_1.jpg",
+     "box": [
+      18,
+      70,
+      284,
+      328
+     ],
+     "file": "6MH3vpqjhWVta17zsEjgy2xu-stem1-446b33ef.webp"
+    }
+   ],
+   "options": {}
+  },
   "6fCurmHX8XxbNl9yVO1kmipketj": {
    "pdf": "Paper_20211018171615",
    "nta_question": "8643512263",
@@ -10905,6 +11326,25 @@
       215
      ],
      "file": "70QwNRAJ2CVkUM7kIp1kmki4-stem1-7e63df81.webp"
+    }
+   ],
+   "options": {}
+  },
+  "7DBJ4qBfeKvStWIpeOjgy2xukev0pl32": {
+   "pdf": "Paper_20201105052840",
+   "nta_question": "40503610559",
+   "nta_key": "40503638493",
+   "answer": "A",
+   "stem": [
+    {
+     "image": "p-7_1.jpg",
+     "box": [
+      9,
+      156,
+      162,
+      290
+     ],
+     "file": "7DBJ4qBfeKvStWIpeOjgy2xu-stem1-02a90860.webp"
     }
    ],
    "options": {}
@@ -10964,6 +11404,69 @@
     }
    }
   },
+  "8WmBQ0CKAt8pbtKHNMjgy2xukf3utaj9": {
+   "pdf": "Paper_20201105053648",
+   "nta_question": "40503611018",
+   "nta_key": "40503640061",
+   "answer": "B",
+   "stem": [
+    {
+     "image": "p-16_6.jpg",
+     "box": [
+      59,
+      173,
+      115,
+      230
+     ],
+     "file": "8WmBQ0CKAt8pbtKHNMjgy2xu-stem1-9b8acc5d.webp"
+    }
+   ],
+   "options": {}
+  },
+  "8fKTg6RVb0rwZw68XOjgy2xukevk0kxk": {
+   "pdf": "Paper_20201105052840",
+   "nta_question": "40503610599",
+   "nta_key": "40503638640",
+   "answer": "C",
+   "stem": [],
+   "options": {
+    "A": {
+     "image": "p-72_2.jpg",
+     "file": "8fKTg6RVb0rwZw68XOjgy2xu-A-77dc2d38.webp"
+    },
+    "B": {
+     "image": "p-72_5.jpg",
+     "file": "8fKTg6RVb0rwZw68XOjgy2xu-B-0ece4030.webp"
+    },
+    "C": {
+     "image": "p-72_4.jpg",
+     "file": "8fKTg6RVb0rwZw68XOjgy2xu-C-b5a770bd.webp"
+    },
+    "D": {
+     "image": "p-72_3.jpg",
+     "file": "8fKTg6RVb0rwZw68XOjgy2xu-D-7f8614b2.webp"
+    }
+   }
+  },
+  "8nttK9dx2a95wbB5gk7k9k2k5h6oii9": {
+   "pdf": "Paper_20200509203411",
+   "nta_question": "question 44",
+   "nta_key": "option 2",
+   "answer": "B",
+   "stem": [
+    {
+     "image": "p-80_5.jpg",
+     "box": [
+      6,
+      90,
+      168,
+      297
+     ],
+     "file": "8nttK9dx2a95wbB5gk7k9k2k-stem1-0c2cbe1c.webp"
+    }
+   ],
+   "options": {}
+  },
   "8vt2YCngI2nQxFRMNo1klukf8rq": {
    "pdf": "Paper_20210322122437",
    "nta_question": "70819121381",
@@ -10979,6 +11482,25 @@
       209
      ],
      "file": "8vt2YCngI2nQxFRMNo1klukf-stem1-4a9e9252.webp"
+    }
+   ],
+   "options": {}
+  },
+  "8ypOZGsRiLM86zl85D7k9k2k5if4zch": {
+   "pdf": "Paper_20200509203520",
+   "nta_question": "question 20",
+   "nta_key": "option 2",
+   "answer": "B",
+   "stem": [
+    {
+     "image": "p-42_1.jpg",
+     "box": [
+      14,
+      104,
+      190,
+      231
+     ],
+     "file": "8ypOZGsRiLM86zl85D7k9k2k-stem1-801133b2.webp"
     }
    ],
    "options": {}
@@ -11002,6 +11524,56 @@
    ],
    "options": {}
   },
+  "9bR7LLngJCY9Bc53BOjgy2xukf7tmox9": {
+   "pdf": "Paper_20201105053734",
+   "nta_question": "40503611194",
+   "nta_key": "40503640658",
+   "answer": "D",
+   "stem": [],
+   "options": {
+    "A": {
+     "image": "p-65_3.jpg",
+     "file": "9bR7LLngJCY9Bc53BOjgy2xu-A-fa7fbe78.webp"
+    },
+    "B": {
+     "image": "p-65_5.jpg",
+     "file": "9bR7LLngJCY9Bc53BOjgy2xu-B-c9a42890.webp"
+    },
+    "C": {
+     "image": "p-65_4.jpg",
+     "file": "9bR7LLngJCY9Bc53BOjgy2xu-C-6b57a161.webp"
+    },
+    "D": {
+     "image": "p-65_2.jpg",
+     "file": "9bR7LLngJCY9Bc53BOjgy2xu-D-6983946c.webp"
+    }
+   }
+  },
+  "9es9FKJsogZ8zetFKjjgy2xukf93vbhw": {
+   "pdf": "Paper_20201105053734",
+   "nta_question": "40503611199",
+   "nta_key": "40503640679",
+   "answer": "A",
+   "stem": [],
+   "options": {
+    "A": {
+     "image": "p-74_3.jpg",
+     "file": "9es9FKJsogZ8zetFKjjgy2xu-A-4fd27e78.webp"
+    },
+    "B": {
+     "image": "p-74_4.jpg",
+     "file": "9es9FKJsogZ8zetFKjjgy2xu-B-40f06105.webp"
+    },
+    "C": {
+     "image": "p-74_5.jpg",
+     "file": "9es9FKJsogZ8zetFKjjgy2xu-C-139435db.webp"
+    },
+    "D": {
+     "image": "p-74_2.jpg",
+     "file": "9es9FKJsogZ8zetFKjjgy2xu-D-cc0e1fd4.webp"
+    }
+   }
+  },
   "9gwONG3q1emhe2FEeg1kmj44n72": {
    "pdf": "Paper_20211018171717",
    "nta_question": "8643513353",
@@ -11017,6 +11589,108 @@
       351
      ],
      "file": "9gwONG3q1emhe2FEeg1kmj44-stem1-2464a12a.webp"
+    }
+   ],
+   "options": {}
+  },
+  "9n4izDnmpKulq847jOjgy2xukewfq87a": {
+   "pdf": "Paper_20201105052840",
+   "nta_question": "40503610605",
+   "nta_key": "5.00",
+   "answer": "5",
+   "stem": [
+    {
+     "image": "p-80_2.jpg",
+     "box": [
+      14,
+      71,
+      264,
+      197
+     ],
+     "file": "9n4izDnmpKulq847jOjgy2xu-stem1-7a709fc7.webp"
+    }
+   ],
+   "options": {}
+  },
+  "9nLXMWfGmnJhXCL0uDjgy2xukf23ezdn": {
+   "pdf": "Paper_20201105053528",
+   "nta_question": "40503610858",
+   "nta_key": "40503639511",
+   "answer": "A",
+   "stem": [
+    {
+     "image": "p-5_2.jpg",
+     "box": [
+      15,
+      273,
+      181,
+      375
+     ],
+     "shaded": true,
+     "file": "9nLXMWfGmnJhXCL0uDjgy2xu-stem1-7ed5ef89.webp"
+    }
+   ],
+   "options": {}
+  },
+  "A0YqhXuA1n1m3q3G9Ejgy2xukfcd054c": {
+   "pdf": "Paper_20201105053904",
+   "nta_question": "40503611264",
+   "nta_key": "40503640893",
+   "answer": "A",
+   "stem": [],
+   "options": {
+    "A": {
+     "image": "p-40_1.jpg",
+     "file": "A0YqhXuA1n1m3q3G9Ejgy2xu-A-499f9a8f.webp"
+    },
+    "B": {
+     "image": "p-40_2.jpg",
+     "file": "A0YqhXuA1n1m3q3G9Ejgy2xu-B-449767dd.webp"
+    },
+    "C": {
+     "image": "p-40_4.jpg",
+     "file": "A0YqhXuA1n1m3q3G9Ejgy2xu-C-1c453d40.webp"
+    },
+    "D": {
+     "image": "p-40_3.jpg",
+     "file": "A0YqhXuA1n1m3q3G9Ejgy2xu-D-8642db88.webp"
+    }
+   }
+  },
+  "A1UXoiLznn3BR7xzfR7k9k2k5in4qlp": {
+   "pdf": "Paper_20200509203520",
+   "nta_question": "question 4",
+   "nta_key": "option 1",
+   "answer": "A",
+   "stem": [
+    {
+     "image": "p-7_6.jpg",
+     "box": [
+      14,
+      10,
+      164,
+      123
+     ],
+     "file": "A1UXoiLznn3BR7xzfR7k9k2k-stem1-61e974ba.webp"
+    }
+   ],
+   "options": {}
+  },
+  "A2QvSLq161HSt2HT6J7k9k2k5inxn5k": {
+   "pdf": "Paper_20200509203520",
+   "nta_question": "question 22",
+   "nta_key": "15.00",
+   "answer": "15",
+   "stem": [
+    {
+     "image": "p-45_1.jpg",
+     "box": [
+      13,
+      197,
+      104,
+      280
+     ],
+     "file": "A2QvSLq161HSt2HT6J7k9k2k-stem1-69a9ccb7.webp"
     }
    ],
    "options": {}
@@ -11045,6 +11719,25 @@
      "file": "AATwZbXq05scQugf121kmhti-D-aca32031.webp"
     }
    }
+  },
+  "AZjNuv18b7swWvjg2kjgy2xukg0c52vn": {
+   "pdf": "Paper_20201105054135",
+   "nta_question": "40503611538",
+   "nta_key": "40503641827",
+   "answer": "A",
+   "stem": [
+    {
+     "image": "p-11_1.jpg",
+     "box": [
+      4,
+      262,
+      342,
+      334
+     ],
+     "file": "AZjNuv18b7swWvjg2kjgy2xu-stem1-2f487c0d.webp"
+    }
+   ],
+   "options": {}
   },
   "AdVxMyXjmWgWbeHlVF1kmlwsnez": {
    "pdf": "Paper_20211018172234",
@@ -11080,6 +11773,25 @@
       214
      ],
      "file": "Aejy47VGdRb9oO108b1kmkan-stem1-8a2394ef.webp"
+    }
+   ],
+   "options": {}
+  },
+  "B6rnc3FnyhJQQheeoU7k9k2k5hm9f0t": {
+   "pdf": "Paper_20200509203441",
+   "nta_question": "question 50",
+   "nta_key": "13.00 to 13.00",
+   "answer": "13",
+   "stem": [
+    {
+     "image": "p-92_3.jpg",
+     "box": [
+      9,
+      96,
+      282,
+      131
+     ],
+     "file": "B6rnc3FnyhJQQheeoU7k9k2k-stem1-09d9f48a.webp"
     }
    ],
    "options": {}
@@ -11120,6 +11832,64 @@
     }
    }
   },
+  "BvFrkxm8xP3oA7HspD7k9k2k5ic12hr": {
+   "pdf": "Paper_20200509203520",
+   "nta_question": "question 44",
+   "nta_key": "option 4",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-84_4.jpg",
+     "box": [
+      11,
+      69,
+      130,
+      127
+     ],
+     "file": "BvFrkxm8xP3oA7HspD7k9k2k-stem1-21c8bf35.webp"
+    },
+    {
+     "image": "p-84_4.jpg",
+     "box": [
+      11,
+      143,
+      131,
+      184
+     ],
+     "file": "BvFrkxm8xP3oA7HspD7k9k2k-stem2-1d04e6ad.webp"
+    },
+    {
+     "image": "p-84_4.jpg",
+     "box": [
+      11,
+      196,
+      133,
+      221
+     ],
+     "file": "BvFrkxm8xP3oA7HspD7k9k2k-stem3-cdeea341.webp"
+    }
+   ],
+   "options": {}
+  },
+  "CIDo9xfVAgZpEMJJ3Ijgy2xukf2c6lux": {
+   "pdf": "Paper_20201105053528",
+   "nta_question": "40503610899",
+   "nta_key": "40503639660",
+   "answer": "B",
+   "stem": [
+    {
+     "image": "p-65_1.jpg",
+     "box": [
+      6,
+      60,
+      336,
+      162
+     ],
+     "file": "CIDo9xfVAgZpEMJJ3Ijgy2xu-stem1-37a79e0a.webp"
+    }
+   ],
+   "options": {}
+  },
   "DjhGBA1mxMMWPJs61N1kmhnczqj": {
    "pdf": "Paper_20211018171447",
    "nta_question": "86435194",
@@ -11155,6 +11925,63 @@
      "file": "DjhGBA1mxMMWPJs61N1kmhnc-D-aa497fce.webp"
     }
    }
+  },
+  "DxIhix4LSp1PKXvWhOjgy2xukev0gy2l": {
+   "pdf": "Paper_20201105052840",
+   "nta_question": "40503610563",
+   "nta_key": "40503638510",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-14_1.jpg",
+     "box": [
+      9,
+      232,
+      95,
+      477
+     ],
+     "file": "DxIhix4LSp1PKXvWhOjgy2xu-stem1-4679c37d.webp"
+    }
+   ],
+   "options": {}
+  },
+  "E4yjF5kLSlxDZBoWYWjgy2xukf16jr4m": {
+   "pdf": "Paper_20201105053528",
+   "nta_question": "40503610866",
+   "nta_key": "40503639543",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-18_1.jpg",
+     "box": [
+      8,
+      121,
+      150,
+      257
+     ],
+     "file": "E4yjF5kLSlxDZBoWYWjgy2xu-stem1-36d2e343.webp"
+    }
+   ],
+   "options": {}
+  },
+  "E6I8tJQ5uMvamSrh93jgy2xukfrn8vv8": {
+   "pdf": "Paper_20201105054105",
+   "nta_question": "40503611459",
+   "nta_key": "40503641553",
+   "answer": "B",
+   "stem": [
+    {
+     "image": "p-5_6.jpg",
+     "box": [
+      13,
+      91,
+      110,
+      256
+     ],
+     "file": "E6I8tJQ5uMvamSrh93jgy2xu-stem1-aa5136c1.webp"
+    }
+   ],
+   "options": {}
   },
   "EKaV5tgy5LpJBSzVaQ1klrersrg": {
    "pdf": "Paper_20210322114016",
@@ -11215,6 +12042,101 @@
       471
      ],
      "file": "EYiu0hIf5D4ntdlTFE1kmipv-stem1-67bd2821.webp"
+    }
+   ],
+   "options": {}
+  },
+  "EkoqynS80fXyZUTglvjgy2xukeyak6di": {
+   "pdf": "Paper_20201105053318",
+   "nta_question": "40503610742",
+   "nta_key": "40503639123",
+   "answer": "D",
+   "stem": [
+    {
+     "image": "p-45_6.jpg",
+     "box": [
+      7,
+      168,
+      290,
+      378
+     ],
+     "file": "EkoqynS80fXyZUTglvjgy2xu-stem1-d6d39512.webp"
+    }
+   ],
+   "options": {}
+  },
+  "FguWwE6LXaiCXr0XXHjgy2xukfox5xhz": {
+   "pdf": "Paper_20201105054030",
+   "nta_question": "40503611873",
+   "nta_key": "40503642972",
+   "answer": "B",
+   "stem": [
+    {
+     "image": "p-53_1.jpg",
+     "box": [
+      24,
+      115,
+      293,
+      261
+     ],
+     "file": "FguWwE6LXaiCXr0XXHjgy2xu-stem1-8a739fde.webp"
+    }
+   ],
+   "options": {}
+  },
+  "FsZpKUQHnwDafSgIlwjgy2xukf9kgojo": {
+   "pdf": "Paper_20201105053734",
+   "nta_question": "40503611182",
+   "nta_key": "40503640613",
+   "answer": "D",
+   "stem": [
+    {
+     "image": "p-47_1.jpg",
+     "box": [
+      9,
+      6,
+      288,
+      189
+     ],
+     "file": "FsZpKUQHnwDafSgIlwjgy2xu-stem1-88b1c689.webp"
+    }
+   ],
+   "options": {}
+  },
+  "GHQulOrsKHJzMcocrh7k9k2k5h5o46m": {
+   "pdf": "Paper_20200509203411",
+   "nta_question": "question 26",
+   "nta_key": "option 2",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-49_2.jpg",
+     "box": [
+      10,
+      100,
+      138,
+      221
+     ],
+     "file": "GHQulOrsKHJzMcocrh7k9k2k-stem1-26789c74.webp"
+    }
+   ],
+   "options": {}
+  },
+  "GKMvkPtNqzarOhl79djgy2xukfga79hh": {
+   "pdf": "Paper_20201105053943",
+   "nta_question": "40503611757",
+   "nta_key": "40503642568",
+   "answer": "B",
+   "stem": [
+    {
+     "image": "p-3_1.jpg",
+     "box": [
+      12,
+      281,
+      208,
+      434
+     ],
+     "file": "GKMvkPtNqzarOhl79djgy2xu-stem1-ff4f4586.webp"
     }
    ],
    "options": {}
@@ -11318,6 +12240,25 @@
    ],
    "options": {}
   },
+  "HAw7elx2SfCdIOdGgZ7k9k2k5ifgabe": {
+   "pdf": "Paper_20200509203520",
+   "nta_question": "question 13",
+   "nta_key": "option 4",
+   "answer": "B",
+   "stem": [
+    {
+     "image": "p-28_1.jpg",
+     "box": [
+      12,
+      255,
+      196,
+      439
+     ],
+     "file": "HAw7elx2SfCdIOdGgZ7k9k2k-stem1-176b080e.webp"
+    }
+   ],
+   "options": {}
+  },
   "HBw8KBk3vF4Bcjh6p11kmhpfulc": {
    "pdf": "Paper_20211018171447",
    "nta_question": "864351116",
@@ -11333,6 +12274,44 @@
       291
      ],
      "file": "HBw8KBk3vF4Bcjh6p11kmhpf-stem1-352e42c0.webp"
+    }
+   ],
+   "options": {}
+  },
+  "HGmKedilh1JT1A1XVnjgy2xukexwn6da": {
+   "pdf": "Paper_20201105053318",
+   "nta_question": "40503610718",
+   "nta_key": "40503639041",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-18_1.jpg",
+     "box": [
+      10,
+      199,
+      210,
+      344
+     ],
+     "file": "HGmKedilh1JT1A1XVnjgy2xu-stem1-3fd9e844.webp"
+    }
+   ],
+   "options": {}
+  },
+  "HS8c9Kl8xOPLoLKfoRjgy2xukexz4olh": {
+   "pdf": "Paper_20201105053318",
+   "nta_question": "40503610729",
+   "nta_key": "8.00",
+   "answer": "8",
+   "stem": [
+    {
+     "image": "p-31_2.jpg",
+     "box": [
+      13,
+      147,
+      223,
+      309
+     ],
+     "file": "HS8c9Kl8xOPLoLKfoRjgy2xu-stem1-6a1cb89d.webp"
     }
    ],
    "options": {}
@@ -11375,6 +12354,25 @@
    ],
    "options": {}
   },
+  "HydtyOe5zKb5oswrCajgy2xukfaw9mzj": {
+   "pdf": "Paper_20201105053904",
+   "nta_question": "40503611249",
+   "nta_key": "40503640849",
+   "answer": "A",
+   "stem": [
+    {
+     "image": "p-23_6.jpg",
+     "box": [
+      12,
+      69,
+      319,
+      221
+     ],
+     "file": "HydtyOe5zKb5oswrCajgy2xu-stem1-433d2867.webp"
+    }
+   ],
+   "options": {}
+  },
   "I4GLr1CJdSBGJ5alDr1kludpfpx": {
    "pdf": "Paper_20210322120034",
    "nta_question": "70819120241",
@@ -11400,6 +12398,25 @@
     }
    }
   },
+  "IQCSaFT4VQpb0jBksd7k9k2k5hgj558": {
+   "pdf": "Paper_20200509203441",
+   "nta_question": "question 4",
+   "nta_key": "option 3",
+   "answer": "D",
+   "stem": [
+    {
+     "image": "p-8_1.jpg",
+     "box": [
+      28,
+      8,
+      140,
+      119
+     ],
+     "file": "IQCSaFT4VQpb0jBksd7k9k2k-stem1-167b1074.webp"
+    }
+   ],
+   "options": {}
+  },
   "Ib0wrCdscd7UvETY741kmipq0om": {
    "pdf": "Paper_20211018171615",
    "nta_question": "8643512275",
@@ -11418,6 +12435,115 @@
     }
    ],
    "options": {}
+  },
+  "J7XhJynYKhO6Kt8U3c7k9k2k5ll7yd1": {
+   "pdf": "Paper_20200509203555",
+   "nta_question": "question 39",
+   "nta_key": "option 1",
+   "answer": "A",
+   "stem": [
+    {
+     "image": "p-73_2.jpg",
+     "box": [
+      11,
+      72,
+      65,
+      179
+     ],
+     "file": "J7XhJynYKhO6Kt8U3c7k9k2k-stem1-62cb6563.webp"
+    },
+    {
+     "image": "p-73_2.jpg",
+     "box": [
+      185,
+      88,
+      232,
+      179
+     ],
+     "file": "J7XhJynYKhO6Kt8U3c7k9k2k-stem2-1b761443.webp"
+    },
+    {
+     "image": "p-73_2.jpg",
+     "box": [
+      11,
+      223,
+      111,
+      324
+     ],
+     "file": "J7XhJynYKhO6Kt8U3c7k9k2k-stem3-ae2c4970.webp"
+    },
+    {
+     "image": "p-73_2.jpg",
+     "box": [
+      185,
+      195,
+      231,
+      324
+     ],
+     "file": "J7XhJynYKhO6Kt8U3c7k9k2k-stem4-1c9e6262.webp"
+    }
+   ],
+   "options": {}
+  },
+  "JKASRVaA0a6bzYXrNb7k9k2k5if0iyr": {
+   "pdf": "Paper_20200509203520",
+   "nta_question": "question 7",
+   "nta_key": "option 1",
+   "answer": "B",
+   "stem": [
+    {
+     "image": "p-14_5.jpg",
+     "box": [
+      16,
+      139,
+      153,
+      257
+     ],
+     "file": "JKASRVaA0a6bzYXrNb7k9k2k-stem1-8eea1e20.webp"
+    }
+   ],
+   "options": {
+    "A": {
+     "image": "p-14_7.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      171
+     ],
+     "file": "JKASRVaA0a6bzYXrNb7k9k2k-A-5a1ad26f.webp"
+    },
+    "B": {
+     "image": "p-14_6.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      175
+     ],
+     "file": "JKASRVaA0a6bzYXrNb7k9k2k-B-c30dfec1.webp"
+    },
+    "C": {
+     "image": "p-15_1.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      176
+     ],
+     "file": "JKASRVaA0a6bzYXrNb7k9k2k-C-45c153c7.webp"
+    },
+    "D": {
+     "image": "p-15_2.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      176
+     ],
+     "file": "JKASRVaA0a6bzYXrNb7k9k2k-D-71e95666.webp"
+    }
+   }
   },
   "JKNPpVS6qPcPrmHVD11kmkirpnc": {
    "pdf": "Paper_20211018171831",
@@ -11455,6 +12581,31 @@
     }
    }
   },
+  "JoPrT1963OSJyrUgDdjgy2xukfcfo0h1": {
+   "pdf": "Paper_20201105053904",
+   "nta_question": "40503611270",
+   "nta_key": "40503640918",
+   "answer": "B",
+   "stem": [],
+   "options": {
+    "A": {
+     "image": "p-46_4.jpg",
+     "file": "JoPrT1963OSJyrUgDdjgy2xu-A-7b497b7c.webp"
+    },
+    "B": {
+     "image": "p-46_3.jpg",
+     "file": "JoPrT1963OSJyrUgDdjgy2xu-B-d90f45ce.webp"
+    },
+    "C": {
+     "image": "p-46_2.jpg",
+     "file": "JoPrT1963OSJyrUgDdjgy2xu-C-08723cb1.webp"
+    },
+    "D": {
+     "image": "p-46_5.jpg",
+     "file": "JoPrT1963OSJyrUgDdjgy2xu-D-57a681c6.webp"
+    }
+   }
+  },
   "JpR0IzNmoPTu3JVQ0u1kmhnwaeb": {
    "pdf": "Paper_20211018171447",
    "nta_question": "86435197",
@@ -11470,6 +12621,82 @@
       146
      ],
      "file": "JpR0IzNmoPTu3JVQ0u1kmhnw-stem1-997b5fe5.webp"
+    }
+   ],
+   "options": {}
+  },
+  "JrssBZ51hSXvZY2mV2jgy2xukev12neo": {
+   "pdf": "Paper_20201105052840",
+   "nta_question": "40503610560",
+   "nta_key": "40503638498",
+   "answer": "A",
+   "stem": [
+    {
+     "image": "p-9_1.jpg",
+     "box": [
+      11,
+      195,
+      141,
+      313
+     ],
+     "file": "JrssBZ51hSXvZY2mV2jgy2xu-stem1-28063c67.webp"
+    }
+   ],
+   "options": {}
+  },
+  "K1rfGc0ZrAXE9xaQZv7k9k2k5incl3m": {
+   "pdf": "Paper_20200509203520",
+   "nta_question": "question 6",
+   "nta_key": "option 3",
+   "answer": "D",
+   "stem": [
+    {
+     "image": "p-12_3.jpg",
+     "box": [
+      12,
+      199,
+      185,
+      297
+     ],
+     "file": "K1rfGc0ZrAXE9xaQZv7k9k2k-stem1-e0e47a51.webp"
+    }
+   ],
+   "options": {}
+  },
+  "KYVJx4P027p8LPWO8yjgy2xukexyzmwo": {
+   "pdf": "Paper_20201105053318",
+   "nta_question": "40503610726",
+   "nta_key": "10.00",
+   "answer": "10",
+   "stem": [
+    {
+     "image": "p-28_1.jpg",
+     "box": [
+      6,
+      218,
+      178,
+      298
+     ],
+     "file": "KYVJx4P027p8LPWO8yjgy2xu-stem1-af5187de.webp"
+    }
+   ],
+   "options": {}
+  },
+  "KfpWZam4pbxLkBtIVXjgy2xukfjbr0ts": {
+   "pdf": "Paper_20201105053943",
+   "nta_question": "40503611782",
+   "nta_key": "40503642651",
+   "answer": "D",
+   "stem": [
+    {
+     "image": "p-35_1.jpg",
+     "box": [
+      8,
+      71,
+      261,
+      184
+     ],
+     "file": "KfpWZam4pbxLkBtIVXjgy2xu-stem1-9d846de3.webp"
     }
    ],
    "options": {}
@@ -11493,6 +12720,25 @@
    ],
    "options": {}
   },
+  "LM7XqJdILqzykfSgXNjgy2xukfl4nvq9": {
+   "pdf": "Paper_20201105054030",
+   "nta_question": "40503611832",
+   "nta_key": "40503642820",
+   "answer": "D",
+   "stem": [
+    {
+     "image": "p-3_4.jpg",
+     "box": [
+      3,
+      133,
+      327,
+      232
+     ],
+     "file": "LM7XqJdILqzykfSgXNjgy2xu-stem1-22a7210c.webp"
+    }
+   ],
+   "options": {}
+  },
   "LfajMFMaeYC6rDKMnk1kmhtca0r": {
    "pdf": "Paper_20211018171447",
    "nta_question": "864351132",
@@ -11508,6 +12754,25 @@
       270
      ],
      "file": "LfajMFMaeYC6rDKMnk1kmhtc-stem1-10e3615a.webp"
+    }
+   ],
+   "options": {}
+  },
+  "LuC3xfssMR6de8ycfBjgy2xukfou6ral": {
+   "pdf": "Paper_20201105054030",
+   "nta_question": "40503611859",
+   "nta_key": "40503642916",
+   "answer": "D",
+   "stem": [
+    {
+     "image": "p-38_8.jpg",
+     "box": [
+      7,
+      39,
+      343,
+      237
+     ],
+     "file": "LuC3xfssMR6de8ycfBjgy2xu-stem1-036faa16.webp"
     }
    ],
    "options": {}
@@ -11546,6 +12811,25 @@
       214
      ],
      "file": "MP9cvsnFJdLp167J3x1kmhpb-stem1-bfb88dc4.webp"
+    }
+   ],
+   "options": {}
+  },
+  "MYfBE4uQklII9RvoaWjgy2xukexy21vc": {
+   "pdf": "Paper_20201105053318",
+   "nta_question": "40503610724",
+   "nta_key": "40503639065",
+   "answer": "D",
+   "stem": [
+    {
+     "image": "p-25_4.jpg",
+     "box": [
+      9,
+      93,
+      319,
+      196
+     ],
+     "file": "MYfBE4uQklII9RvoaWjgy2xu-stem1-301803c5.webp"
     }
    ],
    "options": {}
@@ -11643,6 +12927,118 @@
    ],
    "options": {}
   },
+  "NIE7Ke9JOo1hWLwkZejgy2xukfun274k": {
+   "pdf": "Paper_20201105054105",
+   "nta_question": "40503611499",
+   "nta_key": "40503641700",
+   "answer": "A",
+   "stem": [
+    {
+     "image": "p-55_1.jpg",
+     "box": [
+      11,
+      185,
+      174,
+      321
+     ],
+     "file": "NIE7Ke9JOo1hWLwkZejgy2xu-stem1-04deebe1.webp"
+    }
+   ],
+   "options": {}
+  },
+  "NMunNWfWOtf3IRdAgWjgy2xukf3u81sh": {
+   "pdf": "Paper_20201105053648",
+   "nta_question": "40503611009",
+   "nta_key": "40503640025",
+   "answer": "B",
+   "stem": [
+    {
+     "image": "p-6_1.jpg",
+     "box": [
+      18,
+      10,
+      135,
+      160
+     ],
+     "file": "NMunNWfWOtf3IRdAgWjgy2xu-stem1-b2d5ff70.webp"
+    }
+   ],
+   "options": {}
+  },
+  "NUVwRw0QZi8dZ06X17jgy2xukfrotzsx": {
+   "pdf": "Paper_20201105054105",
+   "nta_question": "40503611471",
+   "nta_key": "40503641601",
+   "answer": "B",
+   "stem": [
+    {
+     "image": "p-21_6.jpg",
+     "box": [
+      7,
+      196,
+      224,
+      302
+     ],
+     "file": "NUVwRw0QZi8dZ06X17jgy2xu-stem1-094ff09e.webp"
+    }
+   ],
+   "options": {}
+  },
+  "ORHXeUlrsLE7ptAwiHjgy2xukfosn6jf": {
+   "pdf": "Paper_20201105054030",
+   "nta_question": "40503611852",
+   "nta_key": "20.00",
+   "answer": "20",
+   "stem": [
+    {
+     "image": "p-30_1.jpg",
+     "box": [
+      8,
+      238,
+      95,
+      331
+     ],
+     "file": "ORHXeUlrsLE7ptAwiHjgy2xu-stem1-7f45af99.webp"
+    }
+   ],
+   "options": {}
+  },
+  "OSoxAYNkwTufwJ8RDXjgy2xukfi6yssv": {
+   "pdf": "Paper_20201105053943",
+   "nta_question": "40503611783",
+   "nta_key": "40503642657",
+   "answer": "D",
+   "stem": [
+    {
+     "image": "p-36_2.jpg",
+     "box": [
+      1,
+      64,
+      330,
+      142
+     ],
+     "file": "OSoxAYNkwTufwJ8RDXjgy2xu-stem1-32d40ccb.webp"
+    }
+   ],
+   "options": {
+    "A": {
+     "image": "p-36_3.jpg",
+     "file": "OSoxAYNkwTufwJ8RDXjgy2xu-A-a4b72ea6.webp"
+    },
+    "B": {
+     "image": "p-36_5.jpg",
+     "file": "OSoxAYNkwTufwJ8RDXjgy2xu-B-ce11f9ba.webp"
+    },
+    "C": {
+     "image": "p-36_4.jpg",
+     "file": "OSoxAYNkwTufwJ8RDXjgy2xu-C-4470b2c6.webp"
+    },
+    "D": {
+     "image": "p-36_6.jpg",
+     "file": "OSoxAYNkwTufwJ8RDXjgy2xu-D-8384adc3.webp"
+    }
+   }
+  },
   "OavNaE5a4W4jEIN4sj1klugtqbo": {
    "pdf": "Paper_20210322120034",
    "nta_question": "70819120259",
@@ -11662,6 +13058,25 @@
    ],
    "options": {}
   },
+  "OzEomHPTUr4lVTB0hqjgy2xukf6igngo": {
+   "pdf": "Paper_20201105053734",
+   "nta_question": "40503611159",
+   "nta_key": "40503640536",
+   "answer": "D",
+   "stem": [
+    {
+     "image": "p-7_5.jpg",
+     "box": [
+      7,
+      262,
+      316,
+      320
+     ],
+     "file": "OzEomHPTUr4lVTB0hqjgy2xu-stem1-b8f1f875.webp"
+    }
+   ],
+   "options": {}
+  },
   "P0mSdFAt73zFDvkBsM1kmkji9bo": {
    "pdf": "Paper_20211018171831",
    "nta_question": "8643513570",
@@ -11677,6 +13092,44 @@
       146
      ],
      "file": "P0mSdFAt73zFDvkBsM1kmkji-stem1-3c30b14c.webp"
+    }
+   ],
+   "options": {}
+  },
+  "PA8JFkDL20IZ471iR17k9k2k5kvsfoc": {
+   "pdf": "Paper_20200509203555",
+   "nta_question": "question 14",
+   "nta_key": "option 2",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-29_1.jpg",
+     "box": [
+      13,
+      253,
+      113,
+      363
+     ],
+     "file": "PA8JFkDL20IZ471iR17k9k2k-stem1-388c8d1b.webp"
+    }
+   ],
+   "options": {}
+  },
+  "PJDwCU0i2bqOK2YMYA7k9k2k5iogshu": {
+   "pdf": "Paper_20200509203520",
+   "nta_question": "question 25",
+   "nta_key": "12.00",
+   "answer": "12",
+   "stem": [
+    {
+     "image": "p-48_2.jpg",
+     "box": [
+      12,
+      169,
+      223,
+      254
+     ],
+     "file": "PJDwCU0i2bqOK2YMYA7k9k2k-stem1-3da4ff6f.webp"
     }
    ],
    "options": {}
@@ -11719,6 +13172,25 @@
    ],
    "options": {}
   },
+  "Pf4Deh0X6siHTFmGIp7k9k2k5gvxnv3": {
+   "pdf": "Paper_20200509203411",
+   "nta_question": "question 5",
+   "nta_key": "option 1",
+   "answer": "B",
+   "stem": [
+    {
+     "image": "p-10_3.jpg",
+     "box": [
+      21,
+      198,
+      253,
+      379
+     ],
+     "file": "Pf4Deh0X6siHTFmGIp7k9k2k-stem1-548a38fa.webp"
+    }
+   ],
+   "options": {}
+  },
   "Q34clvSr68zMRvgOr01klrhi7ds": {
    "pdf": "Paper_20210322114016",
    "nta_question": "70819115165",
@@ -11737,6 +13209,99 @@
     }
    ],
    "options": {}
+  },
+  "QYwru3oZrKqa5TggNXjgy2xukevk4ooe": {
+   "pdf": "Paper_20201105052840",
+   "nta_question": "40503610594",
+   "nta_key": "40503638618",
+   "answer": "D",
+   "stem": [
+    {
+     "image": "p-62_6.jpg",
+     "box": [
+      8,
+      69,
+      216,
+      150
+     ],
+     "file": "QYwru3oZrKqa5TggNXjgy2xu-stem1-7ad20fbe.webp"
+    }
+   ],
+   "options": {}
+  },
+  "QjYzHnJF90Rqpp6sSRjgy2xukfg7nq67": {
+   "pdf": "Paper_20201105053943",
+   "nta_question": "40503611772",
+   "nta_key": "40503642628",
+   "answer": "D",
+   "stem": [],
+   "options": {
+    "A": {
+     "image": "p-23_4.jpg",
+     "file": "QjYzHnJF90Rqpp6sSRjgy2xu-A-954f8f9a.webp"
+    },
+    "B": {
+     "image": "p-23_3.jpg",
+     "file": "QjYzHnJF90Rqpp6sSRjgy2xu-B-98ff3450.webp"
+    },
+    "C": {
+     "image": "p-23_2.jpg",
+     "file": "QjYzHnJF90Rqpp6sSRjgy2xu-C-36fcc5c6.webp"
+    },
+    "D": {
+     "image": "p-23_5.jpg",
+     "file": "QjYzHnJF90Rqpp6sSRjgy2xu-D-c62bc969.webp"
+    }
+   }
+  },
+  "Ql8hoht3jdmCkzmjUj7k9k2k5hkvdf5": {
+   "pdf": "Paper_20200509203441",
+   "nta_question": "question 44",
+   "nta_key": "option 2",
+   "answer": "D",
+   "stem": [],
+   "options": {
+    "A": {
+     "image": "p-83_1.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      252
+     ],
+     "file": "Ql8hoht3jdmCkzmjUj7k9k2k-A-b5969bde.webp"
+    },
+    "B": {
+     "image": "p-83_2.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      276
+     ],
+     "file": "Ql8hoht3jdmCkzmjUj7k9k2k-B-68876199.webp"
+    },
+    "C": {
+     "image": "p-82_5.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      252
+     ],
+     "file": "Ql8hoht3jdmCkzmjUj7k9k2k-C-3ae0e7d7.webp"
+    },
+    "D": {
+     "image": "p-82_6.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      255
+     ],
+     "file": "Ql8hoht3jdmCkzmjUj7k9k2k-D-89269d26.webp"
+    }
+   }
   },
   "QyNV06QndoSPsUZDwN1kmhp6rk2": {
    "pdf": "Paper_20211018171447",
@@ -11757,6 +13322,55 @@
    ],
    "options": {}
   },
+  "R17Owbz5Pp9laeznxp7k9k2k5id7pn5": {
+   "pdf": "Paper_20200509203520",
+   "nta_question": "question 39",
+   "nta_key": "option 4",
+   "answer": "A",
+   "stem": [],
+   "options": {
+    "A": {
+     "image": "p-72_2.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      134
+     ],
+     "file": "R17Owbz5Pp9laeznxp7k9k2k-A-91eff484.webp"
+    },
+    "B": {
+     "image": "p-71_7.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      140
+     ],
+     "file": "R17Owbz5Pp9laeznxp7k9k2k-B-d5c57476.webp"
+    },
+    "C": {
+     "image": "p-71_8.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      126
+     ],
+     "file": "R17Owbz5Pp9laeznxp7k9k2k-C-4ed92184.webp"
+    },
+    "D": {
+     "image": "p-72_1.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      134
+     ],
+     "file": "R17Owbz5Pp9laeznxp7k9k2k-D-4bde59f4.webp"
+    }
+   }
+  },
   "RE6l7z2cbCKAixju8T1kmiulz5l": {
    "pdf": "Paper_20211018171615",
    "nta_question": "8643512294",
@@ -11775,6 +13389,50 @@
     }
    ],
    "options": {}
+  },
+  "RwXPf82Y5CjdeEq3H27k9k2k5hkz5pa": {
+   "pdf": "Paper_20200509203441",
+   "nta_question": "question 27",
+   "nta_key": "option 3",
+   "answer": "A",
+   "stem": [
+    {
+     "image": "p-52_5.jpg",
+     "box": [
+      15,
+      179,
+      191,
+      318
+     ],
+     "file": "RwXPf82Y5CjdeEq3H27k9k2k-stem1-61601e4f.webp"
+    }
+   ],
+   "options": {}
+  },
+  "S6A7sBEKmpWziZ1aDBjgy2xukf9jphc2": {
+   "pdf": "Paper_20201105053734",
+   "nta_question": "40503611198",
+   "nta_key": "40503640677",
+   "answer": "C",
+   "stem": [],
+   "options": {
+    "A": {
+     "image": "p-72_4.jpg",
+     "file": "S6A7sBEKmpWziZ1aDBjgy2xu-A-d3549c7a.webp"
+    },
+    "B": {
+     "image": "p-72_3.jpg",
+     "file": "S6A7sBEKmpWziZ1aDBjgy2xu-B-76ccafd8.webp"
+    },
+    "C": {
+     "image": "p-72_5.jpg",
+     "file": "S6A7sBEKmpWziZ1aDBjgy2xu-C-3f84b4d4.webp"
+    },
+    "D": {
+     "image": "p-72_2.jpg",
+     "file": "S6A7sBEKmpWziZ1aDBjgy2xu-D-73c44002.webp"
+    }
+   }
   },
   "S9wqyyoVVI3UqM0yF51kmj42zit": {
    "pdf": "Paper_20211018171717",
@@ -11814,6 +13472,44 @@
    ],
    "options": {}
   },
+  "SDTw5rZDxIKzcesy2fjgy2xukeuurjeu": {
+   "pdf": "Paper_20201105052840",
+   "nta_question": "40503610566",
+   "nta_key": "40503638524",
+   "answer": "B",
+   "stem": [
+    {
+     "image": "p-20_1.jpg",
+     "box": [
+      12,
+      218,
+      115,
+      324
+     ],
+     "file": "SDTw5rZDxIKzcesy2fjgy2xu-stem1-a936b34a.webp"
+    }
+   ],
+   "options": {}
+  },
+  "SdtVDvgJi6waffHOI8jgy2xukf22whdt": {
+   "pdf": "Paper_20201105053528",
+   "nta_question": "40503610869",
+   "nta_key": "40503639553",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-23_5.jpg",
+     "box": [
+      13,
+      194,
+      209,
+      291
+     ],
+     "file": "SdtVDvgJi6waffHOI8jgy2xu-stem1-018bd716.webp"
+    }
+   ],
+   "options": {}
+  },
   "THPFuQY3PFoxFTm35v1klunu0he": {
    "pdf": "Paper_20210322122437",
    "nta_question": "70819121391",
@@ -11833,6 +13529,93 @@
    ],
    "options": {}
   },
+  "UZbTpLs7LFbcmlQe4b7k9k2k5ll44t0": {
+   "pdf": "Paper_20200509203555",
+   "nta_question": "question 30",
+   "nta_key": "option 1",
+   "answer": "B",
+   "stem": [
+    {
+     "image": "p-58_7.jpg",
+     "box": [
+      13,
+      112,
+      103,
+      188
+     ],
+     "file": "UZbTpLs7LFbcmlQe4b7k9k2k-stem1-92e1beba.webp"
+    }
+   ],
+   "options": {}
+  },
+  "Uk5jo9lSWF5Mw5SCiTjgy2xukf6jli25": {
+   "pdf": "Paper_20201105053734",
+   "nta_question": "40503611176",
+   "nta_key": "11.00",
+   "answer": "11",
+   "stem": [
+    {
+     "image": "p-38_1.jpg",
+     "box": [
+      16,
+      302,
+      135,
+      411
+     ],
+     "file": "Uk5jo9lSWF5Mw5SCiTjgy2xu-stem1-308e2b57.webp"
+    }
+   ],
+   "options": {}
+  },
+  "Ul6a8XxIG3rV1ThJDe7k9k2k5lk9cgr": {
+   "pdf": "Paper_20200509203555",
+   "nta_question": "question 43",
+   "nta_key": "option 3",
+   "answer": "C",
+   "stem": [],
+   "options": {
+    "A": {
+     "image": "p-80_8.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      112
+     ],
+     "file": "Ul6a8XxIG3rV1ThJDe7k9k2k-A-51fb8af3.webp"
+    },
+    "B": {
+     "image": "p-80_6.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      154
+     ],
+     "file": "Ul6a8XxIG3rV1ThJDe7k9k2k-B-76b29045.webp"
+    },
+    "C": {
+     "image": "p-80_7.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      137
+     ],
+     "file": "Ul6a8XxIG3rV1ThJDe7k9k2k-C-dc1acab5.webp"
+    },
+    "D": {
+     "image": "p-80_5.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      90
+     ],
+     "file": "Ul6a8XxIG3rV1ThJDe7k9k2k-D-ca87974c.webp"
+    }
+   }
+  },
   "UwBxxnTsfLvQVeZKog1kmm1esnl": {
    "pdf": "Paper_20211018172234",
    "nta_question": "8643515627",
@@ -11845,6 +13628,63 @@
      "file": "UwBxxnTsfLvQVeZKog1kmm1e-A-2b0e31cb.webp"
     }
    }
+  },
+  "V2KwCTHz3xQrdzKh1Q7k9k2k5hi0ix1": {
+   "pdf": "Paper_20200509203441",
+   "nta_question": "question 23",
+   "nta_key": "50.00",
+   "answer": "50",
+   "stem": [
+    {
+     "image": "p-46_1.jpg",
+     "box": [
+      7,
+      160,
+      314,
+      302
+     ],
+     "file": "V2KwCTHz3xQrdzKh1Q7k9k2k-stem1-b6140ab4.webp"
+    }
+   ],
+   "options": {}
+  },
+  "V46x9roylASfAQC16ujgy2xukexw7kh8": {
+   "pdf": "Paper_20201105053318",
+   "nta_question": "40503610717",
+   "nta_key": "40503639036",
+   "answer": "D",
+   "stem": [
+    {
+     "image": "p-16_6.jpg",
+     "box": [
+      10,
+      220,
+      144,
+      330
+     ],
+     "file": "V46x9roylASfAQC16ujgy2xu-stem1-b0d7a7a8.webp"
+    }
+   ],
+   "options": {}
+  },
+  "VcReOlDT8osNmmOyLc7k9k2k5hhaa55": {
+   "pdf": "Paper_20200509203441",
+   "nta_question": "question 12",
+   "nta_key": "option 1",
+   "answer": "D",
+   "stem": [
+    {
+     "image": "p-23_1.jpg",
+     "box": [
+      13,
+      195,
+      151,
+      394
+     ],
+     "file": "VcReOlDT8osNmmOyLc7k9k2k-stem1-f15c02c3.webp"
+    }
+   ],
+   "options": {}
   },
   "W1OjwkhCIbztxEtg5j1kmm1xqfy": {
    "pdf": "Paper_20211018172234",
@@ -11861,6 +13701,45 @@
       114
      ],
      "file": "W1OjwkhCIbztxEtg5j1kmm1x-stem1-a64bf130.webp"
+    }
+   ],
+   "options": {}
+  },
+  "W3ptL0MlNlW9oo6Pfdjgy2xukexyqtgn": {
+   "pdf": "Paper_20201105053318",
+   "nta_question": "40503610727",
+   "nta_key": "23.00",
+   "answer": "23",
+   "stem": [
+    {
+     "image": "p-29_1.jpg",
+     "box": [
+      9,
+      269,
+      190,
+      452
+     ],
+     "shaded": true,
+     "file": "W3ptL0MlNlW9oo6Pfdjgy2xu-stem1-6c2133c4.webp"
+    }
+   ],
+   "options": {}
+  },
+  "WJhy8wq0ceMlXGDnZK7k9k2k5ic7l7f": {
+   "pdf": "Paper_20200509203520",
+   "nta_question": "question 33",
+   "nta_key": "option 2",
+   "answer": "A",
+   "stem": [
+    {
+     "image": "p-61_6.jpg",
+     "box": [
+      16,
+      80,
+      312,
+      252
+     ],
+     "file": "WJhy8wq0ceMlXGDnZK7k9k2k-stem1-861946d4.webp"
     }
    ],
    "options": {}
@@ -11883,6 +13762,31 @@
     }
    ],
    "options": {}
+  },
+  "XJQ8QnBw7M1HXMSa5ojgy2xuketxfe7j": {
+   "pdf": "Paper_20201105053734",
+   "nta_question": "40503611165",
+   "nta_key": "40503640557",
+   "answer": "B",
+   "stem": [],
+   "options": {
+    "A": {
+     "image": "p-17_2.jpg",
+     "file": "XJQ8QnBw7M1HXMSa5ojgy2xu-A-8ec9be52.webp"
+    },
+    "B": {
+     "image": "p-16_6.jpg",
+     "file": "XJQ8QnBw7M1HXMSa5ojgy2xu-B-1d808eb9.webp"
+    },
+    "C": {
+     "image": "p-17_3.jpg",
+     "file": "XJQ8QnBw7M1HXMSa5ojgy2xu-C-4d793c4a.webp"
+    },
+    "D": {
+     "image": "p-17_1.jpg",
+     "file": "XJQ8QnBw7M1HXMSa5ojgy2xu-D-91bb90fa.webp"
+    }
+   }
   },
   "Xq7Ozf7xq7zBduVTGI1kls8yopi": {
    "pdf": "Paper_20210322121605",
@@ -11941,6 +13845,202 @@
    ],
    "options": {}
   },
+  "Y7sh8sIWQvmgtb36nDjgy2xukf2b3cdd": {
+   "pdf": "Paper_20201105053528",
+   "nta_question": "40503610896",
+   "nta_key": "40503639649",
+   "answer": "D",
+   "stem": [],
+   "options": {
+    "A": {
+     "image": "p-60_5.jpg",
+     "file": "Y7sh8sIWQvmgtb36nDjgy2xu-A-0723a722.webp"
+    },
+    "B": {
+     "image": "p-60_7.jpg",
+     "file": "Y7sh8sIWQvmgtb36nDjgy2xu-B-9c4cd8b4.webp"
+    },
+    "C": {
+     "image": "p-60_6.jpg",
+     "file": "Y7sh8sIWQvmgtb36nDjgy2xu-C-ff5483c8.webp"
+    },
+    "D": {
+     "image": "p-60_8.jpg",
+     "file": "Y7sh8sIWQvmgtb36nDjgy2xu-D-e32e7e65.webp"
+    }
+   }
+  },
+  "YAwwgDdVolx3D60sDCjgy2xukfrn3nim": {
+   "pdf": "Paper_20201105054105",
+   "nta_question": "40503611466",
+   "nta_key": "40503641581",
+   "answer": "B",
+   "stem": [
+    {
+     "image": "p-15_5.jpg",
+     "box": [
+      6,
+      91,
+      357,
+      210
+     ],
+     "file": "YAwwgDdVolx3D60sDCjgy2xu-stem1-a00784dc.webp"
+    }
+   ],
+   "options": {
+    "A": {
+     "image": "p-16_1.jpg",
+     "file": "YAwwgDdVolx3D60sDCjgy2xu-A-640879d5.webp"
+    },
+    "B": {
+     "image": "p-15_6.jpg",
+     "file": "YAwwgDdVolx3D60sDCjgy2xu-B-cd39d072.webp"
+    },
+    "C": {
+     "image": "p-15_7.jpg",
+     "file": "YAwwgDdVolx3D60sDCjgy2xu-C-a3437251.webp"
+    },
+    "D": {
+     "image": "p-16_2.jpg",
+     "file": "YAwwgDdVolx3D60sDCjgy2xu-D-5042f686.webp"
+    }
+   }
+  },
+  "YB1fHHIUFrxgNzeheIjgy2xukf24rxlm": {
+   "pdf": "Paper_20201105053528",
+   "nta_question": "40503610863",
+   "nta_key": "40503639529",
+   "answer": "D",
+   "stem": [
+    {
+     "image": "p-13_1.jpg",
+     "box": [
+      17,
+      3,
+      92,
+      58
+     ],
+     "file": "YB1fHHIUFrxgNzeheIjgy2xu-stem1-248335e9.webp"
+    }
+   ],
+   "options": {}
+  },
+  "YGE3rC1TEZm2o80pbVjgy2xukexxvmnk": {
+   "pdf": "Paper_20201105053318",
+   "nta_question": "40503610715",
+   "nta_key": "40503639030",
+   "answer": "A",
+   "stem": [
+    {
+     "image": "p-14_1.jpg",
+     "box": [
+      10,
+      167,
+      100,
+      256
+     ],
+     "file": "YGE3rC1TEZm2o80pbVjgy2xu-stem1-2f359353.webp"
+    }
+   ],
+   "options": {}
+  },
+  "YKEsJRNKW7UwrIaxg27k9k2k5hhxbsz": {
+   "pdf": "Paper_20200509203441",
+   "nta_question": "question 16",
+   "nta_key": "option 3",
+   "answer": "C",
+   "stem": [],
+   "options": {
+    "A": {
+     "image": "p-33_2.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      170
+     ],
+     "file": "YKEsJRNKW7UwrIaxg27k9k2k-A-021c1178.webp"
+    },
+    "B": {
+     "image": "p-33_4.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      186
+     ],
+     "file": "YKEsJRNKW7UwrIaxg27k9k2k-B-c06fea5f.webp"
+    },
+    "C": {
+     "image": "p-33_3.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      183
+     ],
+     "file": "YKEsJRNKW7UwrIaxg27k9k2k-C-60a73290.webp"
+    },
+    "D": {
+     "image": "p-33_1.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      167
+     ],
+     "file": "YKEsJRNKW7UwrIaxg27k9k2k-D-e926b401.webp"
+    }
+   }
+  },
+  "YUA7ZKVooE2ORZaY9A7k9k2k5hhynu8": {
+   "pdf": "Paper_20200509203441",
+   "nta_question": "question 19",
+   "nta_key": "option 1",
+   "answer": "D",
+   "stem": [
+    {
+     "image": "p-40_2.jpg",
+     "box": [
+      15,
+      50,
+      217,
+      207
+     ],
+     "file": "YUA7ZKVooE2ORZaY9A7k9k2k-stem1-cc665232.webp"
+    }
+   ],
+   "options": {}
+  },
+  "YbzxapkBo5ErnDo2Wkjgy2xukf3j8912": {
+   "pdf": "Paper_20201105053648",
+   "nta_question": "40503611031",
+   "nta_key": "40503640099",
+   "answer": "A",
+   "stem": [],
+   "options": {
+    "A": {
+     "image": "p-32_1.jpg",
+     "box": [
+      0,
+      26,
+      334,
+      100
+     ],
+     "file": "YbzxapkBo5ErnDo2Wkjgy2xu-A-d665640f.webp"
+    },
+    "B": {
+     "image": "p-31_3.jpg",
+     "box": [
+      0,
+      26,
+      183,
+      98
+     ],
+     "file": "YbzxapkBo5ErnDo2Wkjgy2xu-B-a84fe370.webp"
+    }
+   }
+  },
   "YgAdeyDA3KJZzCHRk91klrf5wgq": {
    "pdf": "Paper_20210322114016",
    "nta_question": "70819115199",
@@ -11956,6 +14056,25 @@
       226
      ],
      "file": "YgAdeyDA3KJZzCHRk91klrf5-stem1-ad9c3316.webp"
+    }
+   ],
+   "options": {}
+  },
+  "Yt43w58PrXE0nigQJbjgy2xukfrvcnun": {
+   "pdf": "Paper_20201105054105",
+   "nta_question": "40503611479",
+   "nta_key": "33.00",
+   "answer": "33",
+   "stem": [
+    {
+     "image": "p-31_1.jpg",
+     "box": [
+      9,
+      139,
+      262,
+      192
+     ],
+     "file": "Yt43w58PrXE0nigQJbjgy2xu-stem1-628dd097.webp"
     }
    ],
    "options": {}
@@ -12093,6 +14212,44 @@
    ],
    "options": {}
   },
+  "aIqhqOdyMLkueyaCW7jgy2xukf3vyhuw": {
+   "pdf": "Paper_20201105053648",
+   "nta_question": "40503611027",
+   "nta_key": "25.00",
+   "answer": "25",
+   "stem": [
+    {
+     "image": "p-27_2.jpg",
+     "box": [
+      17,
+      227,
+      117,
+      351
+     ],
+     "file": "aIqhqOdyMLkueyaCW7jgy2xu-stem1-af116bae.webp"
+    }
+   ],
+   "options": {}
+  },
+  "aPFLHh6V4P90Fylmew7k9k2k5gxz7cy": {
+   "pdf": "Paper_20200509203411",
+   "nta_question": "question 10",
+   "nta_key": "option 4",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-22_4.jpg",
+     "box": [
+      15,
+      212,
+      187,
+      388
+     ],
+     "file": "aPFLHh6V4P90Fylmew7k9k2k-stem1-9cea197f.webp"
+    }
+   ],
+   "options": {}
+  },
   "ahavE1fKEZurNYTQAk1kludosg5": {
    "pdf": "Paper_20210322120034",
    "nta_question": "70819120238",
@@ -12129,6 +14286,44 @@
     }
    }
   },
+  "b8a3iDdpbA5nR3XhHEjgy2xukeu1p6p5": {
+   "pdf": "Paper_20201105053734",
+   "nta_question": "40503611166",
+   "nta_key": "40503640563",
+   "answer": "D",
+   "stem": [
+    {
+     "image": "p-19_2.jpg",
+     "box": [
+      7,
+      193,
+      140,
+      261
+     ],
+     "file": "b8a3iDdpbA5nR3XhHEjgy2xu-stem1-3908031c.webp"
+    }
+   ],
+   "options": {}
+  },
+  "bTJfWdHZn6BHZLQYecjgy2xukfl4k2zg": {
+   "pdf": "Paper_20201105054030",
+   "nta_question": "40503611847",
+   "nta_key": "40503642882",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-23_1.jpg",
+     "box": [
+      10,
+      289,
+      217,
+      497
+     ],
+     "file": "bTJfWdHZn6BHZLQYecjgy2xu-stem1-00a3bece.webp"
+    }
+   ],
+   "options": {}
+  },
   "bYT0FmiTuz6D0h4duw1klumamez": {
    "pdf": "Paper_20210322122437",
    "nta_question": "70819121373",
@@ -12148,6 +14343,50 @@
    ],
    "options": {}
   },
+  "bdCPur6v1dKOnfrSZmjgy2xukf91oyar": {
+   "pdf": "Paper_20201105053734",
+   "nta_question": "40503611195",
+   "nta_key": "40503640663",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-67_1.jpg",
+     "box": [
+      9,
+      70,
+      154,
+      177
+     ],
+     "file": "bdCPur6v1dKOnfrSZmjgy2xu-stem1-f6bf2f67.webp"
+    }
+   ],
+   "options": {}
+  },
+  "be9mFEh0uaOIM9Asfgjgy2xukf92vfgc": {
+   "pdf": "Paper_20201105053734",
+   "nta_question": "40503611183",
+   "nta_key": "40503640614",
+   "answer": "C",
+   "stem": [],
+   "options": {
+    "A": {
+     "image": "p-49_4.jpg",
+     "file": "be9mFEh0uaOIM9Asfgjgy2xu-A-d333eafa.webp"
+    },
+    "B": {
+     "image": "p-50_2.jpg",
+     "file": "be9mFEh0uaOIM9Asfgjgy2xu-B-fc8d2489.webp"
+    },
+    "C": {
+     "image": "p-49_3.jpg",
+     "file": "be9mFEh0uaOIM9Asfgjgy2xu-C-0dee9d49.webp"
+    },
+    "D": {
+     "image": "p-50_1.jpg",
+     "file": "be9mFEh0uaOIM9Asfgjgy2xu-D-f8f3ab8b.webp"
+    }
+   }
+  },
   "bjXPIxd9tlzVZDL10y1kmipnmkp": {
    "pdf": "Paper_20211018171615",
    "nta_question": "8643512261",
@@ -12163,6 +14402,25 @@
       195
      ],
      "file": "bjXPIxd9tlzVZDL10y1kmipn-stem1-7493d664.webp"
+    }
+   ],
+   "options": {}
+  },
+  "cQ0ADQHJ7uDl3Y75RP7k9k2k5lb9962": {
+   "pdf": "Paper_20200509203555",
+   "nta_question": "question 12",
+   "nta_key": "option 4",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-24_2.jpg",
+     "box": [
+      13,
+      199,
+      308,
+      299
+     ],
+     "file": "cQ0ADQHJ7uDl3Y75RP7k9k2k-stem1-6ed6e619.webp"
     }
    ],
    "options": {}
@@ -12277,6 +14535,25 @@
    ],
    "options": {}
   },
+  "d5belE8VKljEIHrKQYjgy2xukfrprl6l": {
+   "pdf": "Paper_20201105054105",
+   "nta_question": "40503611465",
+   "nta_key": "40503641577",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-14_1.jpg",
+     "box": [
+      11,
+      113,
+      156,
+      230
+     ],
+     "file": "d5belE8VKljEIHrKQYjgy2xu-stem1-eeccedce.webp"
+    }
+   ],
+   "options": {}
+  },
   "dSbAQiKANGGcftImN01kltjhz5q": {
    "pdf": "Paper_20210322120034",
    "nta_question": "70819120208",
@@ -12315,6 +14592,80 @@
    ],
    "options": {}
   },
+  "e75DUB2jBZE6rrFwjx7k9k2k5h15kp6": {
+   "pdf": "Paper_20200509203411",
+   "nta_question": "question 31",
+   "nta_key": "option 2",
+   "answer": "A",
+   "stem": [
+    {
+     "image": "p-58_2.jpg",
+     "box": [
+      13,
+      100,
+      280,
+      255
+     ],
+     "file": "e75DUB2jBZE6rrFwjx7k9k2k-stem1-2daf1913.webp"
+    }
+   ],
+   "options": {}
+  },
+  "eGB21tDQO23mLjlE6Cjgy2xukeygnn9u": {
+   "pdf": "Paper_20201105053318",
+   "nta_question": "40503610745",
+   "nta_key": "40503639132",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-49_2.jpg",
+     "box": [
+      10,
+      70,
+      298,
+      162
+     ],
+     "file": "eGB21tDQO23mLjlE6Cjgy2xu-stem1-ea6bbc5a.webp"
+    }
+   ],
+   "options": {
+    "A": {
+     "image": "p-49_6.jpg",
+     "file": "eGB21tDQO23mLjlE6Cjgy2xu-A-a98afcba.webp"
+    },
+    "B": {
+     "image": "p-49_5.jpg",
+     "file": "eGB21tDQO23mLjlE6Cjgy2xu-B-69c4cd65.webp"
+    },
+    "C": {
+     "image": "p-49_3.jpg",
+     "file": "eGB21tDQO23mLjlE6Cjgy2xu-C-00e32384.webp"
+    },
+    "D": {
+     "image": "p-49_4.jpg",
+     "file": "eGB21tDQO23mLjlE6Cjgy2xu-D-34a29d78.webp"
+    }
+   }
+  },
+  "eNmOk3cHKhEQx4fD8Tjgy2xukg3811s7": {
+   "pdf": "Paper_20201105054135",
+   "nta_question": "40503611561",
+   "nta_key": "40503641902",
+   "answer": "D",
+   "stem": [
+    {
+     "image": "p-39_4.jpg",
+     "box": [
+      9,
+      80,
+      202,
+      243
+     ],
+     "file": "eNmOk3cHKhEQx4fD8Tjgy2xu-stem1-e2f0fd4d.webp"
+    }
+   ],
+   "options": {}
+  },
   "fAKoq2g2nwk89EPqhM1klsb4m09": {
    "pdf": "Paper_20210322121605",
    "nta_question": "70819117628",
@@ -12333,6 +14684,48 @@
     }
    ],
    "options": {}
+  },
+  "fGCBJFvdy7xF8NBu2Ejgy2xukevbca3t": {
+   "pdf": "Paper_20201105052840",
+   "nta_question": "40503610595",
+   "nta_key": "40503638622",
+   "answer": "C",
+   "stem": [],
+   "options": {
+    "C": {
+     "image": "p-64_4.jpg",
+     "file": "fGCBJFvdy7xF8NBu2Ejgy2xu-C-47440b42.webp"
+    },
+    "D": {
+     "image": "p-64_5.jpg",
+     "file": "fGCBJFvdy7xF8NBu2Ejgy2xu-D-534393d1.webp"
+    }
+   }
+  },
+  "fvuBRB3TQDoNhV5X1Rjgy2xukeu432t1": {
+   "pdf": "Paper_20201105053734",
+   "nta_question": "40503611157",
+   "nta_key": "40503640527",
+   "answer": "C",
+   "stem": [],
+   "options": {
+    "A": {
+     "image": "p-4_1.jpg",
+     "file": "fvuBRB3TQDoNhV5X1Rjgy2xu-A-7e3667ca.webp"
+    },
+    "B": {
+     "image": "p-3_6.jpg",
+     "file": "fvuBRB3TQDoNhV5X1Rjgy2xu-B-f450904d.webp"
+    },
+    "C": {
+     "image": "p-4_2.jpg",
+     "file": "fvuBRB3TQDoNhV5X1Rjgy2xu-C-8be73572.webp"
+    },
+    "D": {
+     "image": "p-4_3.jpg",
+     "file": "fvuBRB3TQDoNhV5X1Rjgy2xu-D-e19307b2.webp"
+    }
+   }
   },
   "hCuMKiJ47eNOxB05jb1kmlwlddc": {
    "pdf": "Paper_20211018172234",
@@ -12372,6 +14765,55 @@
    ],
    "options": {}
   },
+  "hOz1govHnfWpYM2LcA7k9k2k5gvbmth": {
+   "pdf": "Paper_20200509203411",
+   "nta_question": "question 9",
+   "nta_key": "option 3",
+   "answer": "B",
+   "stem": [],
+   "options": {
+    "A": {
+     "image": "p-20_4.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      170
+     ],
+     "file": "hOz1govHnfWpYM2LcA7k9k2k-A-9be53c18.webp"
+    },
+    "B": {
+     "image": "p-20_3.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      182
+     ],
+     "file": "hOz1govHnfWpYM2LcA7k9k2k-B-c1a46154.webp"
+    },
+    "C": {
+     "image": "p-20_2.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      154
+     ],
+     "file": "hOz1govHnfWpYM2LcA7k9k2k-C-72c996e4.webp"
+    },
+    "D": {
+     "image": "p-20_1.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      139
+     ],
+     "file": "hOz1govHnfWpYM2LcA7k9k2k-D-769034e2.webp"
+    }
+   }
+  },
   "hUSqhRBf0fDVvJ6Kcr1kmj1x5wy": {
    "pdf": "Paper_20211018171717",
    "nta_question": "8643513336",
@@ -12391,6 +14833,84 @@
    ],
    "options": {}
   },
+  "hYKZOGZN7piMyzBRecjgy2xukg393x5t": {
+   "pdf": "Paper_20201105054135",
+   "nta_question": "40503611558",
+   "nta_key": "40503641890",
+   "answer": "B",
+   "stem": [],
+   "options": {
+    "A": {
+     "image": "p-35_4.jpg",
+     "file": "hYKZOGZN7piMyzBRecjgy2xu-A-24539aec.webp"
+    },
+    "B": {
+     "image": "p-35_2.jpg",
+     "file": "hYKZOGZN7piMyzBRecjgy2xu-B-a6372b4c.webp"
+    },
+    "C": {
+     "image": "p-35_1.jpg",
+     "file": "hYKZOGZN7piMyzBRecjgy2xu-C-e179a244.webp"
+    }
+   }
+  },
+  "i1uCwBkeYNgcyAFIk6jgy2xukfay6nd0": {
+   "pdf": "Paper_20201105053904",
+   "nta_question": "40503611253",
+   "nta_key": "2.00",
+   "answer": "2",
+   "stem": [
+    {
+     "image": "p-28_2.jpg",
+     "box": [
+      53,
+      20,
+      229,
+      194
+     ],
+     "file": "i1uCwBkeYNgcyAFIk6jgy2xu-stem1-06036c38.webp"
+    }
+   ],
+   "options": {}
+  },
+  "iIc2gsD3llQtIpvI9Njgy2xukfaxpie7": {
+   "pdf": "Paper_20201105053904",
+   "nta_question": "40503611247",
+   "nta_key": "40503640840",
+   "answer": "B",
+   "stem": [
+    {
+     "image": "p-21_2.jpg",
+     "box": [
+      8,
+      136,
+      140,
+      236
+     ],
+     "file": "iIc2gsD3llQtIpvI9Njgy2xu-stem1-48a25594.webp"
+    }
+   ],
+   "options": {}
+  },
+  "iMJtMDfHrrLRR5vHTojgy2xukev3qmpk": {
+   "pdf": "Paper_20201105052840",
+   "nta_question": "40503610576",
+   "nta_key": "3.00",
+   "answer": "3",
+   "stem": [
+    {
+     "image": "p-36_1.jpg",
+     "box": [
+      14,
+      6,
+      156,
+      65
+     ],
+     "file": "iMJtMDfHrrLRR5vHTojgy2xu-stem1-268d8296.webp"
+    }
+   ],
+   "options": {}
+  },
   "iR2uWj0H5Y0qjsKbby1klsd39wx": {
    "pdf": "Paper_20210322121605",
    "nta_question": "70819117639",
@@ -12406,6 +14926,25 @@
       213
      ],
      "file": "iR2uWj0H5Y0qjsKbby1klsd3-stem1-7cb29bed.webp"
+    }
+   ],
+   "options": {}
+  },
+  "ihvurbjT88kHKA416Jjgy2xukey69y6l": {
+   "pdf": "Paper_20201105053318",
+   "nta_question": "40503610747",
+   "nta_key": "40503639142",
+   "answer": "A",
+   "stem": [
+    {
+     "image": "p-52_1.jpg",
+     "box": [
+      5,
+      104,
+      319,
+      290
+     ],
+     "file": "ihvurbjT88kHKA416Jjgy2xu-stem1-05d2a645.webp"
     }
    ],
    "options": {}
@@ -12478,6 +15017,42 @@
    ],
    "options": {}
   },
+  "iulx4TLcbT2QowGUuVjgy2xukfl2s50m": {
+   "pdf": "Paper_20201105054030",
+   "nta_question": "40503611849",
+   "nta_key": "40503642888",
+   "answer": "D",
+   "stem": [
+    {
+     "image": "p-26_1.jpg",
+     "box": [
+      10,
+      233,
+      256,
+      328
+     ],
+     "file": "iulx4TLcbT2QowGUuVjgy2xu-stem1-062c573f.webp"
+    }
+   ],
+   "options": {
+    "A": {
+     "image": "p-26_5.jpg",
+     "file": "iulx4TLcbT2QowGUuVjgy2xu-A-53ffa645.webp"
+    },
+    "B": {
+     "image": "p-26_4.jpg",
+     "file": "iulx4TLcbT2QowGUuVjgy2xu-B-e1cf1850.webp"
+    },
+    "C": {
+     "image": "p-26_3.jpg",
+     "file": "iulx4TLcbT2QowGUuVjgy2xu-C-ae88262f.webp"
+    },
+    "D": {
+     "image": "p-26_2.jpg",
+     "file": "iulx4TLcbT2QowGUuVjgy2xu-D-d73fb149.webp"
+    }
+   }
+  },
   "iwOfMk3zYso6QPykaT1klrhy7on": {
    "pdf": "Paper_20210322114016",
    "nta_question": "70819115161",
@@ -12514,6 +15089,42 @@
     }
    }
   },
+  "ixfmOCTaPTycxJnA8Kjgy2xukexx58kk": {
+   "pdf": "Paper_20201105053318",
+   "nta_question": "40503610708",
+   "nta_key": "40503639001",
+   "answer": "A",
+   "stem": [
+    {
+     "image": "p-5_1.jpg",
+     "box": [
+      24,
+      220,
+      157,
+      318
+     ],
+     "file": "ixfmOCTaPTycxJnA8Kjgy2xu-stem1-d4524116.webp"
+    }
+   ],
+   "options": {
+    "A": {
+     "image": "p-5_4.jpg",
+     "file": "ixfmOCTaPTycxJnA8Kjgy2xu-A-59a9ddb1.webp"
+    },
+    "B": {
+     "image": "p-5_5.jpg",
+     "file": "ixfmOCTaPTycxJnA8Kjgy2xu-B-6c5b0cd6.webp"
+    },
+    "C": {
+     "image": "p-5_2.jpg",
+     "file": "ixfmOCTaPTycxJnA8Kjgy2xu-C-02c177d2.webp"
+    },
+    "D": {
+     "image": "p-5_3.jpg",
+     "file": "ixfmOCTaPTycxJnA8Kjgy2xu-D-be143317.webp"
+    }
+   }
+  },
   "jIw1z4N6LLwQg21tFN1klryd8n4": {
    "pdf": "Paper_20210322121605",
    "nta_question": "70819117590",
@@ -12529,6 +15140,25 @@
       266
      ],
      "file": "jIw1z4N6LLwQg21tFN1klryd-stem1-337f6a32.webp"
+    }
+   ],
+   "options": {}
+  },
+  "jUxlxzipAAjPPXQBL2jgy2xukfq8xdwo": {
+   "pdf": "Paper_20201105054030",
+   "nta_question": "40503611862",
+   "nta_key": "option 2",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-42_7.jpg",
+     "box": [
+      7,
+      59,
+      312,
+      234
+     ],
+     "file": "jUxlxzipAAjPPXQBL2jgy2xu-stem1-e6e6901e.webp"
     }
    ],
    "options": {}
@@ -12597,7 +15227,8 @@
       327,
       404
      ],
-     "file": "jaoe38c1lsc4akxn-stem1-3c7f6316.webp"
+     "shaded": true,
+     "file": "jaoe38c1lsc4akxn-stem1-56f91b8f.webp"
     }
    ],
    "options": {}
@@ -13343,6 +15974,25 @@
    ],
    "options": {}
   },
+  "jlJFlPXAVOC4t0DeBojgy2xukevm16qw": {
+   "pdf": "Paper_20201105052840",
+   "nta_question": "40503610597",
+   "nta_key": "40503638631",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-68_1.jpg",
+     "box": [
+      5,
+      69,
+      338,
+      282
+     ],
+     "file": "jlJFlPXAVOC4t0DeBojgy2xu-stem1-1ef73ac6.webp"
+    }
+   ],
+   "options": {}
+  },
   "jsK16CKN7CFbTsb6iD1kmhslprv": {
    "pdf": "Paper_20211018171447",
    "nta_question": "864351137",
@@ -13378,6 +16028,25 @@
      "file": "jsK16CKN7CFbTsb6iD1kmhsl-D-986629d6.webp"
     }
    }
+  },
+  "k6Ws4MBMQrRu7jCPomjgy2xukfg749nb": {
+   "pdf": "Paper_20201105053943",
+   "nta_question": "40503611766",
+   "nta_key": "40503642603",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-15_2.jpg",
+     "box": [
+      14,
+      272,
+      125,
+      486
+     ],
+     "file": "k6Ws4MBMQrRu7jCPomjgy2xu-stem1-46a7b391.webp"
+    }
+   ],
+   "options": {}
   },
   "kEoWBrlhNKzQ3BMs6p1kmj79kkb": {
    "pdf": "Paper_20211018171717",
@@ -13444,6 +16113,145 @@
     "A": {
      "image": "p-54_5.jpg",
      "file": "kVSPeXxIAApR5Q2Lqa1kltbf-A-2008e254.webp"
+    }
+   }
+  },
+  "khJXvecpTHt3HBDsJljgy2xukety43nz": {
+   "pdf": "Paper_20201105053734",
+   "nta_question": "40503611174",
+   "nta_key": "40503640594",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-34_1.jpg",
+     "box": [
+      2,
+      168,
+      357,
+      263
+     ],
+     "file": "khJXvecpTHt3HBDsJljgy2xu-stem1-3dff9491.webp"
+    }
+   ],
+   "options": {
+    "A": {
+     "image": "p-34_2.jpg",
+     "file": "khJXvecpTHt3HBDsJljgy2xu-A-1d56fd2d.webp"
+    },
+    "B": {
+     "image": "p-34_5.jpg",
+     "file": "khJXvecpTHt3HBDsJljgy2xu-B-ce5ff4ff.webp"
+    },
+    "C": {
+     "image": "p-34_3.jpg",
+     "file": "khJXvecpTHt3HBDsJljgy2xu-C-9248177b.webp"
+    },
+    "D": {
+     "image": "p-34_4.jpg",
+     "file": "khJXvecpTHt3HBDsJljgy2xu-D-02d66e43.webp"
+    }
+   }
+  },
+  "l56UrG6sTX4eCFKKji7k9k2k5icr6zr": {
+   "pdf": "Paper_20200509203520",
+   "nta_question": "question 40",
+   "nta_key": "option 2",
+   "answer": "D",
+   "stem": [
+    {
+     "image": "p-73_6.jpg",
+     "box": [
+      17,
+      97,
+      103,
+      216
+     ],
+     "file": "l56UrG6sTX4eCFKKji7k9k2k-stem1-1b9d5eb5.webp"
+    },
+    {
+     "image": "p-73_6.jpg",
+     "box": [
+      148,
+      111,
+      278,
+      215
+     ],
+     "file": "l56UrG6sTX4eCFKKji7k9k2k-stem2-07905706.webp"
+    },
+    {
+     "image": "p-73_6.jpg",
+     "box": [
+      16,
+      232,
+      75,
+      296
+     ],
+     "file": "l56UrG6sTX4eCFKKji7k9k2k-stem3-68eaab85.webp"
+    },
+    {
+     "image": "p-73_6.jpg",
+     "box": [
+      104,
+      229,
+      139,
+      296
+     ],
+     "file": "l56UrG6sTX4eCFKKji7k9k2k-stem4-567eeb65.webp"
+    },
+    {
+     "image": "p-73_6.jpg",
+     "box": [
+      192,
+      229,
+      219,
+      297
+     ],
+     "file": "l56UrG6sTX4eCFKKji7k9k2k-stem5-c423cf12.webp"
+    }
+   ],
+   "options": {}
+  },
+  "l5xdYu2f8RSot64rM47k9k2k5l1xcks": {
+   "pdf": "Paper_20200509203555",
+   "nta_question": "question 20",
+   "nta_key": "option 2",
+   "answer": "B",
+   "stem": [
+    {
+     "image": "p-41_4.jpg",
+     "box": [
+      14,
+      56,
+      172,
+      216
+     ],
+     "file": "l5xdYu2f8RSot64rM47k9k2k-stem1-b7a4ad4e.webp"
+    }
+   ],
+   "options": {}
+  },
+  "lXvIP5B6Bi74TQTaHgjgy2xukf3ihinn": {
+   "pdf": "Paper_20201105053648",
+   "nta_question": "40503611032",
+   "nta_key": "40503640100",
+   "answer": "C",
+   "stem": [],
+   "options": {
+    "A": {
+     "image": "p-33_3.jpg",
+     "file": "lXvIP5B6Bi74TQTaHgjgy2xu-A-73ec75b0.webp"
+    },
+    "B": {
+     "image": "p-33_2.jpg",
+     "file": "lXvIP5B6Bi74TQTaHgjgy2xu-B-dad7eae8.webp"
+    },
+    "C": {
+     "image": "p-33_1.jpg",
+     "file": "lXvIP5B6Bi74TQTaHgjgy2xu-C-d9f8fc7d.webp"
+    },
+    "D": {
+     "image": "p-33_4.jpg",
+     "file": "lXvIP5B6Bi74TQTaHgjgy2xu-D-7904407a.webp"
     }
    }
   },
@@ -13656,6 +16464,25 @@
       184
      ],
      "file": "lgo06mre-stem1-c9791a6b.webp"
+    }
+   ],
+   "options": {}
+  },
+  "ln0N36Y1nCz81avP2Qjgy2xukf3o0wc1": {
+   "pdf": "Paper_20201105053648",
+   "nta_question": "40503611055",
+   "nta_key": "5.00",
+   "answer": "5",
+   "stem": [
+    {
+     "image": "p-60_3.jpg",
+     "box": [
+      117,
+      5,
+      172,
+      42
+     ],
+     "file": "ln0N36Y1nCz81avP2Qjgy2xu-stem1-6bd021bf.webp"
     }
    ],
    "options": {}
@@ -14987,7 +17814,8 @@
       302,
       201
      ],
-     "file": "lv3vega4-stem1-0ba00146.webp"
+     "shaded": true,
+     "file": "lv3vega4-stem1-88484e1a.webp"
     }
    ],
    "options": {}
@@ -17852,7 +20680,8 @@
       168,
       340
      ],
-     "file": "m9e5j921-stem1-ce98648b.webp"
+     "shaded": true,
+     "file": "m9e5j921-stem1-a85a5f14.webp"
     }
    ],
    "options": {}
@@ -18007,7 +20836,8 @@
       528,
       203
      ],
-     "file": "m9e5jaaa-stem1-b46b6649.webp"
+     "shaded": true,
+     "file": "m9e5jaaa-stem1-b8adf37e.webp"
     }
    ],
    "options": {}
@@ -18121,7 +20951,8 @@
       245,
       435
      ],
-     "file": "m9eiu3p3-stem1-f86500c6.webp"
+     "shaded": true,
+     "file": "m9eiu3p3-stem1-60e058b8.webp"
     }
    ],
    "options": {}
@@ -19188,6 +22019,65 @@
    ],
    "options": {}
   },
+  "mGKZBkNXIoIV2OoGRI7k9k2k5gy10ci": {
+   "pdf": "Paper_20200509203411",
+   "nta_question": "question 14",
+   "nta_key": "option 4",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-31_1.jpg",
+     "box": [
+      15,
+      177,
+      275,
+      284
+     ],
+     "file": "mGKZBkNXIoIV2OoGRI7k9k2k-stem1-31cc2242.webp"
+    }
+   ],
+   "options": {}
+  },
+  "mhzhGRed4mor9bPOHgjgy2xukeyfg6n8": {
+   "pdf": "Paper_20201105053318",
+   "nta_question": "40503610731",
+   "nta_key": "40503639079",
+   "answer": "A",
+   "stem": [
+    {
+     "image": "p-34_1.jpg",
+     "box": [
+      10,
+      116,
+      352,
+      290
+     ],
+     "file": "mhzhGRed4mor9bPOHgjgy2xu-stem1-67ec2d0b.webp"
+    }
+   ],
+   "options": {}
+  },
+  "mz8gDBlcWpPlmGluwhjgy2xukfc7gvw4": {
+   "pdf": "Paper_20201105053904",
+   "nta_question": "40503611269",
+   "nta_key": "40503640915",
+   "answer": "D",
+   "stem": [],
+   "options": {
+    "B": {
+     "image": "p-45_1.jpg",
+     "file": "mz8gDBlcWpPlmGluwhjgy2xu-B-da0104e4.webp"
+    },
+    "C": {
+     "image": "p-45_4.jpg",
+     "file": "mz8gDBlcWpPlmGluwhjgy2xu-C-0339940a.webp"
+    },
+    "D": {
+     "image": "p-45_3.jpg",
+     "file": "mz8gDBlcWpPlmGluwhjgy2xu-D-84961be0.webp"
+    }
+   }
+  },
   "nH2aE2MWNH3oD5egKk1klrymbpp": {
    "pdf": "Paper_20210322121605",
    "nta_question": "70819117593",
@@ -19245,6 +22135,63 @@
    ],
    "options": {}
   },
+  "njpf6SIBDC1Cs7j6VRjgy2xukf25ck7u": {
+   "pdf": "Paper_20201105053528",
+   "nta_question": "40503610879",
+   "nta_key": "158.00",
+   "answer": "158",
+   "stem": [
+    {
+     "image": "p-38_1.jpg",
+     "box": [
+      7,
+      281,
+      200,
+      462
+     ],
+     "file": "njpf6SIBDC1Cs7j6VRjgy2xu-stem1-191efb5a.webp"
+    }
+   ],
+   "options": {}
+  },
+  "nqkaiGqDNT3OGTCydCjgy2xukf3mvk55": {
+   "pdf": "Paper_20201105053648",
+   "nta_question": "40503611045",
+   "nta_key": "40503640154",
+   "answer": "A",
+   "stem": [
+    {
+     "image": "p-48_7.jpg",
+     "box": [
+      7,
+      45,
+      301,
+      174
+     ],
+     "file": "nqkaiGqDNT3OGTCydCjgy2xu-stem1-82227507.webp"
+    }
+   ],
+   "options": {}
+  },
+  "ns57EPy8zTNahAFWQjjgy2xukeygwnbj": {
+   "pdf": "Paper_20201105053318",
+   "nta_question": "40503610746",
+   "nta_key": "40503639136",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-51_1.jpg",
+     "box": [
+      7,
+      58,
+      321,
+      99
+     ],
+     "file": "ns57EPy8zTNahAFWQjjgy2xu-stem1-a359e601.webp"
+    }
+   ],
+   "options": {}
+  },
   "ntwj86FvNpV3x7grxX1kmipin64": {
    "pdf": "Paper_20211018171615",
    "nta_question": "8643512255",
@@ -19260,6 +22207,26 @@
       333
      ],
      "file": "ntwj86FvNpV3x7grxX1kmipi-stem1-8e184594.webp"
+    }
+   ],
+   "options": {}
+  },
+  "oCrTzSojRLTEpHgskH7k9k2k5i7lp01": {
+   "pdf": "Paper_20200509203520",
+   "nta_question": "question 10",
+   "nta_key": "option 1",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-21_2.jpg",
+     "box": [
+      12,
+      292,
+      142,
+      463
+     ],
+     "shaded": true,
+     "file": "oCrTzSojRLTEpHgskH7k9k2k-stem1-8a2c0a4d.webp"
     }
    ],
    "options": {}
@@ -19283,6 +22250,69 @@
    ],
    "options": {}
   },
+  "oMEVHm4zTSUkox8rJHjgy2xukey6xx5y": {
+   "pdf": "Paper_20201105053318",
+   "nta_question": "40503610744",
+   "nta_key": "40503639128",
+   "answer": "A",
+   "stem": [
+    {
+     "image": "p-48_1.jpg",
+     "box": [
+      7,
+      72,
+      252,
+      193
+     ],
+     "file": "oMEVHm4zTSUkox8rJHjgy2xu-stem1-1f891d0b.webp"
+    }
+   ],
+   "options": {}
+  },
+  "oNXmg8E38aW7ulbSxpjgy2xukeygdviv": {
+   "pdf": "Paper_20201105053318",
+   "nta_question": "40503610748",
+   "nta_key": "40503639145",
+   "answer": "C",
+   "stem": [],
+   "options": {
+    "A": {
+     "image": "p-54_4.jpg",
+     "file": "oNXmg8E38aW7ulbSxpjgy2xu-A-8f5bcde2.webp"
+    },
+    "B": {
+     "image": "p-54_1.jpg",
+     "file": "oNXmg8E38aW7ulbSxpjgy2xu-B-76c42622.webp"
+    },
+    "C": {
+     "image": "p-54_2.jpg",
+     "file": "oNXmg8E38aW7ulbSxpjgy2xu-C-c8606551.webp"
+    },
+    "D": {
+     "image": "p-54_3.jpg",
+     "file": "oNXmg8E38aW7ulbSxpjgy2xu-D-99e61466.webp"
+    }
+   }
+  },
+  "oXr1x48VLDRKi13kts7k9k2k5lbu1m2": {
+   "pdf": "Paper_20200509203555",
+   "nta_question": "question 3",
+   "nta_key": "option 2",
+   "answer": "D",
+   "stem": [
+    {
+     "image": "p-6_1.jpg",
+     "box": [
+      11,
+      238,
+      103,
+      418
+     ],
+     "file": "oXr1x48VLDRKi13kts7k9k2k-stem1-dca06fed.webp"
+    }
+   ],
+   "options": {}
+  },
   "og5cY0t2ZZVHEqHpO21kmlwxba7": {
    "pdf": "Paper_20211018172234",
    "nta_question": "8643515601",
@@ -19298,6 +22328,82 @@
       127
      ],
      "file": "og5cY0t2ZZVHEqHpO21kmlwx-stem1-66d97ee9.webp"
+    }
+   ],
+   "options": {}
+  },
+  "omq0bYseF9UnS0wDQmjgy2xukfal5chg": {
+   "pdf": "Paper_20201105053904",
+   "nta_question": "40503611250",
+   "nta_key": "40503640852",
+   "answer": "A",
+   "stem": [
+    {
+     "image": "p-25_1.jpg",
+     "box": [
+      26,
+      77,
+      260,
+      274
+     ],
+     "file": "omq0bYseF9UnS0wDQmjgy2xu-stem1-063a6f98.webp"
+    }
+   ],
+   "options": {}
+  },
+  "oyneWIET0DZ1OgQbK57k9k2k5gw6mci": {
+   "pdf": "Paper_20200509203411",
+   "nta_question": "question 3",
+   "nta_key": "option 1",
+   "answer": "A",
+   "stem": [
+    {
+     "image": "p-6_1.jpg",
+     "box": [
+      12,
+      117,
+      178,
+      303
+     ],
+     "file": "oyneWIET0DZ1OgQbK57k9k2k-stem1-3a5323fe.webp"
+    }
+   ],
+   "options": {}
+  },
+  "p4HS9GP5fPQR3tZrH77k9k2k5lduar7": {
+   "pdf": "Paper_20200509203555",
+   "nta_question": "question 23",
+   "nta_key": "40.00",
+   "answer": "40",
+   "stem": [
+    {
+     "image": "p-46_2.jpg",
+     "box": [
+      13,
+      201,
+      281,
+      334
+     ],
+     "file": "p4HS9GP5fPQR3tZrH77k9k2k-stem1-9992e81d.webp"
+    }
+   ],
+   "options": {}
+  },
+  "pSpTTgOzXaeUC4pKFN7k9k2k5gxvtn5": {
+   "pdf": "Paper_20200509203411",
+   "nta_question": "question 19",
+   "nta_key": "option 4",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-40_4.jpg",
+     "box": [
+      7,
+      70,
+      347,
+      172
+     ],
+     "file": "pSpTTgOzXaeUC4pKFN7k9k2k-stem1-db9ba025.webp"
     }
    ],
    "options": {}
@@ -19321,6 +22427,93 @@
    ],
    "options": {}
   },
+  "pdIvq5dzG9aDYQsA937k9k2k5lkx5ez": {
+   "pdf": "Paper_20200509203555",
+   "nta_question": "question 29",
+   "nta_key": "option 1",
+   "answer": "C",
+   "stem": [],
+   "options": {
+    "A": {
+     "image": "p-56_1.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      170
+     ],
+     "file": "pdIvq5dzG9aDYQsA937k9k2k-A-e057a351.webp"
+    },
+    "B": {
+     "image": "p-55_6.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      170
+     ],
+     "file": "pdIvq5dzG9aDYQsA937k9k2k-B-e66e6dda.webp"
+    },
+    "C": {
+     "image": "p-55_5.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      167
+     ],
+     "file": "pdIvq5dzG9aDYQsA937k9k2k-C-85b9fa17.webp"
+    },
+    "D": {
+     "image": "p-55_7.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      169
+     ],
+     "file": "pdIvq5dzG9aDYQsA937k9k2k-D-789ca1bb.webp"
+    }
+   }
+  },
+  "pvpd8k5b5XMlntQ7j3jgy2xukfj9hbkf": {
+   "pdf": "Paper_20201105053943",
+   "nta_question": "40503611785",
+   "nta_key": "40503642663",
+   "answer": "D",
+   "stem": [
+    {
+     "image": "p-38_8.jpg",
+     "box": [
+      7,
+      88,
+      361,
+      153
+     ],
+     "file": "pvpd8k5b5XMlntQ7j3jgy2xu-stem1-0511cc73.webp"
+    }
+   ],
+   "options": {}
+  },
+  "q9BbKmltZkNaO6DOjnjgy2xukf6iub58": {
+   "pdf": "Paper_20201105053734",
+   "nta_question": "40503611175",
+   "nta_key": "40503640599",
+   "answer": "B",
+   "stem": [
+    {
+     "image": "p-36_2.jpg",
+     "box": [
+      12,
+      147,
+      173,
+      322
+     ],
+     "file": "q9BbKmltZkNaO6DOjnjgy2xu-stem1-aa5f5718.webp"
+    }
+   ],
+   "options": {}
+  },
   "q9NXhE2gBDHn1yOKdd1kmks0bk2": {
    "pdf": "Paper_20211018172015",
    "nta_question": "8643514704",
@@ -19336,6 +22529,210 @@
       204
      ],
      "file": "q9NXhE2gBDHn1yOKdd1kmks0-stem1-92546a04.webp"
+    }
+   ],
+   "options": {}
+  },
+  "qJdK6tBENm7DYYOBru7k9k2k5hl4ps6": {
+   "pdf": "Paper_20200509203441",
+   "nta_question": "question 42",
+   "nta_key": "option 3",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-78_3.jpg",
+     "box": [
+      12,
+      119,
+      263,
+      156
+     ],
+     "file": "qJdK6tBENm7DYYOBru7k9k2k-stem1-369e99ff.webp"
+    }
+   ],
+   "options": {
+    "A": {
+     "image": "p-79_1.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      123
+     ],
+     "file": "qJdK6tBENm7DYYOBru7k9k2k-A-1685f28d.webp"
+    },
+    "B": {
+     "image": "p-78_4.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      118
+     ],
+     "file": "qJdK6tBENm7DYYOBru7k9k2k-B-0bcf86e4.webp"
+    },
+    "C": {
+     "image": "p-78_6.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      107
+     ],
+     "file": "qJdK6tBENm7DYYOBru7k9k2k-C-6a822fc2.webp"
+    },
+    "D": {
+     "image": "p-78_5.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      132
+     ],
+     "file": "qJdK6tBENm7DYYOBru7k9k2k-D-0906a521.webp"
+    }
+   }
+  },
+  "qT8JE1Nolujt9MAq4O7k9k2k5h2jv28": {
+   "pdf": "Paper_20200509203411",
+   "nta_question": "question 43",
+   "nta_key": "option 3",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-78_7.jpg",
+     "box": [
+      10,
+      68,
+      183,
+      127
+     ],
+     "file": "qT8JE1Nolujt9MAq4O7k9k2k-stem1-b67bce25.webp"
+    }
+   ],
+   "options": {
+    "A": {
+     "image": "p-79_3.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      92
+     ],
+     "file": "qT8JE1Nolujt9MAq4O7k9k2k-A-27394fd8.webp"
+    },
+    "B": {
+     "image": "p-79_1.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      89
+     ],
+     "file": "qT8JE1Nolujt9MAq4O7k9k2k-B-6e450f1f.webp"
+    },
+    "C": {
+     "image": "p-79_2.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      92
+     ],
+     "file": "qT8JE1Nolujt9MAq4O7k9k2k-C-68b435af.webp"
+    },
+    "D": {
+     "image": "p-78_8.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      97
+     ],
+     "file": "qT8JE1Nolujt9MAq4O7k9k2k-D-e483b6b6.webp"
+    }
+   }
+  },
+  "qdJckTjSX35vhgIGYf7k9k2k5hh31x9": {
+   "pdf": "Paper_20200509203441",
+   "nta_question": "question 14",
+   "nta_key": "option 1",
+   "answer": "A",
+   "stem": [
+    {
+     "image": "p-28_4.jpg",
+     "box": [
+      24,
+      9,
+      196,
+      106
+     ],
+     "file": "qdJckTjSX35vhgIGYf7k9k2k-stem1-3dee3763.webp"
+    }
+   ],
+   "options": {}
+  },
+  "r2wmb93dUBWx3FLrI5jgy2xukey6tqx8": {
+   "pdf": "Paper_20201105053318",
+   "nta_question": "40503610749",
+   "nta_key": "40503639149",
+   "answer": "C",
+   "stem": [],
+   "options": {
+    "A": {
+     "image": "p-55_3.jpg",
+     "file": "r2wmb93dUBWx3FLrI5jgy2xu-A-62325f7e.webp"
+    },
+    "B": {
+     "image": "p-55_5.jpg",
+     "file": "r2wmb93dUBWx3FLrI5jgy2xu-B-69591e7e.webp"
+    },
+    "C": {
+     "image": "p-55_4.jpg",
+     "file": "r2wmb93dUBWx3FLrI5jgy2xu-C-562d62ff.webp"
+    },
+    "D": {
+     "image": "p-55_6.jpg",
+     "file": "r2wmb93dUBWx3FLrI5jgy2xu-D-fd4096d0.webp"
+    }
+   }
+  },
+  "rLSq4IbILYbih6f7bdjgy2xukfja9mmt": {
+   "pdf": "Paper_20201105053943",
+   "nta_question": "40503611786",
+   "nta_key": "40503642666",
+   "answer": "B",
+   "stem": [],
+   "options": {
+    "B": {
+     "image": "p-39_8.jpg",
+     "file": "rLSq4IbILYbih6f7bdjgy2xu-B-06301345.webp"
+    },
+    "C": {
+     "image": "p-40_1.jpg",
+     "file": "rLSq4IbILYbih6f7bdjgy2xu-C-9d2cfa39.webp"
+    },
+    "D": {
+     "image": "p-39_10.jpg",
+     "file": "rLSq4IbILYbih6f7bdjgy2xu-D-f07eb347.webp"
+    }
+   }
+  },
+  "rdr5ehPwmHkZTaQrTE7k9k2k5hgvgio": {
+   "pdf": "Paper_20200509203441",
+   "nta_question": "question 6",
+   "nta_key": "option 4",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-11_7.jpg",
+     "box": [
+      12,
+      7,
+      184,
+      166
+     ],
+     "file": "rdr5ehPwmHkZTaQrTE7k9k2k-stem1-d0abee02.webp"
     }
    ],
    "options": {}
@@ -19365,6 +22762,51 @@
     }
    }
   },
+  "s5U4YwqfEnzUatOPjP7k9k2k5i6usth": {
+   "pdf": "Paper_20200509203520",
+   "nta_question": "question 2",
+   "nta_key": "option 3",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-3_6.jpg",
+     "box": [
+      12,
+      152,
+      136,
+      273
+     ],
+     "file": "s5U4YwqfEnzUatOPjP7k9k2k-stem1-56786883.webp"
+    }
+   ],
+   "options": {}
+  },
+  "sI7DoE0aS5ag5IKFOvjgy2xukevc89sh": {
+   "pdf": "Paper_20201105052840",
+   "nta_question": "40503610585",
+   "nta_key": "40503638584",
+   "answer": "A",
+   "stem": [],
+   "options": {
+    "A": {
+     "image": "p-49_4.jpg",
+     "file": "sI7DoE0aS5ag5IKFOvjgy2xu-A-328129c8.webp"
+    },
+    "B": {
+     "image": "p-49_5.jpg",
+     "shaded": true,
+     "file": "sI7DoE0aS5ag5IKFOvjgy2xu-B-0339832f.webp"
+    },
+    "C": {
+     "image": "p-49_3.jpg",
+     "file": "sI7DoE0aS5ag5IKFOvjgy2xu-C-ec18e366.webp"
+    },
+    "D": {
+     "image": "p-49_2.jpg",
+     "file": "sI7DoE0aS5ag5IKFOvjgy2xu-D-6fe1f404.webp"
+    }
+   }
+  },
   "scvuKQkLiMXBnMLgPK1kmj1m9ad": {
    "pdf": "Paper_20211018171717",
    "nta_question": "8643513340",
@@ -19380,6 +22822,25 @@
       329
      ],
      "file": "scvuKQkLiMXBnMLgPK1kmj1m-stem1-3f243a92.webp"
+    }
+   ],
+   "options": {}
+  },
+  "sqAZuyzwMG245E9Lbbjgy2xukexxi6z4": {
+   "pdf": "Paper_20201105053318",
+   "nta_question": "40503610725",
+   "nta_key": "40503639068",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-26_6.jpg",
+     "box": [
+      14,
+      222,
+      218,
+      354
+     ],
+     "file": "sqAZuyzwMG245E9Lbbjgy2xu-stem1-49e6ac7c.webp"
     }
    ],
    "options": {}
@@ -19441,6 +22902,52 @@
    ],
    "options": {}
   },
+  "tQ0sDDYFT8rORJK1E1jgy2xukfjcr8u3": {
+   "pdf": "Paper_20201105053943",
+   "nta_question": "40503611800",
+   "nta_key": "40503642725",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-54_1.jpg",
+     "box": [
+      5,
+      144,
+      340,
+      232
+     ],
+     "file": "tQ0sDDYFT8rORJK1E1jgy2xu-stem1-a0262842.webp"
+    }
+   ],
+   "options": {}
+  },
+  "tRAfpUpQgTZfu2xBf1jgy2xukf2cz3o5": {
+   "pdf": "Paper_20201105053528",
+   "nta_question": "40503610905",
+   "nta_key": "8.00",
+   "answer": "8",
+   "stem": [
+    {
+     "image": "p-74_2.jpg",
+     "box": [
+      7,
+      110,
+      280,
+      198
+     ],
+     "clear": [
+      [
+       0,
+       106,
+       12,
+       114
+      ]
+     ],
+     "file": "tRAfpUpQgTZfu2xBf1jgy2xu-stem1-d85b96c2.webp"
+    }
+   ],
+   "options": {}
+  },
   "tRpFJfRFsTl5EOSBbL1klrwwvqy": {
    "pdf": "Paper_20210322121605",
    "nta_question": "70819117603",
@@ -19459,6 +22966,31 @@
     }
    ],
    "options": {}
+  },
+  "tSTmRcKEdCVL7z6p0fjgy2xukf3rg4wa": {
+   "pdf": "Paper_20201105053648",
+   "nta_question": "40503611007",
+   "nta_key": "40503640017",
+   "answer": "B",
+   "stem": [],
+   "options": {
+    "A": {
+     "image": "p-3_3.jpg",
+     "file": "tSTmRcKEdCVL7z6p0fjgy2xu-A-3394fe9a.webp"
+    },
+    "B": {
+     "image": "p-3_4.jpg",
+     "file": "tSTmRcKEdCVL7z6p0fjgy2xu-B-d07ea7c1.webp"
+    },
+    "C": {
+     "image": "p-3_5.jpg",
+     "file": "tSTmRcKEdCVL7z6p0fjgy2xu-C-64426070.webp"
+    },
+    "D": {
+     "image": "p-3_2.jpg",
+     "file": "tSTmRcKEdCVL7z6p0fjgy2xu-D-289bc188.webp"
+    }
+   }
   },
   "tU16jaFQXDsLtm5blc1kmj7x0my": {
    "pdf": "Paper_20211018171717",
@@ -19536,6 +23068,25 @@
    ],
    "options": {}
   },
+  "turqbisDNbatgaMbfE7k9k2k5le99nt": {
+   "pdf": "Paper_20200509203555",
+   "nta_question": "question 22",
+   "nta_key": "-48.00",
+   "answer": "-48",
+   "stem": [
+    {
+     "image": "p-46_1.jpg",
+     "box": [
+      9,
+      199,
+      292,
+      400
+     ],
+     "file": "turqbisDNbatgaMbfE7k9k2k-stem1-a217d946.webp"
+    }
+   ],
+   "options": {}
+  },
   "u7rWobgTog1wLqYw5U1kmkcaxiw": {
    "pdf": "Paper_20211018171831",
    "nta_question": "8643513532",
@@ -19574,6 +23125,161 @@
    ],
    "options": {}
   },
+  "uIhcEzFu1YbjYBk0Kvjgy2xukf148qlr": {
+   "pdf": "Paper_20201105053528",
+   "nta_question": "40503610867",
+   "nta_key": "40503639546",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-20_1.jpg",
+     "box": [
+      16,
+      222,
+      98,
+      352
+     ],
+     "file": "uIhcEzFu1YbjYBk0Kvjgy2xu-stem1-a2254ba3.webp"
+    }
+   ],
+   "options": {}
+  },
+  "uXdy6j4uLl32Otw63Bjgy2xukfouy2th": {
+   "pdf": "Paper_20201105054030",
+   "nta_question": "40503611874",
+   "nta_key": "40503642976",
+   "answer": "B",
+   "stem": [
+    {
+     "image": "p-54_4.jpg",
+     "box": [
+      10,
+      141,
+      227,
+      331
+     ],
+     "file": "uXdy6j4uLl32Otw63Bjgy2xu-stem1-1eac233c.webp"
+    }
+   ],
+   "options": {}
+  },
+  "upxFmVOuay2cBhvViHjgy2xukf9k2fko": {
+   "pdf": "Paper_20201105053734",
+   "nta_question": "40503611185",
+   "nta_key": "40503640623",
+   "answer": "A",
+   "stem": [
+    {
+     "image": "p-53_5.jpg",
+     "box": [
+      11,
+      90,
+      347,
+      335
+     ],
+     "file": "upxFmVOuay2cBhvViHjgy2xu-stem1-2fb98350.webp"
+    }
+   ],
+   "options": {}
+  },
+  "uu5d4cvMU6bChXP1DCjgy2xukg0hty7u": {
+   "pdf": "Paper_20201105054135",
+   "nta_question": "40503611543",
+   "nta_key": "40503641844",
+   "answer": "D",
+   "stem": [
+    {
+     "image": "p-17_6.jpg",
+     "box": [
+      13,
+      10,
+      236,
+      122
+     ],
+     "file": "uu5d4cvMU6bChXP1DCjgy2xu-stem1-83aa5733.webp"
+    }
+   ],
+   "options": {}
+  },
+  "vhFFMutJu97cAiYPLA7k9k2k5gw4vvs": {
+   "pdf": "Paper_20200509203411",
+   "nta_question": "question 8",
+   "nta_key": "option 2",
+   "answer": "A",
+   "stem": [
+    {
+     "image": "p-16_6.jpg",
+     "box": [
+      17,
+      71,
+      111,
+      174
+     ],
+     "file": "vhFFMutJu97cAiYPLA7k9k2k-stem1-93446c61.webp"
+    }
+   ],
+   "options": {
+    "A": {
+     "image": "p-17_2.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      160
+     ],
+     "file": "vhFFMutJu97cAiYPLA7k9k2k-A-4210058a.webp"
+    },
+    "B": {
+     "image": "p-17_1.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      164
+     ],
+     "file": "vhFFMutJu97cAiYPLA7k9k2k-B-a62d5605.webp"
+    },
+    "C": {
+     "image": "p-17_4.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      163
+     ],
+     "file": "vhFFMutJu97cAiYPLA7k9k2k-C-dd39ed54.webp"
+    },
+    "D": {
+     "image": "p-17_3.jpg",
+     "box": [
+      26,
+      0,
+      753,
+      160
+     ],
+     "file": "vhFFMutJu97cAiYPLA7k9k2k-D-e29c9562.webp"
+    }
+   }
+  },
+  "vtHIpHcwHiT8EDHhpTjgy2xukexsohwd": {
+   "pdf": "Paper_20201105053318",
+   "nta_question": "40503610707",
+   "nta_key": "40503638997",
+   "answer": "B",
+   "stem": [
+    {
+     "image": "p-3_1.jpg",
+     "box": [
+      6,
+      94,
+      309,
+      209
+     ],
+     "file": "vtHIpHcwHiT8EDHhpTjgy2xu-stem1-36a945f2.webp"
+    }
+   ],
+   "options": {}
+  },
   "vytOi1aoyfyBo1hwSq1kmkr3o48": {
    "pdf": "Paper_20211018172015",
    "nta_question": "8643514683",
@@ -19593,6 +23299,42 @@
    ],
    "options": {}
   },
+  "wCji5PTHoWle4nQxlzjgy2xukeu17g8l": {
+   "pdf": "Paper_20201105053734",
+   "nta_question": "40503611170",
+   "nta_key": "40503640578",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-26_4.jpg",
+     "box": [
+      0,
+      140,
+      311,
+      231
+     ],
+     "file": "wCji5PTHoWle4nQxlzjgy2xu-stem1-69482a1a.webp"
+    }
+   ],
+   "options": {
+    "A": {
+     "image": "p-26_5.jpg",
+     "file": "wCji5PTHoWle4nQxlzjgy2xu-A-96842d10.webp"
+    },
+    "B": {
+     "image": "p-27_3.jpg",
+     "file": "wCji5PTHoWle4nQxlzjgy2xu-B-4b8ceef5.webp"
+    },
+    "C": {
+     "image": "p-27_1.jpg",
+     "file": "wCji5PTHoWle4nQxlzjgy2xu-C-66a5483d.webp"
+    },
+    "D": {
+     "image": "p-27_2.jpg",
+     "file": "wCji5PTHoWle4nQxlzjgy2xu-D-1f6bfa70.webp"
+    }
+   }
+  },
   "wQEYxGZIs3cHnLxTc61kmlw4y83": {
    "pdf": "Paper_20211018172234",
    "nta_question": "8643515584",
@@ -19608,6 +23350,82 @@
       416
      ],
      "file": "wQEYxGZIs3cHnLxTc61kmlw4-stem1-c4d33ed1.webp"
+    }
+   ],
+   "options": {}
+  },
+  "wXxeYhCfgk1xEq5wzGjgy2xukev0ufcj": {
+   "pdf": "Paper_20201105052840",
+   "nta_question": "40503610562",
+   "nta_key": "40503638508",
+   "answer": "D",
+   "stem": [
+    {
+     "image": "p-12_5.jpg",
+     "box": [
+      15,
+      10,
+      239,
+      99
+     ],
+     "file": "wXxeYhCfgk1xEq5wzGjgy2xu-stem1-b19e5a78.webp"
+    }
+   ],
+   "options": {}
+  },
+  "wgISTlqIw87q0lLjECjgy2xukfos6y46": {
+   "pdf": "Paper_20201105054030",
+   "nta_question": "40503611843",
+   "nta_key": "40503642865",
+   "answer": "D",
+   "stem": [
+    {
+     "image": "p-17_2.jpg",
+     "box": [
+      10,
+      77,
+      230,
+      232
+     ],
+     "file": "wgISTlqIw87q0lLjECjgy2xu-stem1-d6bf2f77.webp"
+    }
+   ],
+   "options": {}
+  },
+  "x9a3dtv5JzPJz409Y3jgy2xukfos38cw": {
+   "pdf": "Paper_20201105054030",
+   "nta_question": "40503611844",
+   "nta_key": "40503642869",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-18_5.jpg",
+     "box": [
+      8,
+      311,
+      267,
+      503
+     ],
+     "file": "x9a3dtv5JzPJz409Y3jgy2xu-stem1-3f9aee1c.webp"
+    }
+   ],
+   "options": {}
+  },
+  "xGVsE0cRt7O9hT52QEjgy2xukff45lyu": {
+   "pdf": "Paper_20201105053943",
+   "nta_question": "40503611773",
+   "nta_key": "40503642632",
+   "answer": "D",
+   "stem": [
+    {
+     "image": "p-25_1.jpg",
+     "box": [
+      12,
+      156,
+      253,
+      322
+     ],
+     "file": "xGVsE0cRt7O9hT52QEjgy2xu-stem1-cfb69b81.webp"
     }
    ],
    "options": {}
@@ -19646,6 +23464,50 @@
       267
      ],
      "file": "xagL93oSnBFOeei4jV1klt3t-stem1-d2ba08c2.webp"
+    }
+   ],
+   "options": {}
+  },
+  "xbuUQOuKSxiZ3VNVghjgy2xukfoun6l6": {
+   "pdf": "Paper_20201105054030",
+   "nta_question": "40503611875",
+   "nta_key": "40503642977",
+   "answer": "B",
+   "stem": [],
+   "options": {
+    "A": {
+     "image": "p-56_2.jpg",
+     "file": "xbuUQOuKSxiZ3VNVghjgy2xu-A-6439892f.webp"
+    },
+    "B": {
+     "image": "p-55_7.jpg",
+     "file": "xbuUQOuKSxiZ3VNVghjgy2xu-B-71a111e3.webp"
+    },
+    "C": {
+     "image": "p-56_1.jpg",
+     "file": "xbuUQOuKSxiZ3VNVghjgy2xu-C-da534280.webp"
+    },
+    "D": {
+     "image": "p-56_3.jpg",
+     "file": "xbuUQOuKSxiZ3VNVghjgy2xu-D-aef17884.webp"
+    }
+   }
+  },
+  "xjMQu00yxLn9KW8Vshjgy2xukg4molw1": {
+   "pdf": "Paper_20201105054135",
+   "nta_question": "40503611560",
+   "nta_key": "40503641898",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-38_1.jpg",
+     "box": [
+      6,
+      93,
+      312,
+      299
+     ],
+     "file": "xjMQu00yxLn9KW8Vshjgy2xu-stem1-1a3b4db4.webp"
     }
    ],
    "options": {}
@@ -19743,6 +23605,25 @@
     }
    }
   },
+  "y6HsW4H9jYlQ4ErzREjgy2xukfl3bysw": {
+   "pdf": "Paper_20201105054030",
+   "nta_question": "40503611842",
+   "nta_key": "40503642860",
+   "answer": "C",
+   "stem": [
+    {
+     "image": "p-16_1.jpg",
+     "box": [
+      10,
+      109,
+      249,
+      231
+     ],
+     "file": "y6HsW4H9jYlQ4ErzREjgy2xu-stem1-205404cb.webp"
+    }
+   ],
+   "options": {}
+  },
   "y6hvErnHAm5XFyqG2N1kmkrqca9": {
    "pdf": "Paper_20211018172015",
    "nta_question": "8643514703",
@@ -19787,6 +23668,25 @@
     }
    }
   },
+  "z23SrcXjtoeb27s5vQjgy2xukft5g2f3": {
+   "pdf": "Paper_20201105054105",
+   "nta_question": "40503611481",
+   "nta_key": "option 1",
+   "answer": "A",
+   "stem": [
+    {
+     "image": "p-33_1.jpg",
+     "box": [
+      8,
+      87,
+      321,
+      219
+     ],
+     "file": "z23SrcXjtoeb27s5vQjgy2xu-stem1-e97db851.webp"
+    }
+   ],
+   "options": {}
+  },
   "zrYmXIT3MzxdqqLXSJ1kmkryme8": {
    "pdf": "Paper_20211018172015",
    "nta_question": "8643514702",
@@ -19812,8 +23712,13 @@
   "1l5w687b6": "NTA's paper shows the same picture for two options",
   "1lgq4wwdg": "our solution counts 4 products, NTA's key says 5",
   "1lsgd7jbd": "the options differ from ours and no key is marked",
+  "DIwzad3ISgAYvp6BsTjgy2xukfron4jb": "our answer differs from NTA's key, and one of our options is not in NTA's paper",
+  "EUlS5c0QYGAxzEOUvb7k9k2k5ldxvy1": "our solution gives 40 mW, NTA's key says 12",
+  "ItzARgxtJ9CJXBBJ4djgy2xukg0ke51h": "NTA accepts any value from 19.00 to 19.10, which the bank cannot hold",
+  "YavpVgSpNnsmmtiC9pjgy2xukf3l9z5w": "our answer differs from NTA's key",
   "jaoe38c1lsc4dwm8": "NTA's page has no figure for this question",
   "jaoe38c1lsf21czh": "NTA's key says 0, our solution says 0.20",
+  "kCiU4YyoqPIX04EJvG7k9k2k5llrc1a": "NTA accepts any value from 2.17 to 2.23, which the bank cannot hold",
   "lsble8rg": "our answer differs from NTA's key",
   "lvb2acle": "our solution says the data is inconsistent and does not reach NTA's 80",
   "m6rjhb5x": "the option ids in NTA's file cannot be read, so the key cannot be tied to an option",
