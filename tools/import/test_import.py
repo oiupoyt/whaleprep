@@ -10,10 +10,12 @@ from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
 import build_bank
 from build_bank import FIGURES, BuildError, answer, build, clean, place
 from load import SOURCE, HashMismatch, UnsafePickle, parse_title, read_source
+from nta_figures import cut_out, file_name, read_list, uses
 
 CDN = "https://imagex.cdn.examgoal.net"
 
@@ -101,6 +103,35 @@ def test_damaged_figure_is_said_and_reported():
     html, missing = clean(f'<p>Find x.</p><img src="{url}">', "q1", {name: name + ".webp"}, {name + ".webp"})
     assert html == "<p>Find x.</p> Figure not available"
     assert missing == [("damaged", name + ".webp")]
+
+
+def test_a_withheld_figure_is_said_and_reported():
+    url = f"{CDN}/a.png"
+    name = figure_name("q1", url)
+    html, missing = clean(f'<p>Find x.</p><img src="{url}">', "q1", {name: name + ".webp"}, withheld=True)
+    assert html == "<p>Find x.</p> Figure not available"
+    assert missing == [("withheld", name + ".webp")]
+
+
+def test_a_missing_picture_from_nta_stops_the_build(some, tmp_path, monkeypatch):
+    listed = read_list()
+    next(iter(listed["questions"].values()))["stem"] = [{"image": "x.jpg", "file": "not-there.webp"}]
+    monkeypatch.setattr(build_bank, "read_list", lambda: listed)
+    with pytest.raises(BuildError, match="not-there.webp"): build(some, tmp_path / "b.db", tmp_path / "ids.json")
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_ntas_figures_take_the_place_of_the_sources_in_order():
+    html, missing = clean(f'<p>A <img src="{CDN}/a.png"> or B <img src="{CDN}/b.png"></p>', "q1", {}, restored=["q1-stem1-aa.webp", "q1-stem2-bb.webp"])
+    assert html == ('<p>A <img src="/static/qimg/nta/q1-stem1-aa.webp" alt="Figure"> or B '
+                    '<img src="/static/qimg/nta/q1-stem2-bb.webp" alt="Figure"></p>')
+    assert missing == []
+
+
+@pytest.mark.parametrize("restored", [["one.webp"], ["one.webp", "two.webp", "three.webp"]])
+def test_every_figure_of_a_restored_text_needs_its_own_picture(restored):
+    with pytest.raises(BuildError, match="figures"):
+        clean(f'<img src="{CDN}/a.png"><img src="{CDN}/b.png">', "q1", {}, restored=restored)
 
 
 @pytest.mark.parametrize("raw,want", [
@@ -241,14 +272,14 @@ def test_mcq_is_unmarked_only_for_a_logged_reason(bank, built):
     unmarked = {r[0] for r in bank.execute("select source_id from questions where kind='MCQ' and answer is null")}
     logged = {f["source_id"] for f in built[1]["bad_figures"] if f["kind"] == "MCQ" and f["field"] != "solution"}
     disputed = json.loads(build_bank.DISPUTED.read_text())
-    assert len(disputed) == 17 and all(disputed.values())
-    assert unmarked == logged | disputed.keys() and len(unmarked) < 1012
+    assert len(disputed) == 52 and all(disputed.values())
+    assert unmarked == logged | disputed.keys() and len(unmarked) < 1300
 
 
 def test_answers_that_differ_from_ntas_key_are_not_marked(bank):
     reasons = json.loads(build_bank.DISPUTED.read_text()) | json.loads((build_bank.HERE / "numeric_disputed.json").read_text())
     differ = [sid for sid, reason in reasons.items() if reason.startswith("NTA's final key")]
-    assert len(differ) == 15
+    assert len(differ) == 55
     for sid in differ:
         assert bank.execute("select answer from questions where source_id=?", (sid,)).fetchone() == (None,), sid
 
@@ -303,9 +334,14 @@ def test_answers_match_the_source(bank, source):
     assert len(got) > 10000 and got == {sid: want[sid] for sid in got}
 
 
-def test_numericals_carry_only_agreed_answers(bank):
+def test_numericals_carry_only_agreed_answers(bank, built, source):
     numeric = json.loads(build_bank.NUMERIC.read_text())
     want = {sid: a["value"] for sid, a in numeric.items() if a["status"] == "agreed"}
+    without_figure = {f["source_id"] for f in built[1]["bad_figures"] if f["field"] == "stem"}
+    dropped = {q["question_id"] for q in source if q["isBonus"]}
+    restored = {sid: r["answer"] for sid, r in read_list()["questions"].items() if not r["options"] and sid not in dropped}
+    kinds = dict(bank.execute("select source_id,kind from questions"))
+    want = {sid: v for sid, v in want.items() if sid not in without_figure} | {sid: v for sid, v in restored.items() if kinds[sid] == "NUM"}
     assert dict(bank.execute("select source_id,answer from questions where kind='NUM' and answer is not null")) == want
     assert len(want) > 2000 and all(re.fullmatch(r"-?\d+(\.\d+)?", v) and len(v) <= 20 for v in want.values())
 
@@ -377,7 +413,7 @@ def test_papers_carry_their_year_rule(bank):
 
 
 ALLOWED_TAG = re.compile(r'</?(?:br|p|sup|sub|b|strong|i|em|u|ol|ul|li|table|tbody|thead|tr|th|td|span)>'
-                         r'|<img src="/static/qimg/([\w-]+\.(?:webp|svg))" alt="Figure">')
+                         r'|<img src="/static/qimg/((?:nta/)?[\w-]+\.(?:webp|svg))" alt="Figure">')
 
 
 def test_text_is_clean_and_figures_exist(bank):
@@ -389,9 +425,83 @@ def test_text_is_clean_and_figures_exist(bank):
             rest = ALLOWED_TAG.sub("", text)
             if re.search(r"<\S|examgoal|\bdata-orsrc|=\"\"|[\ue000-\uf8ff]", rest): bad.append((sid, rest[:200]))
     assert bad == []
-    assert len(figures) > 2000
+    assert len(figures) > 1600
     assert [f for f in figures if not (FIGURES / f).is_file()] == []
     assert not figures & build_bank.bad_figures()
+
+
+def figures_by_place(bank):
+    """[(source id, stem1 or stem2 or A to D or solution, file)] for every figure in the bank."""
+    found = []
+    for sid, stem, options, solution in bank.execute("select source_id,stem,options,solution from questions"):
+        found += [(sid, f"stem{n}", f) for n, f in enumerate(filter(None, ALLOWED_TAG.findall(stem)), 1)]
+        found += [(sid, letter, f) for letter, text in zip("ABCD", json.loads(options)) for f in filter(None, ALLOWED_TAG.findall(text))]
+        found += [(sid, "solution", f) for f in filter(None, ALLOWED_TAG.findall(solution))]
+    return found
+
+
+def test_no_figure_comes_from_the_source(bank):
+    assert build_bank.SHOW_SOURCE_FIGURES is False
+    assert [f for f in figures_by_place(bank) if not f[2].startswith("nta/")] == []
+
+
+def test_every_figure_from_nta_is_used_once_in_its_place(bank):
+    want = {(sid, place, "nta/" + cut["file"]) for sid, r in read_list()["questions"].items() for place, cut in uses(r)}
+    found = [f for f in figures_by_place(bank) if f[2].startswith("nta/")]
+    assert set(found) == want and len(found) == len(want) == len({f for *_, f in want})
+    assert [f for *_, f in want if not (FIGURES / f).is_file()] == []
+
+
+@pytest.mark.parametrize("shaded,kept", [(True, True), (False, False)])
+def test_a_shaded_area_keeps_its_grey_when_marked_so(shaded, kept):
+    picture = Image.new("RGB", (60, 60), "white")
+    picture.paste((0, 0, 0), (5, 5, 55, 55))
+    picture.paste((235, 235, 235), (10, 10, 50, 50))
+    middle = cut_out(picture, {"image": "x.jpg", "shaded": True} if shaded else {"image": "x.jpg"}).convert("L").getpixel((33, 33))
+    assert (middle < 245) is kept
+
+
+def test_ntas_figures_are_the_ones_that_were_checked():
+    """The name holds a hash of the picture, so a file that was changed or mixed up shows."""
+    for sid, r in read_list()["questions"].items():
+        for place, cut in uses(r):
+            picture = Image.open(FIGURES / "nta" / cut["file"]).convert("RGB")
+            assert cut["file"] in (file_name(sid, place, picture), file_name(sid, place, picture.convert("L"))), cut["file"]
+            assert 40 <= picture.width <= 950 and picture.getpixel((0, 0)) == (255, 255, 255)
+
+
+def test_a_restored_question_is_marked_as_nta_marks_it(bank, source):
+    listed = read_list()
+    dropped = {q["question_id"] for q in source if q["isBonus"]}
+    answers = dict(bank.execute("select source_id,answer from questions"))
+    assert {sid for sid in listed["questions"] if answers[sid] is None} <= dropped
+    assert [sid for sid, r in listed["questions"].items() if answers[sid] not in (None, r["answer"])] == []
+    assert not listed["refused"].keys() & listed["questions"].keys() and all(listed["refused"].values())
+
+
+def test_a_restored_number_is_the_one_in_ntas_key(bank):
+    kinds = dict(bank.execute("select source_id,kind from questions"))
+    numbers = [r for sid, r in read_list()["questions"].items() if kinds[sid] == "NUM"]
+    assert len(numbers) > 250
+    assert [r for r in numbers if {Decimal(v) for v in r["nta_key"].split(" to ")} != {Decimal(r["answer"])}] == []
+
+
+def test_a_restored_figure_names_its_paper(bank):
+    listed = read_list()
+    titles = dict(bank.execute("select q.source_id,p.title from questions q join papers p on p.id=q.paper_id"))
+    for sid, r in listed["questions"].items():
+        paper = listed["papers"][r["pdf"]]
+        assert paper["paper"] == titles[sid] and paper["address"] == f"https://nta.ac.in/Download/ExamPaper/{r['pdf']}.pdf"
+
+
+def test_the_switch_shows_the_sources_undamaged_figures(source, tmp_path, monkeypatch):
+    monkeypatch.setattr(build_bank, "SHOW_SOURCE_FIGURES", True)
+    shutil.copy(build_bank.IDS, tmp_path / "ids.json")
+    log = build(source, tmp_path / "bank.db", tmp_path / "ids.json")
+    assert {f["why"] for f in log["bad_figures"]} == {"missing", "damaged"}
+    with sqlite3.connect(tmp_path / "bank.db") as con:
+        files = {f for _, _, f in figures_by_place(con)}
+    assert any(not f.startswith("nta/") for f in files) and any(f.startswith("nta/") for f in files)
 
 
 def test_bad_figures_are_logged(bank, built):

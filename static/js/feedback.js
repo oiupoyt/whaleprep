@@ -13,7 +13,7 @@ export async function reveal(card, { value, right, answer, solution_html: soluti
   }
   verdict ??= right ? 'Correct.' : `Not quite. The answer is ${answer}.`;
   const working = make('div', { className: 'working', 'data-feedback': '' }, make('p', {}, make('b', {}, verdict)));
-  working.append(solution ? rich(solution, '', 'the solution') : make('p', {}, 'There is no worked solution for this one.'), ...extra);
+  working.append(solution ? rich(solution, 'q-solution') : make('p', {}, 'There is no worked solution for this one.'), ...extra);
   card.append(working);
   await drawMaths(card);
   return verdict;

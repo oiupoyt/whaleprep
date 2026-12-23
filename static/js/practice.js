@@ -1,5 +1,5 @@
 // A practice session: one question at a time, marked at once.
-import { make, readNumber, optionButtons, optionForKey, singleKeys, numberBox, rich, stemStart, drawMaths } from './question.js';
+import { make, readNumber, figureCredit, optionButtons, optionForKey, singleKeys, numberBox, rich, stemStart, drawMaths } from './question.js';
 import { drawStage, growth, STAGES } from './sea.js';
 import { reveal } from './feedback.js';
 import { postJson as post } from './post.js';
@@ -102,8 +102,8 @@ async function feedback(q, fresh) {
 
 function build(q, i) {
   const name = `name-${q.id}`;
-  const c = make('article', { className: 'q', 'data-card': '' }, make('h1', { className: 'q-name', id: name, tabIndex: -1 }, `Question ${i + 1}, ${q.unit}`), rich(q.stem, 'q-stem', `question ${i + 1}`));
-  if (q.kind === 'mcq') { c.append(optionButtons(q.options, name, answer), make('p', { className: 'q-keys' }, singleKeys() ? 'Keyboard: A to D picks an answer, Enter moves on.' : 'Keyboard: Enter moves on once you have answered.')); return c; }
+  const c = make('article', { className: 'q', 'data-card': '' }, make('h1', { className: 'q-name', id: name, tabIndex: -1 }, `Question ${i + 1}, ${q.unit}`), rich(q.stem, 'q-stem'));
+  if (q.kind === 'mcq') { c.append(optionButtons(q.options, name, answer), ...figureCredit(q), make('p', { className: 'q-keys' }, singleKeys() ? 'Keyboard: A to D picks an answer, Enter moves on.' : 'Keyboard: Enter moves on once you have answered.')); return c; }
   const box = numberBox(q.id, () => { help.textContent = ''; help.classList.remove('wrong'); }), input = $('input', box), help = $('small', box);
   const check = make('button', { type: 'button', className: 'btn btn-solid', 'data-check': '' }, 'Check answer');
   const go = () => {
@@ -113,7 +113,7 @@ function build(q, i) {
   };
   check.addEventListener('click', go);
   input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.stopPropagation(); go(); } });
-  c.append(box, check);
+  c.append(box, check, ...figureCredit(q));
   return c;
 }
 
@@ -229,7 +229,7 @@ document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.altKey || e.metaKey || !card) return;
   // Enter on a reason already given moves on, like Enter anywhere else.
   if (e.key === 'Enter' && e.target.matches('.reasons [aria-pressed=true]')) { e.preventDefault(); return next(); }
-  if (e.target.matches('input, button, a')) return;
+  if (e.target.matches('input, button, a, .figure, table')) return;
   const option = card.querySelectorAll('.opt')[optionForKey(e.key)];
   if (option) option.click();
   else if ((e.key === 'Enter' || e.key === 'ArrowRight') && done(questions[at])) next();

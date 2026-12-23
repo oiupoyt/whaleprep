@@ -13,7 +13,7 @@ from real_learn import RealLearnSite
 @pytest.fixture(scope="session")
 def browser():
     with sync_playwright() as p:
-        b = p.chromium.launch()
+        b = getattr(p, os.environ.get("WHALEPREP_BROWSER", "chromium")).launch()
         yield b
         b.close()
 

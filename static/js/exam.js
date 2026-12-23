@@ -2,7 +2,7 @@
 import { createStore } from './exam-store.js';
 import { createClock, show, notice } from './exam-clock.js';
 import { postJson } from './post.js';
-import { make, readNumber, rich, optionButtons, optionForKey, singleKeys, numberBox, drawMaths } from './question.js';
+import { make, readNumber, rich, figureCredit, optionButtons, optionForKey, singleKeys, numberBox, drawMaths } from './question.js';
 
 const $ = (sel, from = document) => from.querySelector(sel);
 const readData = doc => JSON.parse($('#exam-data', doc).textContent);
@@ -135,7 +135,7 @@ function answer(value) {
 function build(q, i) {
   const card = make('article', { className: 'q', 'data-card': '' }), name = `name-${q.id}`;
   const head = make('h1', { className: 'q-name', id: name, tabIndex: -1 }, `Question ${i + 1}, ${q.subject}`);
-  card.append(head, rich(q.stem, 'q-stem', `question ${i + 1}`));
+  card.append(head, rich(q.stem, 'q-stem'));
   if (!q.scored) {
     head.append(make('span', { className: 'tag' }, 'Not marked'));
     card.append(make('p', { className: 'mute' }, 'The answer to this question could not be checked, so it does not count towards your score.'));
@@ -147,6 +147,7 @@ function build(q, i) {
     card.append(box);
   } else card.append(optionButtons(q.options, name, answer));
   card.append(
+    ...figureCredit(q),
     make('button', { type: 'button', className: 'btn q-clear', 'data-do': 'clear' }, 'Clear answer'),
     make('p', { className: 'q-keys' }, number ? 'Keyboard: type the number, then press Enter. Arrow keys move.' : singleKeys() ? 'Keyboard: A to D picks an answer, arrow keys move.' : 'Keyboard: arrow keys move.'));
   return card;
@@ -292,7 +293,7 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog[open]')) return;
   if (map.classList.contains('open')) { if (e.key === 'Escape') closeMap(); return; }
-  if (e.target.matches('input, textarea, select')) return;
+  if (e.target.matches('input, textarea, select, .figure, table')) return; // arrow keys slide a wide figure or table
   if (e.key === 'ArrowRight') return void open(at + 1);
   if (e.key === 'ArrowLeft') return void open(at - 1);
   const input = $('.q-number input', slot);

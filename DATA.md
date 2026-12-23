@@ -33,7 +33,7 @@ The source has no answer field for numerical questions, only a worked solution.
    against the official answers for its paper and subject.
 3. The lead checked 150 of the 2,616 values left after step 2, chosen with
    `random.Random(2026)`. All 150 were right. The bar was 149.
-4. No official key covers 2020, so its 195 values were also solved from scratch
+4. No key for 2020 had been found then, so its 195 values were also solved from scratch
    by people who had not seen the solutions. 185 matched exactly. Three differed
    only in the last digit and were kept. Seven became unsure.
 5. The reviewer solved 34 of the stored questions, picked at random, before
@@ -41,7 +41,7 @@ The source has no answer field for numerical questions, only a worked solution.
 
 | Year | Agreed values | Matching the key | Rounded per NTA key | Made unsure |
 |---|---|---|---|---|
-| 2020 | 195 | no key found | - | - |
+| 2020 | 195 | see below | - | - |
 | 2021 | 634 | 625 | 2 | 7 |
 | 2022 | 561 | 550 | 2 | 9 |
 | 2023 | 592 | 577 | 2 | 13 |
@@ -50,12 +50,13 @@ The source has no answer field for numerical questions, only a worked solution.
 | Total | 2,671 | 2,421 | 19 | 36 |
 
 The table shows step 2. One rounded value from 2025 was dropped later, because
-NTA's 0 for a time of 0.01 s teaches nothing. `tools/import/numeric_disputed.json`
-gives the reason for that one and the seven from 2020.
+NTA's 0 for a time of 0.01 s teaches nothing. Seven more, five of them from 2020,
+were dropped when questions were compared with NTA's keys one by one (next section).
+`tools/import/numeric_disputed.json` gives every reason.
 
-This leaves 2,627 marked numerical questions, 188 of them from 2020. The other
-636 are shown but not marked: 398 were not read because the question figure is
-missing or NTA dropped the question, and 238 are unsure.
+This leaves 2,620 marked numerical questions, 183 of them from 2020. The other
+643 are shown but not marked: 398 were not read because the question figure is
+missing or NTA dropped the question, and 245 are unsure.
 
 "Rounded per NTA key" means the solution stops at a value such as 45.75 and the
 key has 46. It is used only when exactly one official answer fits and no other
@@ -70,10 +71,30 @@ are listed in `tools/import/round_off.json` with the value before rounding.
 value can fit by chance: about one in five overall, one in three for whole
 numbers up to 20. We estimate 5 to 10 wrong values among the 2,421 that match.
 This is a rough estimate. The hand check and the reviewer's 34 together only show
-that the error rate is probably below 2%. For 2020, the 188 values left were each confirmed by a separate
+that the error rate is probably below 2%. For 2020, the 183 values left were each confirmed by a separate
 solution, apart from last-digit differences in three of them.
 
 **Sources.** The keys are listed in `tools/import/official_numericals.json`.
 Both 2022 keys are titled "Provisional Final Key". They do not name subjects, so
-the subject order of each shift was worked out from the readings. No official
-Paper 1 key was found for 2020.
+the subject order of each shift was worked out from the readings.
+
+## Answers compared with NTA's keys (23 December 2026)
+
+NTA's question papers were matched to ours question by question, by their text.
+That ties each question to NTA's own id, and so to its final answer. 55 answers
+that did not fit the key are no longer marked: 48 to multiple choice questions and
+7 to numerical ones. NTA had dropped 24 of these questions, five of them from 2020.
+`tools/import/disputed.json` and `numeric_disputed.json` give NTA's value for each.
+A key can be wrong too, and the entry says so where we worked it out again. Many
+options are formulas or pictures that could not be compared this way, so an answer
+that is still marked has not always been checked.
+
+**The 2020 keys are copies from other sites.** NTA's own copies were not found.
+
+- January: [a PDF on zollege.in](https://static.zollege.in/public/image/3b652664c8eb997410ee37266aef50d1.pdf),
+  headed "Final Answer Keys on which score compiled on 17.01.2020". NTA's paper
+  for that month shows no question ids, so the two are lined up by question number.
+  All 42 numerical answers that could be compared agree.
+- September: [the text on aglasem.com](https://docs.aglasem.com/view/12e8fe9c-2d77-11eb-9807-02f21f5619c4).
+  For all 570 questions whose option numbers could be read in NTA's paper, they are
+  the numbers the key uses. The copy lists every question twice, and both lists agree.
