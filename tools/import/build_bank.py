@@ -18,6 +18,7 @@ from pathlib import Path
 
 from fix_math import fix_matrix, fix_tex_isms
 from load import SOURCE, parse_title, read_source
+from nta_figures import read_list, uses
 from sanitize import sanitize
 
 HERE = Path(__file__).resolve().parent
@@ -37,6 +38,7 @@ SUBJECTS = {"Physics": "Physics", "Chemistry": "Chemistry", "Mathematics": "Math
 RANK = {"Physics": 0, "Chemistry": 1, "Maths": 2}
 LETTER = {"1": "A", "2": "B", "3": "C", "4": "D"}  # one question numbers its options
 MIN_MARKABLE = 0.8
+SHOW_SOURCE_FIGURES = False  # True shows the source's undamaged figures again where NTA's papers have no replacement
 
 SCHEMA = """
 CREATE TABLE units(id INTEGER PRIMARY KEY, subject TEXT NOT NULL CHECK(subject IN('Physics','Chemistry','Maths')), name TEXT NOT NULL, ord INTEGER NOT NULL, grade INTEGER NOT NULL CHECK(grade IN(11,12)), UNIQUE(subject,name));
@@ -82,7 +84,7 @@ def bad_figures():
 
 
 def local_figures():
-    return {p.stem: p.name for p in FIGURES.iterdir()}
+    return {p.stem: p.name for p in FIGURES.iterdir() if p.is_file()}
 
 
 def _find_figure(tag, qid, figures):
@@ -129,18 +131,25 @@ def _lift_maths(text):
     return "".join(out) + text[end:], maths
 
 
-def clean(raw, qid, figures, bad=frozenset()):
-    """Safe HTML with local figures, and [("missing", address) or ("damaged", file)] for the unusable ones."""
+def clean(raw, qid, figures, bad=frozenset(), withheld=False, restored=None):
+    """Safe HTML with local figures, and [("missing", address), ("damaged", file) or ("withheld", file)] for the
+    unusable ones. `restored` names NTA's pictures that replace the text's figures, in order."""
     text = html.unescape(raw or "")
     for pattern, new in REPAIRS.get(qid, []):
         text = re.sub(pattern, new, text, flags=re.S)
     text = _spell_out(text)
     unusable, kept = [], []
+    if restored and len(IMG.findall(text)) != len(restored):
+        raise BuildError(f"{qid}: {len(IMG.findall(text))} figures in the text, {len(restored)} from NTA")
 
     def figure(m):
+        if restored:
+            kept.append(f"nta/{restored[len(kept)]}")
+            return f"\ue000{len(kept) - 1}\ue001"
         file, address = _find_figure(m[0], qid, figures)
         if file is None: unusable.append(("missing", address))
         elif file in bad: unusable.append(("damaged", file))
+        elif withheld: unusable.append(("withheld", file))
         else:
             kept.append(file)
             return f"\ue000{len(kept) - 1}\ue001"
@@ -240,6 +249,8 @@ def build(source, out, ids_path=IDS, numeric=None, strict_figures=False):
     if numeric is None: numeric = json.loads(NUMERIC.read_text()) if NUMERIC.exists() else {}
     rules = json.loads(RULES.read_text())
     figures, bad = local_figures(), bad_figures()
+    from_nta = read_list()["questions"]
+    numeric = numeric | {sid: {"value": r["answer"], "status": "agreed"} for sid, r in from_nta.items()}
     log = {"dropped": [], "bad_figures": [], "repaired": [], "option_names_removed": [], "disputed": _DISPUTED, "numerical_notes": [], "round_off_added": [], "difficulty_assumed": [], "dropped_by_nta_numerical": []}
 
     edits = json.loads(OPTION_NAMES.read_text())["edits"]
@@ -255,9 +266,11 @@ def build(source, out, ids_path=IDS, numeric=None, strict_figures=False):
         unit, topic, in_syllabus = place(q)
         fields = [("stem", q["question"]), ("solution", q["explanation"])]
         if kind == "MCQ": fields += [(f"option {'ABCD'[i]}", o["content"]) for i, o in enumerate(q["options"])]
-        texts, readable = {}, True
+        texts, readable, pictures = {}, True, defaultdict(list)
+        for place_, cut in uses(from_nta[sid]) if sid in from_nta else []:
+            pictures["stem" if place_.startswith("stem") else f"option {place_}"].append(cut["file"])
         for field, raw in fields:
-            texts[field], unusable = clean(raw, sid, figures, bad)
+            texts[field], unusable = clean(raw, sid, figures, bad, not SHOW_SOURCE_FIGURES, pictures.get(field))
             if not texts[field]: raise BuildError(f"{sid}: empty {field}")
             if unusable and field != "solution": readable = False
             log["bad_figures"] += [{"source_id": sid, "paper": title, "year": q["year"], "kind": kind, "field": field, "why": why, "figure": name}
@@ -274,6 +287,8 @@ def build(source, out, ids_path=IDS, numeric=None, strict_figures=False):
                "options": [v for k, v in texts.items() if k.startswith("option")], "answer": answer(q, readable, numeric),
                "solution": texts["solution"], "difficulty": (q["difficulty"] or "medium").capitalize(), "year": q["year"],
                "in_syllabus": in_syllabus, "index": index}
+        if sid in from_nta and row["answer"] not in (None, from_nta[sid]["answer"]):
+            raise BuildError(f"{sid}: the answer {row['answer']} is not NTA's, {from_nta[sid]['answer']}")
         rows.append(row)
         if str(q["year"]) in rules and parse_title(title): papers[title].append(row)
     if strict_figures and log["bad_figures"]:

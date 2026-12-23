@@ -1,5 +1,5 @@
 // The result page: every question, opened one at a time, with what was answered and the working.
-import { make, rich, optionButtons } from './question.js';
+import { make, rich, figureCredit, optionButtons } from './question.js';
 import { reveal } from './feedback.js';
 import { shareBox } from './share.js';
 
@@ -29,6 +29,7 @@ function fill(box, q, i) {
   const name = `ask-${q.id}`, card = make('div', { className: 'q', 'data-card': '' }, make('p', { className: 'q-name', id: name }, `${q.subject}, ${q.unit}`), rich(q.stem, 'q-stem', `question ${i + 1}`));
   if (q.kind === 'mcq') card.append(optionButtons(q.options, name, () => {}));
   else card.append(make('p', {}, q.value ? `Your answer: ${q.value}` : 'No answer given.'));
+  card.append(...figureCredit(q));
   box.append(card);
   reveal(card, { value: q.value, right: q.outcome === 'right', answer: q.answer, solution_html: q.solution, verdict: verdict(q) },
     ...(agrees(q) ? [] : [make('p', {}, 'The answer to this question was corrected after you sat this paper. Your score has not changed.')]));

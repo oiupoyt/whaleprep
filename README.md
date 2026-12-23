@@ -42,7 +42,7 @@ Test login works only on your own machine. The program will not start with it on
 ## Build the question bank
 
 1. Download the [source file](https://github.com/HostServer001/jee_mains_pyqs_data_base/releases/download/v007/1762787474-DataBaseChapters-v007.pkl) (24 MB) to `~/.cache/whaleprep-source-v007.pkl`. The build checks its hash and never runs code from it.
-2. Put the question figures in `static/qimg/`. They are about 200 MB and not in git, so copy them from the server or a backup. Questions whose figure is missing are left unmarked.
+2. Put the question figures in `static/qimg/`. They are about 200 MB and not in git, so copy them from the server or a backup. The bank uses only the ones in `static/qimg/nta/`, which come from NTA's own question papers. `tools/import/nta_figures.py` cuts them out again from the PDFs listed in `nta_figures.json`. Questions whose figure is missing are left unmarked.
 3. Run `python3 tools/import/build_bank.py`. It writes `bank.db`, and lists everything it dropped or could not use in `bank.db.log.json`.
 
 Restart the program after replacing `bank.db`. [DATA.md](DATA.md) says where the questions and answers come from and how they were checked.
