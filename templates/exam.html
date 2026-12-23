@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ title }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/question.css"><link rel="stylesheet" href="/static/css/exam.css">{% endblock %}
+{% block head %}{% for module in page.modules("js/exam.js") %}<link rel="modulepreload" href="{{ module }}">{% endfor %}{% if maths %}<link rel="modulepreload" href="{{ page.asset("katex/katex.min.js") }}">{% endif %}<link rel="stylesheet" href="{{ page.asset("css/question.css") }}"><link rel="stylesheet" href="{{ page.asset("css/exam.css") }}">{% endblock %}
 {% block shell %}{% endblock %}
 {% block main %}
 <script type="application/json" id="exam-data">{{ data|json|safe }}</script>
@@ -44,4 +44,4 @@
   <p data-over-sign-in hidden><a class="btn btn-main" data-sign-in>Sign in again</a></p>
 </dialog>
 {% endblock %}
-{% block scripts %}<script type="module" src="/static/js/exam.js"></script>{% endblock %}
+{% block scripts %}<script type="module" src="{{ page.asset("js/exam.js") }}"></script>{% endblock %}

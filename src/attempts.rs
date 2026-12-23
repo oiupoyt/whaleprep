@@ -12,8 +12,9 @@ use serde_json::json;
 use sqlx::sqlite::{SqliteConnection, SqliteExecutor};
 
 use crate::auth::User;
-use crate::bank::{Kind, Question, is_possible, paper_questions, rich};
+use crate::bank::{Kind, Question, has_maths, is_possible, paper_questions, rich};
 use crate::error::{CLOSED, Checked, Error};
+use crate::figures::Figures;
 use crate::marking::{Given, Outcome, Rules, mark};
 use crate::progress::record;
 use crate::time::ist_day;
@@ -415,6 +416,7 @@ fn closed(attempt: &str) -> Response {
 #[template(path = "exam.html")]
 struct ExamPage<'a> {
     page: Page<'a>,
+    maths: bool,
     title: &'a str,
     data: ExamData<'a>,
 }
@@ -451,7 +453,7 @@ struct Stored {
 }
 
 /// A question the bank no longer has keeps its place, next to the subject before it.
-fn exam_questions<'a>(ids: &[i64], questions: &'a [Option<Question>]) -> Vec<ExamQuestion<'a>> {
+fn exam_questions<'a>(ids: &[i64], questions: &'a [Option<Question>], figures: &Figures) -> Vec<ExamQuestion<'a>> {
     let mut subject = questions.iter().flatten().next().map_or("", |q| &q.subject);
     ids.iter()
         .zip(questions)
@@ -466,8 +468,8 @@ fn exam_questions<'a>(ids: &[i64], questions: &'a [Option<Question>]) -> Vec<Exa
                 subject,
                 kind: q.kind,
                 scored: q.answer.is_some(),
-                stem: rich(&q.stem),
-                options: q.options.iter().map(|option| rich(option)).collect(),
+                stem: rich(&q.stem, figures),
+                options: q.options.iter().map(|option| rich(option, figures)).collect(),
             }
         })
         .collect()
@@ -488,9 +490,9 @@ async fn exam_page(State(ctx): State<Ctx>, user: User, Path(id): Path<String>) -
         now: ctx.clock.now(),
         deadline_at: attempt.deadline_at,
         num_max: attempt.rules.num_max,
-        questions: exam_questions(&ids, &questions),
+        questions: exam_questions(&ids, &questions, &ctx.figures),
         answers: answers.into_iter().map(|answer| (answer.qid, answer)).collect(),
     };
-    let html = ExamPage { page: user.page(&ctx, "papers"), title: &attempt.title, data }.render()?;
+    let html = ExamPage { page: user.page(&ctx, "papers"), maths: questions.iter().flatten().any(has_maths), title: &attempt.title, data }.render()?;
     Ok(Html(html).into_response())
 }

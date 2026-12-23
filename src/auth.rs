@@ -65,13 +65,13 @@ impl Viewer {
     }
 
     pub fn page<'a>(&'a self, app: &'a App, active: &'a str) -> Page<'a> {
-        Page { theme: &self.theme, active, user: self.user.as_ref(), stats_origin: app.cfg.stats_origin.as_deref(), origin: &app.cfg.origin }
+        Page { theme: &self.theme, active, user: self.user.as_ref(), stats_origin: app.cfg.stats_origin.as_deref(), origin: &app.cfg.origin, assets: &app.assets }
     }
 }
 
 impl User {
     pub fn page<'a>(&'a self, app: &'a App, active: &'a str) -> Page<'a> {
-        Page { theme: &self.theme, active, user: Some(self), stats_origin: app.cfg.stats_origin.as_deref(), origin: &app.cfg.origin }
+        Page { theme: &self.theme, active, user: Some(self), stats_origin: app.cfg.stats_origin.as_deref(), origin: &app.cfg.origin, assets: &app.assets }
     }
 }
 

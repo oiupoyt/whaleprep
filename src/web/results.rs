@@ -161,14 +161,14 @@ async fn asked(app: &App, attempt: &Attempt) -> Result<Vec<Asked>, Error> {
             subject: q.subject,
             unit: q.unit,
             kind: q.kind,
-            stem: rich(&q.stem),
-            options: q.options.iter().map(|option| rich(option)).collect(),
+            stem: rich(&q.stem, &app.figures),
+            options: q.options.iter().map(|option| rich(option, &app.figures)).collect(),
             value,
             // It may have been verified since, but it was not marked by this.
             answer: q.answer.filter(|_| outcome != Outcome::NotMarked),
             outcome,
             marks,
-            solution: rich(&q.solution),
+            solution: rich(&q.solution, &app.figures),
         }
     });
     Ok(asked.collect())

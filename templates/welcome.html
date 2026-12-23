@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Welcome | WhalePrep{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/learn.css">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ page.asset("css/learn.css") }}">{% endblock %}
 {% block shell %}{% endblock %}
 {% block main %}
 <form class="page welcome" method="post" action="/welcome" id="welcome">
@@ -30,4 +30,4 @@
   <div class="welcome-foot"><p role="status" data-count></p><button class="link" name="skip" value="1">Skip for now</button><button class="btn btn-main">Continue</button></div>
 </form>
 {% endblock %}
-{% block scripts %}<script type="module" src="/static/js/welcome.js"></script>{% endblock %}
+{% block scripts %}<script type="module" src="{{ page.asset("js/welcome.js") }}"></script>{% endblock %}

@@ -8,7 +8,9 @@ anyhow = "1.0.104"
 askama = { version = "0.16", features = ["serde_json"] }
 axum = { version = "0.8.9", features = ["form", "query", "json", "http1", "http2"] }
 base64 = "0.23.1"
+brotli = "8"
 chrono = "0.4.45"
+flate2 = "1"
 jsonwebtoken = { version = "11.1.0", features = ["aws_lc_rs", "use_pem"] }
 rand = "0.8"
 reqwest = { version = "0.13.5", features = ["form", "json"] }
@@ -18,7 +20,7 @@ serde_urlencoded = "0.7.1"
 sha2 = "0.11.0"
 sqlx = { version = "0.9.0", features = ["sqlite", "runtime-tokio", "macros"] }
 tokio = { version = "1.53.2", features = ["full"] }
-tower-http = { version = "0.7.1", features = ["fs", "compression-gzip"] }
+tower-http = { version = "0.7.1", features = ["fs", "compression-br", "compression-gzip"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 uuid = { version = "1.28.0", features = ["v4"] }
@@ -31,4 +33,14 @@ strip = true
 
 # Key generation in the sign-in tests takes most of a minute without this.
 [profile.dev.package.num-bigint-dig]
+opt-level = 3
+
+# Every test starts the app, which compresses its static files.
+[profile.dev.package.brotli]
+opt-level = 3
+
+[profile.dev.package.brotli-decompressor]
+opt-level = 3
+
+[profile.dev.package.miniz_oxide]
 opt-level = 3

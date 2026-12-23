@@ -265,7 +265,7 @@ async fn a_busy_student() -> (TestApp, Client, Vec<String>) {
 async fn no_page_has_a_dead_link() {
     let (t, c, pages) = a_busy_student().await;
     let (seen, forms) = crawl(&c, &pages).await;
-    assert!(seen.len() > 25 && seen.iter().any(|path| path.ends_with(".css")), "{seen:?}");
+    assert!(seen.len() > 25 && seen.iter().any(|path| path.contains(".css?v=")), "{seen:?}");
 
     let visitor = t.with_cookie("");
     let (_, more) = crawl(&visitor, &pages).await;
