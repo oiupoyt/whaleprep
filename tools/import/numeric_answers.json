@@ -6424,8 +6424,10 @@
 "status": "agreed"
 },
 "3c3jXS1kKN0TMCSAPU1kmm24oyg": {
-"value": "2",
-"status": "agreed"
+"value": null,
+"status": "unsure",
+"read": "2",
+"note": "NTA's final key (question 8643515633) marks 166. The source marks 2."
 },
 "3c4eolf0hGdecIPLjE1kmj4bxcs": {
 "value": "25",
@@ -8130,8 +8132,10 @@
 "status": "unsure"
 },
 "jaoe38c1lse8jox3": {
-"value": "3",
-"status": "agreed"
+"value": null,
+"status": "unsure",
+"read": "3",
+"note": "NTA's final key (question 4058591187) marks 4, which is right because SiO2 counts too. The source marks 3."
 },
 "jaoe38c1lsf0hs1k": {
 "value": "171",
