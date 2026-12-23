@@ -2,7 +2,7 @@
 
 ## Report a problem
 
-Use "Report a vulnerability" on the Security tab of the GitHub repository, rather than a public issue.
+Email kat@oiupoyt.space, or use "Report a vulnerability" on the Security tab of the GitHub repository. Please do not open a public issue.
 
 ## Signing in
 
