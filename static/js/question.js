@@ -39,7 +39,11 @@ export function openingWords(text, most) {
 export function stemStart(html, most = 90) {
   const { body } = new DOMParser().parseFromString(html.replace(/<(?:br|\/p|\/div|\/li|\/td|\/th)\b/gi, ' $&'), 'text/html');
   // Text alone would turn 10 to the power 19 into 1019.
-  for (const e of body.querySelectorAll('sup, sub')) if (!/[\\{}$%#&_^~]/.test(e.textContent)) e.replaceWith(`\\({}${e.tagName === 'SUP' ? '^' : '_'}{\\text{${e.textContent}}}\\)`);
+  for (const e of body.querySelectorAll('sup, sub')) {
+    const text = e.textContent, maths = text.replace(FORMULA, (_, a, b, c) => a ?? b ?? c);
+    const tex = maths !== text ? maths : /[\\{}$%#&_^~]/.test(text) ? null : `\\text{${text}}`;
+    if (tex) e.replaceWith(`\\({}${e.tagName === 'SUP' ? '^' : '_'}{${tex}}\\)`);
+  }
   return openingWords(body.textContent, most) || 'A question with a figure';
 }
 

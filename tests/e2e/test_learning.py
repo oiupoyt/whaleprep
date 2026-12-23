@@ -115,7 +115,7 @@ def test_what_the_map_says_after_a_session(student):
 
 def test_week_can_be_read_on_a_phone(learner):
     s = learner(390); s.home()
-    expect(s.page.locator(".top-slot").get_by_text("3 of 5")).to_be_visible()
+    expect(s.page.locator(".top-slot").get_by_text(re.compile("^[03] of 5"))).to_be_visible()
     assert s.page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 

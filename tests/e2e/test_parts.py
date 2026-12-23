@@ -151,3 +151,9 @@ def test_older_tex_in_the_bank_is_drawn(site, maths):
     assert page.locator(".katex-error").count() == 0
     shown = page.evaluate("[...document.querySelectorAll('.katex-html')].map(e => e.textContent).join(' ')")
     assert "\\" not in shown, shown
+
+
+def test_question_openings_keep_their_powers(site, maths):
+    page = maths("window.start = (await import('/static/js/question.js')).stemStart;", 390)
+    for html, words in [("<p>Speed 15 ms<sup>$$-$$1</sup></p><p>Next</p>", r"Speed 15 ms\({}^{-1}\) Next"), ("10<sup>19</sup> of CO<sub>2</sub>", r"10\({}^{\text{19}}\) of CO\({}_{\text{2}}\)"), ('<img src="/static/qimg/x.webp">', "A question with a figure")]:
+        assert page.evaluate("h => window.start(h)", html) == words

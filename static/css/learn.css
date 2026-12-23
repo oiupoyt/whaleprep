@@ -66,6 +66,7 @@
 .back li:last-child { border-bottom: 2px solid var(--line); }
 .back + p { margin-top: 10px; }
 .summary .btns { margin-top: 24px; }
+.summary .btns .btn { min-height: 58px; }
 .summary .btns > *, .summary form .btn { flex: 1 1 220px; width: 100%; }
 @media (max-width: 899px) {
   /* The session has its own bar and buttons, so the site's are out of the way until it ends. */
