@@ -47,4 +47,5 @@ test('templates carry nothing a self-only policy would block', async () => {
 test('scripts write no HTML strings or style attributes', async () => {
   for (const f of await list('static/js/', '.js')) assert.doesNotMatch(await read(f), /innerHTML|outerHTML|insertAdjacentHTML|renderToString|setAttribute\(\s*['"]style|\beval\(|new Function/, f);
 });
+test('the Source Sans licence names its owner', async () => assert.match(await read('static/fonts/LICENSE-Source-Sans-3.txt'), /^Copyright [\d-]+ Adobe/));
 test('font and maths licences ship with the files', () => Promise.all(['static/fonts/LICENSE-Jost.txt', 'static/fonts/LICENSE-Source-Sans-3.txt', 'static/katex/LICENSE'].map(p => access(new URL(p, root)))));

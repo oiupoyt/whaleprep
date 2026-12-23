@@ -10,11 +10,12 @@
 .sea-art { display: block; width: 100%; height: auto; overflow: visible; }
 .sea-stop { position: absolute; padding: 0; background: none; border: 0; scroll-margin: 28px 0; }
 .sea-stop:focus-visible { outline-color: var(--sea-focus); outline-offset: 2px; }
-.sea.as-list { background: var(--panel); color: var(--ink); }
+.sea.as-list { color: var(--ink); background: var(--panel); border-bottom: 2px solid var(--line); }
 .sea-list { flex: 1; min-height: 0; overflow: auto; padding: 0 16px 16px; }
 .sea-table .tag { margin: 4px 6px 0 0; }
 .sea-table .link + .tag { margin-left: 0; }
 .sea-table .link { display: block; min-height: 24px; }
+.sea-table .link[aria-pressed="true"] { padding: 2px 8px; margin: -2px 0 -2px -8px; color: var(--on-sun); background: var(--sun); }
 
 .route { fill: none; stroke: var(--sea-foam); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1 12; opacity: var(--route-alpha); }
 .route-next { stroke: var(--sun); stroke-width: 6; stroke-dasharray: 1 13; opacity: 1; }
@@ -58,7 +59,6 @@
 /* Home: the sea with the next step beside it, or under it on a phone. */
 .voyage { display: flex; flex-direction: column; min-height: calc(100vh - 114px); }
 .voyage .sea { height: clamp(300px, 48vh, 560px); height: clamp(300px, 48svh, 560px); }
-.voyage .sea.as-list { height: auto; }
 .voyage-next { flex: 1; min-width: 0; padding: 16px; background: var(--panel); }
 .voyage-next h2 { font-size: 33px; font-weight: 800; }
 .voyage-next .mute { margin: 6px 0 14px; }
@@ -66,7 +66,7 @@
 .voyage-next .week { display: none; }
 @media (min-width: 1100px), (min-width: 900px) and (min-height: 560px) and (orientation: landscape) {
   .voyage { display: grid; grid-template-columns: minmax(0, 1fr) 320px; min-height: 100vh; }
-  .voyage .sea, .voyage .sea.as-list { position: sticky; top: 0; height: 100vh; }
+  .voyage .sea { position: sticky; top: 0; height: 100vh; }
   .sea-head { padding: 18px 22px 6px; }
   .sea-title { font-size: 46px; }
   .sea-list { padding: 0 22px 22px; }

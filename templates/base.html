@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en" data-theme="{{ theme }}">
+<html lang="en" data-theme="{{ page.theme }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>{% block title %}{{ title }}{% endblock %}</title>
+<title>{% block title %}WhalePrep{% endblock %}</title>
 <meta name="theme-color" content="#06283d">
 <link rel="icon" type="image/png" href="/static/favicon.png">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
@@ -17,21 +17,22 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<div class="app{% if user.is_some() %} member{% endif %}">
+<div class="app{% if page.user.is_some() %} member{% endif %}">
 {% block shell %}
 <header class="shell">
   <a class="brand" href="/"><img src="/static/whale.webp" alt="" width="38" height="22">WhalePrep</a>
   <div class="top-slot">{% block top %}{% endblock %}</div>
-  <button type="button" class="theme" data-theme-switch><span class="when-light">Dark<span class="long"> theme</span></span><span class="when-dark">Light<span class="long"> theme</span></span></button>
-  {% if let Some(user) = user %}
+  {% if let Some(user) = page.user %}
   <nav class="tabs" aria-label="Main">
-    <a href="/"{% if active == "voyage" %} aria-current="page"{% endif %}>Voyage</a>
-    <a href="/practice"{% if active == "practice" %} aria-current="page"{% endif %}>Practice</a>
-    <a href="/papers"{% if active == "papers" %} aria-current="page"{% endif %}>Papers</a>
-    <a class="desk" href="/mistakes"{% if active == "mistakes" %} aria-current="page"{% endif %}>Mistakes</a>
-    <a class="last" href="/you"{% if active == "you" %} aria-current="page"{% endif %}>You<span class="hidden">, {{ user.name }}</span></a>
+    <a href="/"{% if page.active == "voyage" %} aria-current="page"{% endif %}>Voyage</a>
+    <a href="/practice"{% if page.active == "practice" %} aria-current="page"{% endif %}>Practice</a>
+    <a href="/papers"{% if page.active == "papers" %} aria-current="page"{% endif %}>Papers</a>
+    <a class="desk" href="/mistakes"{% if page.active == "mistakes" %} aria-current="page"{% endif %}>Mistakes</a>
+    <a class="last" href="/you"{% if page.active == "you" %} aria-current="page"{% endif %}>You<span class="hidden">, {{ user.name }}</span></a>
   </nav>
-  {% else %}
+  {% endif %}
+  <button type="button" class="theme" data-theme-switch><span class="when-light">Dark<span class="long"> theme</span></span><span class="when-dark">Light<span class="long"> theme</span></span></button>
+  {% if page.user.is_none() %}
   <a class="btn" href="/sign-in">Sign in</a>
   {% endif %}
 </header>

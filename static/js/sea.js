@@ -183,11 +183,18 @@ function drawWaves(svg, plan, whale) {
 
 const drawn = new WeakMap();
 
+// Redrawing replaces the buttons, so note which one had the keyboard and hand it back.
+function keepFocus(host) {
+  const unit = host.contains(document.activeElement) && document.activeElement.dataset.unit;
+  return () => { if (unit) host.querySelector(`[data-unit="${unit}"]`)?.focus({ preventScroll: true }); };
+}
+
 // `current` and `next` are unit ids. Drawing again into the same svg animates what changed.
 export function renderSea(svg, { islands, current, next, layout, onPick, selected = next ?? current }) {
   const plan = planSea(islands, layout), sea = SEAS[layout], before = drawn.get(svg), index = id => islands.findIndex(o => o.unit_id === id);
   let frame = svg.parentElement;
   if (!frame.classList.contains('sea-frame')) { frame = document.createElement('div'); frame.className = 'sea-frame'; svg.replaceWith(frame); frame.append(svg); }
+  const refocus = keepFocus(frame);
   frame.querySelector('.sea-stops')?.remove();
   svg.replaceChildren();
   svg.setAttribute('viewBox', `0 0 ${plan.width} ${plan.height}`);
@@ -230,27 +237,32 @@ export function renderSea(svg, { islands, current, next, layout, onPick, selecte
   }
   frame.append(buttons);
   select(selected);
+  refocus();
   drawn.set(svg, { layout, spot, current: islands[at]?.unit_id, stages: new Map(islands.map(o => [o.unit_id, o.stage || 0])) });
   return { select, plan, at, to };
 }
 
-export function renderList(host, { islands, current, next, onPick, subject = '' }) {
+export function renderList(host, { islands, current, next, onPick, subject = '', selected = next ?? current }) {
+  const refocus = keepFocus(host);
   host.replaceChildren();
   const table = html(host, 'table', { className: 'table sea-table' });
   html(table, 'caption', { className: 'hidden' }, `${subject} chapters`.trim());
   const head = html(html(table, 'thead', {}), 'tr', {});
   for (const t of ['Chapter', 'Stage', 'Right lately', 'Tried']) html(head, 'th', { scope: 'col' }, t);
   const body = html(table, 'tbody', {});
+  const select = id => body.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.unit === String(id)));
   for (const o of islands) {
     const row = html(body, 'tr', {}), name = html(row, 'th', { scope: 'row' }), b = html(name, 'button', { type: 'button', className: 'link' }, o.name);
     b.dataset.unit = o.unit_id;
-    b.addEventListener('click', () => onPick?.(o));
+    b.setAttribute('aria-pressed', o.unit_id === selected);
+    b.addEventListener('click', () => { select(o.unit_id); onPick?.(o); });
     if (o.unit_id === next) html(name, 'span', { className: 'tag tag-next' }, 'Next stop');
     if (o.unit_id === current) html(name, 'span', { className: 'tag' }, 'You are here');
     html(row, 'td', {}, STAGES[o.stage || 0]);
     html(row, 'td', {}, o.accuracy == null ? 'None yet' : `${o.accuracy}%`);
     html(row, 'td', {}, String(o.tries || 0));
   }
+  refocus();
 }
 
 const VIEW = 'wp-sea-view';
@@ -298,7 +310,12 @@ export function mountSea(host, options) {
   watch.observe(host);
   show(); fit();
   return {
-    update(changes) { o = { ...o, selected: undefined, ...changes }; show(); if (layout) draw(); },
+    update(changes) {
+      const moved = ['current', 'next'].some(k => k in changes && changes[k] !== o[k]);
+      o = { ...o, ...(moved && { selected: undefined }), ...changes };
+      show();
+      if (layout) { draw(); if (moved && !list) centre(); }
+    },
     destroy() { watch.disconnect(); },
   };
 }

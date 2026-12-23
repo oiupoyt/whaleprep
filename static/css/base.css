@@ -158,7 +158,7 @@ main:focus { outline: 0; }
   .member .tabs a { padding: 13px 22px; font-size: 18px; text-align: left; }
   .member .tabs .desk { display: block; }
   .member .tabs .last { margin-top: auto; }
-  .member .theme { order: 3; padding: 0 22px; font-size: 16px; text-align: left; color: var(--nav-ink); }
+  .member .theme { padding: 0 22px; font-size: 16px; text-align: left; color: var(--nav-ink); }
 }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
