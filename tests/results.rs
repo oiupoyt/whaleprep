@@ -73,7 +73,7 @@ async fn at_most_three_next_steps_and_each_one_works() {
     let units: Vec<&str> = page.split(r#"name="unit" value=""#).skip(1).map(|rest| rest.split('"').next().unwrap()).collect();
     assert_eq!(units, ["3", "1", "4"], "unit 2 has left the syllabus, so practice would have nothing");
     assert!(page.contains("<b>Unit 3</b><span>3 wrong here, which cost 15 marks.</span>"), "{page}");
-    assert!(page.contains("<b>Unit 4</b><span>1 wrong here, which cost 5 marks.</span>"), "{page}");
+    assert!(page.contains("<b>Chemical Thermodynamics</b><span>1 wrong here, which cost 5 marks.</span>"), "{page}");
     for unit in units {
         c.practise(&format!("unit={unit}")).await;
     }

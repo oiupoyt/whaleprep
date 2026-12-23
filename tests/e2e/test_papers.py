@@ -120,7 +120,7 @@ def sideways(page): return page.evaluate("document.documentElement.scrollWidth -
 
 def test_every_choice_reaches_the_server(student):
     student.new_paper()
-    student.pick_unit("Unit 3"); student.pick_unit("Unit 4")
+    student.pick_unit("Unit 3"); student.pick_unit("Chemical Thermodynamics")
     student.page.get_by_role("checkbox", name="2024").check()
     student.page.get_by_role("checkbox", name="Only questions I have not tried yet").check()
     student.page.get_by_role("checkbox", name="Easy").check()
@@ -179,6 +179,13 @@ def test_count_that_fails_says_so(student):
     student.server.fail = 500
     student.pick_unit("Unit 1")
     student.expect_text("Could not count the questions.")
+
+
+def test_a_refusal_is_passed_on(student):
+    student.new_paper()
+    student.page.route("**/api/papers**", lambda r: r.fulfill(status=429, json={"error": "That is a lot at once. Wait a minute and try again.", "code": "busy"}))
+    student.click("Make this paper")
+    student.expect_text("That is a lot at once. Wait a minute and try again. Nothing was made.")
 
 
 def test_a_made_paper_can_be_shared_before_starting(student):
@@ -370,6 +377,19 @@ def test_a_setting_that_does_not_save_goes_back(student):
     box.click()
     student.expect_text("That did not save. Try again.")
     assert box.is_checked()
+
+
+def test_choices_made_before_the_script_loads_are_kept(student):
+    student.page.route("**/static/js/you.js", lambda r: (student.page.wait_for_timeout(700), r.continue_()))
+    student.page.goto(student.server.origin + "/you", wait_until="commit")
+    student.page.get_by_label("Dark", exact=True).check()
+    with student.page.expect_response("**/api/keys"):
+        student.page.get_by_role("checkbox", name="Answer with letter and number keys").uncheck()
+    student.page.wait_for_function("document.documentElement.dataset.theme === 'dark'")
+    student.page.wait_for_timeout(300)
+    assert student.server.theme == "dark"
+    student.page.unroute("**/static/js/you.js"); student.page.reload()
+    assert not student.page.get_by_role("checkbox", name="Answer with letter and number keys").is_checked()
 
 
 def test_theme_switch_is_saved_to_the_account(student):

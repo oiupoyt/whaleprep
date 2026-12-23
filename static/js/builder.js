@@ -29,7 +29,7 @@ async function count() {
   try { reply = await post('/api/papers/count', want()); } catch { reply = { status: 0 }; }
   if (turn !== asked) return; // a later change has its own answer on the way
   available = reply.status === 200 ? reply.body.available : null;
-  if (available == null) { most.hidden = true; match.textContent = reply.status === 401 ? 'You have been signed out. Reload the page to sign in again.' : 'Could not count the questions. Check your connection.'; } else drawMatch();
+  if (available == null) { most.hidden = true; match.textContent = reply.status === 401 ? 'You have been signed out. Reload the page to sign in again.' : reply.status === 429 ? reply.body?.error || 'Too many requests. Wait a minute.' : 'Could not count the questions. Check your connection.'; } else drawMatch();
 }
 const countSoon = () => { clearTimeout(timer); timer = setTimeout(count, 200); };
 
@@ -71,7 +71,7 @@ form.addEventListener('submit', async e => {
   button.removeAttribute('aria-busy');
   if (reply.status === 422) { count(); return say(reply.body?.error || 'Those choices did not work. Change them and try again.'); }
   if (reply.status === 401) return say('You have been signed out. Reload the page to sign in again.');
-  if (reply.status !== 200) return say('Could not reach WhalePrep. Nothing was made. Try again.');
+  if (reply.status !== 200) return say(reply.status && reply.body?.error ? `${reply.body.error} Nothing was made.` : 'Could not reach WhalePrep. Nothing was made. Try again.');
   $('[data-about]').textContent = `${w.count} questions, ${w.minutes} minutes.`;
   $('[data-start]').action = reply.body.start_url;
   if (reply.body.share_url) shareBox($('[data-share-box]'), reply.body.share_url, 'A JEE Main paper on WhalePrep');
