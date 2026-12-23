@@ -10,5 +10,6 @@
 <body>
 <main>{% block main %}{% endblock %}</main>
 {% block scripts %}{% endblock %}
+{% if let Some(stats) = page.stats_origin %}<script async src="{{ stats }}/count.js" data-goatcounter="{{ stats }}/count"></script>{% endif %}
 </body>
 </html>

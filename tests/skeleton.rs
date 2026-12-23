@@ -64,6 +64,35 @@ async fn only_sign_in_pages_may_load_google() {
     }
 }
 
+fn sources<'a>(policy: &'a str, directive: &str) -> &'a str {
+    policy.split("; ").find_map(|d| d.strip_prefix(directive)).unwrap_or_default()
+}
+
+#[tokio::test]
+async fn nothing_external_is_allowed_by_default() {
+    let t = common::spawn().await;
+    let r = t.get("/nope").await;
+    assert!(!csp(&r).contains("http"), "{}", csp(&r));
+    assert!(!r.text().await.unwrap().contains("<script"));
+}
+
+#[tokio::test]
+async fn stats_site_is_allowed_and_loaded_when_set() {
+    let t = common::spawn_with(|cfg| cfg.stats_origin = Some("https://stats.example".into())).await;
+    for path in ["/nope", "/sign-in"] {
+        let r = t.get(path).await;
+        let policy = csp(&r);
+        for directive in ["script-src", "img-src", "connect-src"] {
+            assert!(sources(&policy, directive).split(' ').any(|s| s == "https://stats.example"), "{path} {directive}: {policy}");
+        }
+        for directive in ["default-src", "style-src", "frame-src", "form-action"] {
+            assert!(!sources(&policy, directive).contains("stats"), "{path} {directive}: {policy}");
+        }
+        assert!(r.text().await.unwrap().contains(r#"src="https://stats.example/count.js""#), "{path}");
+    }
+    assert!(csp(&t.get("/sign-in").await).contains("https://accounts.google.com/gsi/client"));
+}
+
 #[tokio::test]
 async fn static_files_are_served() {
     let t = common::spawn().await;

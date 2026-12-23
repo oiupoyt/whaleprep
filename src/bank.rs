@@ -46,7 +46,7 @@ pub async fn questions(db: &SqlitePool, ids: &[i64]) -> Result<Vec<Question>, Er
     Ok(found)
 }
 
-/// Numerical answers may be off by 0.1%, plus a hair for float error.
+/// A whole-number answer needs the exact value. Other numbers may be off by 0.1%, plus a hair for float error.
 pub fn is_right(kind: Kind, answer: &str, given: &str) -> bool {
     let (answer, given) = (answer.trim(), given.trim());
     if given.is_empty() {
@@ -55,6 +55,7 @@ pub fn is_right(kind: Kind, answer: &str, given: &str) -> bool {
     match kind {
         Kind::Mcq => given.eq_ignore_ascii_case(answer),
         Kind::Num => match (answer.parse::<f64>(), given.parse::<f64>()) {
+            (Ok(answer), Ok(given)) if answer.fract() == 0.0 => given == answer,
             (Ok(answer), Ok(given)) => (given - answer).abs() <= answer.abs() * 1e-3 + 1e-6,
             _ => false,
         },
@@ -195,16 +196,30 @@ mod tests {
     }
 
     #[test]
-    fn numbers_match_by_value_within_tolerance() {
-        for near in ["20", "20.0", "20.01", "19.98", " 20 "] {
-            assert!(is_right(Kind::Num, "20", near), "{near}");
+    fn whole_answers_need_the_exact_value() {
+        for (answer, same) in [("20", " 20 "), ("20", "20.0"), ("20.0", "20"), ("9525", "9525"), ("-7", "-7.00"), ("0", "0")] {
+            assert!(is_right(Kind::Num, answer, same), "{answer} {same}");
         }
-        for far in ["20.5", "19.9", "-20", "abc", "inf", "NaN"] {
-            assert!(!is_right(Kind::Num, "20", far), "{far}");
+        for (answer, other) in [("20", "20.01"), ("9525", "9516"), ("9525", "9525.5"), ("-7", "7"), ("-7", "-7.001"), ("0", "0.0000001")] {
+            assert!(!is_right(Kind::Num, answer, other), "{answer} {other}");
         }
-        assert!(is_right(Kind::Num, "0", "0"));
-        assert!(is_right(Kind::Num, "-0.25", "-.25"));
-        assert!(!is_right(Kind::Num, "0", "0.001"));
+    }
+
+    #[test]
+    fn other_numbers_may_be_off_by_a_tenth_of_a_percent() {
+        for (answer, near) in [("20.5", "20.52"), ("20.5", "20.48"), ("0.25", ".25"), ("-0.25", "-.2502"), ("1234.5", "1235.7")] {
+            assert!(is_right(Kind::Num, answer, near), "{answer} {near}");
+        }
+        for (answer, far) in [("20.5", "20.53"), ("0.25", "0.2503"), ("-0.25", "0.25"), ("-0.25", "-.2503"), ("1234.5", "1235.8")] {
+            assert!(!is_right(Kind::Num, answer, far), "{answer} {far}");
+        }
+    }
+
+    #[test]
+    fn text_that_is_not_a_number_is_wrong() {
+        for given in ["abc", "inf", "NaN", "2,0"] {
+            assert!(!is_right(Kind::Num, "20", given) && !is_right(Kind::Num, "20.5", given), "{given}");
+        }
     }
 
     #[test]

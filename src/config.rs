@@ -15,6 +15,8 @@ pub struct Config {
     pub google_id: Option<String>,
     pub google_secret: Option<String>,
     pub test_login: bool,
+    /// Page-count site that pages may load from, if any.
+    pub stats_origin: Option<String>,
 }
 
 impl Config {
@@ -36,7 +38,8 @@ impl Config {
             Some(other) => bail!("WHALEPREP_TEST_LOGIN must be 0 or 1, not {other}"),
         };
         Ok(Self {
-            origin: clean_origin(&origin)?,
+            origin: clean_origin("WHALEPREP_ORIGIN", &origin)?,
+            stats_origin: var("WHALEPREP_STATS_ORIGIN").map(|raw| clean_origin("WHALEPREP_STATS_ORIGIN", &raw)).transpose()?,
             app_db: var("WHALEPREP_DB").unwrap_or_else(|| "app.db".into()).into(),
             bank_db: var("WHALEPREP_BANK").unwrap_or_else(|| "bank.db".into()).into(),
             static_dir: var("WHALEPREP_STATIC").unwrap_or_else(|| "static".into()).into(),
@@ -60,10 +63,10 @@ impl Config {
 }
 
 /// Gives the address exactly as browsers write it in an `Origin` header.
-fn clean_origin(raw: &str) -> anyhow::Result<String> {
-    let url = Url::parse(raw).with_context(|| format!("WHALEPREP_ORIGIN is not a web address: {raw}"))?;
-    ensure!(matches!(url.scheme(), "http" | "https"), "WHALEPREP_ORIGIN must start with http:// or https://");
-    ensure!(url.path() == "/" && url.query().is_none(), "WHALEPREP_ORIGIN must not contain a path");
+fn clean_origin(name: &str, raw: &str) -> anyhow::Result<String> {
+    let url = Url::parse(raw).with_context(|| format!("{name} is not a web address: {raw}"))?;
+    ensure!(matches!(url.scheme(), "http" | "https"), "{name} must start with http:// or https://");
+    ensure!(url.path() == "/" && url.query().is_none(), "{name} must not contain a path");
     Ok(url.origin().ascii_serialization())
 }
 
@@ -112,6 +115,15 @@ mod tests {
         for bad in ["prep.example", "https://", "https://prep.example/app", "ftp://prep.example"] {
             assert!(read(&[("WHALEPREP_ORIGIN", bad)]).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn stats_are_off_unless_set() {
+        assert!(read(&[]).unwrap().stats_origin.is_none());
+        let c = read(&[("WHALEPREP_STATS_ORIGIN", "https://stats.example/")]).unwrap();
+        assert_eq!(c.stats_origin.as_deref(), Some("https://stats.example"));
+        let err = read(&[("WHALEPREP_STATS_ORIGIN", "stats.example")]).err().unwrap();
+        assert!(err.to_string().contains("WHALEPREP_STATS_ORIGIN"), "{err}");
     }
 
     #[test]

@@ -21,11 +21,16 @@ pub struct TestApp {
 }
 
 pub async fn spawn() -> TestApp {
+    spawn_with(|_| {}).await
+}
+
+pub async fn spawn_with(change: impl FnOnce(&mut Config)) -> TestApp {
     let dir = TempDir::new();
     make_bank(&dir.path().join("bank.db")).await;
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let cfg = config(dir.path(), &listener.local_addr().unwrap().to_string());
+    let mut cfg = config(dir.path(), &listener.local_addr().unwrap().to_string());
 
+    change(&mut cfg);
     let clock = Clock::default();
     let ctx = Arc::new(App::open(cfg, clock.clone()).await.unwrap());
     let router = whaleprep::app(ctx.clone());
@@ -64,6 +69,7 @@ pub fn config(dir: &Path, addr: &str) -> Config {
         google_id: None,
         google_secret: None,
         test_login: true,
+        stats_origin: None,
     }
 }
 

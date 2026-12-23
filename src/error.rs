@@ -1,11 +1,14 @@
 use askama::Template;
 use axum::Json;
-use axum::extract::Request;
+use axum::extract::{Request, State};
 use axum::http::StatusCode;
 use axum::middleware::Next;
 use axum::response::{Html, IntoResponse, Response};
 
-/// Everything a handler can fail with. Answers with a page, or with JSON under /api.
+use crate::Ctx;
+use crate::web::Page;
+
+/// Everything a handler can fail with. `show_errors` turns it into a page, or JSON under /api.
 #[derive(Debug)]
 pub enum Error {
     NotFound,
@@ -22,16 +25,19 @@ impl<E: Into<anyhow::Error>> From<E> for Error {
     }
 }
 
-/// Kept on the response so `json_under_api` can answer in the other format.
+/// Travels on the response to `show_errors`, which knows the path and the settings.
 #[derive(Clone)]
 struct Shown {
     code: &'static str,
+    title: &'static str,
     text: String,
+    sign_in: bool,
 }
 
 #[derive(Template)]
 #[template(path = "error.html")]
 struct ErrorPage<'a> {
+    page: Page<'a>,
     title: &'a str,
     text: &'a str,
     sign_in: bool,
@@ -51,27 +57,34 @@ impl IntoResponse for Error {
                 (StatusCode::INTERNAL_SERVER_ERROR, "internal", "Something went wrong", "Something went wrong on our side. Try again in a minute.".into())
             }
         };
-        let page = ErrorPage { title, text: &text, sign_in }.render();
-        let mut response = match page {
-            Ok(html) => (status, Html(html)).into_response(),
-            Err(e) => {
-                tracing::error!("cannot render the error page: {e}");
-                (status, text.clone()).into_response()
-            }
-        };
-        response.extensions_mut().insert(Shown { code, text });
+        let mut response = (status, text.clone()).into_response();
+        response.extensions_mut().insert(Shown { code, title, text, sign_in });
         response
     }
 }
 
-pub(crate) async fn json_under_api(request: Request, next: Next) -> Response {
+impl Shown {
+    fn html(&self, page: Page) -> askama::Result<String> {
+        ErrorPage { page, title: self.title, text: &self.text, sign_in: self.sign_in }.render()
+    }
+}
+
+pub(crate) async fn show_errors(State(ctx): State<Ctx>, request: Request, next: Next) -> Response {
     let is_api = request.uri().path().starts_with("/api/");
     let mut response = next.run(request).await;
-    match response.extensions_mut().remove::<Shown>() {
-        Some(Shown { code, text }) if is_api => {
-            (response.status(), Json(serde_json::json!({ "error": text, "code": code }))).into_response()
+    let Some(shown) = response.extensions_mut().remove::<Shown>() else {
+        return response;
+    };
+    let status = response.status();
+    if is_api {
+        return (status, Json(serde_json::json!({ "error": shown.text, "code": shown.code }))).into_response();
+    }
+    match shown.html(ctx.page()) {
+        Ok(html) => (status, Html(html)).into_response(),
+        Err(e) => {
+            tracing::error!("cannot render the error page: {e}");
+            response
         }
-        _ => response,
     }
 }
 
@@ -79,38 +92,37 @@ pub(crate) async fn json_under_api(request: Request, next: Next) -> Response {
 mod tests {
     use super::*;
 
-    async fn shown(e: Error) -> (u16, String) {
+    fn shown(e: Error) -> (u16, String) {
         let r = e.into_response();
-        let status = r.status().as_u16();
-        let body = axum::body::to_bytes(r.into_body(), usize::MAX).await.unwrap();
-        (status, String::from_utf8(body.to_vec()).unwrap())
+        let html = r.extensions().get::<Shown>().unwrap().html(Page::default()).unwrap();
+        (r.status().as_u16(), html)
     }
 
-    #[tokio::test]
-    async fn each_error_has_its_status() {
-        assert_eq!(shown(Error::NotFound).await.0, 404);
-        assert_eq!(shown(Error::SignedOut).await.0, 401);
-        assert_eq!(shown(Error::Forbidden).await.0, 403);
-        assert_eq!(shown(Error::Closed).await.0, 409);
-        assert_eq!(shown(Error::BadInput("Pick a chapter.".into())).await.0, 422);
-        assert_eq!(shown(Error::Internal(anyhow::anyhow!("x"))).await.0, 500);
+    #[test]
+    fn each_error_has_its_status() {
+        assert_eq!(shown(Error::NotFound).0, 404);
+        assert_eq!(shown(Error::SignedOut).0, 401);
+        assert_eq!(shown(Error::Forbidden).0, 403);
+        assert_eq!(shown(Error::Closed).0, 409);
+        assert_eq!(shown(Error::BadInput("Pick a chapter.".into())).0, 422);
+        assert_eq!(shown(Error::Internal(anyhow::anyhow!("x"))).0, 500);
     }
 
-    #[tokio::test]
-    async fn internal_details_stay_in_the_log() {
-        let (_, body) = shown(sqlx::Error::Protocol("secret table name".into()).into()).await;
+    #[test]
+    fn internal_details_stay_in_the_log() {
+        let (_, body) = shown(sqlx::Error::Protocol("secret table name".into()).into());
         assert!(body.contains("Something went wrong"), "{body}");
         assert!(!body.contains("secret table name"), "{body}");
     }
 
-    #[tokio::test]
-    async fn messages_are_escaped() {
-        let (_, body) = shown(Error::BadInput("Only <b>3</b> left".into())).await;
+    #[test]
+    fn messages_are_escaped() {
+        let (_, body) = shown(Error::BadInput("Only <b>3</b> left".into()));
         assert!(body.contains("Only ") && !body.contains("<b>3"), "{body}");
     }
 
-    #[tokio::test]
-    async fn signed_out_page_offers_sign_in() {
-        assert!(shown(Error::SignedOut).await.1.contains(r#"href="/sign-in""#));
+    #[test]
+    fn signed_out_page_offers_sign_in() {
+        assert!(shown(Error::SignedOut).1.contains(r#"href="/sign-in""#));
     }
 }

@@ -40,4 +40,8 @@ impl App {
         }
         Ok(Self { db, cfg, google, clock })
     }
+
+    pub fn page(&self) -> web::Page<'_> {
+        web::Page { stats_origin: self.cfg.stats_origin.as_deref() }
+    }
 }
