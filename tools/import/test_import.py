@@ -241,14 +241,14 @@ def test_mcq_is_unmarked_only_for_a_logged_reason(bank, built):
     unmarked = {r[0] for r in bank.execute("select source_id from questions where kind='MCQ' and answer is null")}
     logged = {f["source_id"] for f in built[1]["bad_figures"] if f["kind"] == "MCQ" and f["field"] != "solution"}
     disputed = json.loads(build_bank.DISPUTED.read_text())
-    assert len(disputed) == 16 and all(disputed.values())
+    assert len(disputed) == 17 and all(disputed.values())
     assert unmarked == logged | disputed.keys() and len(unmarked) < 1012
 
 
 def test_answers_that_differ_from_ntas_key_are_not_marked(bank):
     reasons = json.loads(build_bank.DISPUTED.read_text()) | json.loads((build_bank.HERE / "numeric_disputed.json").read_text())
     differ = [sid for sid, reason in reasons.items() if reason.startswith("NTA's final key")]
-    assert len(differ) == 14
+    assert len(differ) == 15
     for sid in differ:
         assert bank.execute("select answer from questions where source_id=?", (sid,)).fetchone() == (None,), sid
 
