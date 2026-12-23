@@ -21,9 +21,9 @@ The source has no answer field for numerical questions, only a worked solution.
 3. The lead checked 150 of the 2,616 values left after step 2, chosen with
    `random.Random(2026)`. All 150 were right. The bar was 149.
 4. No official key covers 2020, so its 195 values were also solved from scratch
-   by people who had not seen the solutions. 185 matched exactly. Five differed
-   only by rounding, or by taking pi squared as 10, and were kept. Five became
-   unsure: `tools/import/numeric_disputed.json` gives the reason for each.
+   by people who had not seen the solutions. 185 matched exactly. Three differed
+   only in the last digit and were kept. Seven became unsure:
+   `tools/import/numeric_disputed.json` gives the reason for each.
 
 | Year | Agreed values | Matching the key | Rounded per NTA key | Made unsure |
 |---|---|---|---|---|
@@ -35,9 +35,9 @@ The source has no answer field for numerical questions, only a worked solution.
 | 2025 | 222 | 220 | 1 | 1 |
 | Total | 2,671 | 2,421 | 19 | 36 |
 
-The table shows step 2. After step 4 there are 2,630 marked numerical questions,
-190 of them from 2020. The other 633 are shown but not marked: 398 were not read
-because the question figure is missing or NTA dropped the question, and 235 are
+The table shows step 2. After step 4 there are 2,628 marked numerical questions,
+188 of them from 2020. The other 635 are shown but not marked: 398 were not read
+because the question figure is missing or NTA dropped the question, and 237 are
 unsure.
 
 "Rounded per NTA key" means the solution stops at a value such as 45.75 and the
@@ -48,8 +48,8 @@ question claims it. The three values that failed that rule are unsure.
 value can fit by chance: about one in five overall, one in three for whole
 numbers up to 20. We estimate 5 to 10 wrong values among the 2,421 that match.
 This is a rough estimate. The hand check alone only shows that the error rate is
-probably below 2%. For 2020, the 190 values left were each confirmed by a separate
-solution, apart from small rounding differences in five of them.
+probably below 2%. For 2020, the 188 values left were each confirmed by a separate
+solution, apart from last-digit differences in three of them.
 
 **Sources.** The keys are listed in `tools/import/official_numericals.json`.
 Both 2022 keys are titled "Provisional Final Key". They do not name subjects, so

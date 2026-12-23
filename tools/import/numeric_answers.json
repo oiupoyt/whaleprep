@@ -7008,8 +7008,10 @@
 "status": "agreed"
 },
 "LNJbHig5OQrwaXNddxjgy2xukfhqrvfk": {
-"value": "5",
-"status": "agreed"
+"value": null,
+"status": "unsure",
+"read": "5",
+"note": "Solved from scratch in the 2020 check: 5.07. The solution gives 5 by taking pi squared as 10, which the question does not say."
 },
 "LQSeGCs3mNm7ThykWi1klrju1ju": {
 "value": "540",
@@ -11144,8 +11146,10 @@
 "status": "agreed"
 },
 "pvJ5PVXRI7ekr4N9IZ7k9k2k5eqx7zx": {
-"value": "5.22",
-"status": "agreed"
+"value": null,
+"status": "unsure",
+"read": "5.22",
+"note": "Solved from scratch in the 2020 check: 5.23. The solution gives 5.22, and the two are too far apart to accept both."
 },
 "q28PA9mPzeNblOBJiL1klrv2jt2": {
 "value": "8",
