@@ -47,14 +47,51 @@ export function stemStart(html, most = 90) {
   return openingWords(body.textContent, most) || 'A question with a figure';
 }
 
+// A figure shrinks to fit its box until its labels would be too small to read. From there it keeps its size and slides.
+const SMALLEST = 0.7;
+function fitFigure(box) {
+  const img = box.querySelector('img'), style = getComputedStyle(box), room = box.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  if (!img?.naturalWidth || room <= 0) return;
+  if (box.closest('table')) return; // the table slides instead
+  const group = box.closest('.opts'), least = Math.ceil(img.naturalWidth * SMALLEST), wide = least > room + 1;
+  img.style.width = wide ? `${least}px` : '';
+  box.classList.toggle('wide', wide);
+  if (group) {
+    if (img.naturalWidth > 300) group.classList.add('big'); // more than half a monitor's column can show
+    hint(group, Boolean(group.querySelector('.figure.wide')), 'Slide a picture sideways to see all of it.');
+    return;
+  }
+  hint(box, wide, 'Slide the figure sideways to see all of it.');
+  // Reachable by keyboard while there is something to slide to. Inside an option the button already has the focus.
+  if (wide) { box.tabIndex = 0; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Figure, slides sideways'); } else for (const name of ['tabindex', 'role', 'aria-label']) box.removeAttribute(name);
+}
+function fitTable(table) {
+  const wide = table.scrollWidth > table.clientWidth + 1;
+  hint(table, wide, 'Slide the table sideways to see all of it.');
+  if (wide) table.tabIndex = 0; else table.removeAttribute('tabindex');
+}
+function hint(by, needed, words) {
+  const inside = by.matches('.opts'), old = inside ? by.querySelector(':scope > .figure-hint') : by.nextElementSibling?.matches('.figure-hint') ? by.nextElementSibling : null;
+  if (!needed) old?.remove();
+  else if (!old) { const line = make('span', { className: 'figure-hint' }, words); if (inside) by.prepend(line); else by.after(line); }
+}
+const boxes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(seen => seen.forEach(({ target }) => (target.matches('table') ? fitTable : fitFigure)(target)));
+
 // Bank HTML is cleaned by the server. Parsing it apart from the page means nothing loads before we listen for failures.
-export function rich(html, className, name) {
+export function rich(html, className) {
   const e = make('div', { className: `rich ${className}`.trim() });
   e.append(...new DOMParser().parseFromString(html, 'text/html').body.childNodes);
+  if (className) for (const table of e.querySelectorAll('table')) boxes?.observe(table);
   // Read aloud, 10 to the power 19 would otherwise be "1019".
   for (const raised of e.querySelectorAll('sup, sub')) raised.prepend(make('span', { className: 'hidden' }, raised.tagName === 'SUP' ? ' superscript ' : ' sub '));
   for (const img of e.querySelectorAll('img')) {
-    if (!img.alt) img.alt = `Figure for ${name}`;
+    // The bank has no descriptions, and a wrong one would mislead, so this only says that a figure is there.
+    if (!img.alt || img.alt === 'Figure') img.alt = 'Figure, no description';
+    const box = make('span', { className: 'figure' });
+    img.replaceWith(box);
+    box.append(img);
+    img.addEventListener('load', () => { fitFigure(box); const table = box.closest('table'); if (table && !table.closest('.opt')) fitTable(table); });
+    boxes?.observe(box);
     img.addEventListener('error', () => {
       if (img.hidden) return;
       img.hidden = true;
@@ -94,7 +131,7 @@ export function optionButtons(options, labelledBy, onPick) {
   const group = make('div', { className: 'opts', role: 'group', 'aria-labelledby': labelledBy });
   options.forEach((html, n) => {
     const text = make('span'), b = make('button', { type: 'button', className: 'opt', 'data-value': LETTERS[n] }, make('i', {}, LETTERS[n]), text);
-    text.append(rich(html, '', `option ${LETTERS[n]}`));
+    text.append(rich(html, ''));
     // Browsers leave tables out of a button's name, so here they are only a layout, with pauses between the cells.
     for (const table of text.querySelectorAll('table')) {
       table.setAttribute('role', 'none');
@@ -104,6 +141,15 @@ export function optionButtons(options, labelledBy, onPick) {
     b.addEventListener('click', () => onPick(LETTERS[n], b));
     group.append(b);
   });
+  const pictures = [...group.querySelectorAll('.opt')].filter(b => b.querySelector('img'));
+  for (const b of pictures) for (const img of b.querySelectorAll('img')) img.alt = 'picture';
+  if (pictures.length) {
+    const which = pictures.map(b => b.dataset.value), all = which.length === options.length;
+    const list = which.length > 1 ? `${which.slice(0, -1).join(', ')} and ${which.at(-1)} are pictures` : `${which[0]} is a picture`;
+    const note = make('p', { className: 'hidden', id: `${labelledBy}-pictures` }, `${all ? 'The options are pictures' : `Option${which.length > 1 ? 's' : ''} ${list}`}. ${which.length > 1 ? 'They have' : 'It has'} no description.`);
+    group.setAttribute('aria-describedby', note.id);
+    group.prepend(note);
+  }
   return group;
 }
 

@@ -21,5 +21,7 @@
   .q-stem { max-width: 720px; font-size: 21px; }
   .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 760px; }
   .opts .opt { margin: 0; }
+  .opts.big { grid-template-columns: 1fr; }
+  .opts > .figure-hint { grid-column: 1 / -1; margin: 0; }
   .q-keys { display: block; }
 }

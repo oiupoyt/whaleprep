@@ -102,7 +102,7 @@ async function feedback(q, fresh) {
 
 function build(q, i) {
   const name = `name-${q.id}`;
-  const c = make('article', { className: 'q', 'data-card': '' }, make('h1', { className: 'q-name', id: name, tabIndex: -1 }, `Question ${i + 1}, ${q.unit}`), rich(q.stem, 'q-stem', `question ${i + 1}`));
+  const c = make('article', { className: 'q', 'data-card': '' }, make('h1', { className: 'q-name', id: name, tabIndex: -1 }, `Question ${i + 1}, ${q.unit}`), rich(q.stem, 'q-stem'));
   if (q.kind === 'mcq') { c.append(optionButtons(q.options, name, answer), ...figureCredit(q), make('p', { className: 'q-keys' }, singleKeys() ? 'Keyboard: A to D picks an answer, Enter moves on.' : 'Keyboard: Enter moves on once you have answered.')); return c; }
   const box = numberBox(q.id, () => { help.textContent = ''; help.classList.remove('wrong'); }), input = $('input', box), help = $('small', box);
   const check = make('button', { type: 'button', className: 'btn btn-solid', 'data-check': '' }, 'Check answer');
@@ -229,7 +229,7 @@ document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.altKey || e.metaKey || !card) return;
   // Enter on a reason already given moves on, like Enter anywhere else.
   if (e.key === 'Enter' && e.target.matches('.reasons [aria-pressed=true]')) { e.preventDefault(); return next(); }
-  if (e.target.matches('input, button, a')) return;
+  if (e.target.matches('input, button, a, .figure, table')) return;
   const option = card.querySelectorAll('.opt')[optionForKey(e.key)];
   if (option) option.click();
   else if ((e.key === 'Enter' || e.key === 'ArrowRight') && done(questions[at])) next();

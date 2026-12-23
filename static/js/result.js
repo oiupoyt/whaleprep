@@ -26,7 +26,7 @@ function verdict(q) {
 }
 
 function fill(box, q, i) {
-  const name = `ask-${q.id}`, card = make('div', { className: 'q', 'data-card': '' }, make('p', { className: 'q-name', id: name }, `${q.subject}, ${q.unit}`), rich(q.stem, 'q-stem', `question ${i + 1}`));
+  const name = `ask-${q.id}`, card = make('div', { className: 'q', 'data-card': '' }, make('p', { className: 'q-name', id: name }, `${q.subject}, ${q.unit}`), rich(q.stem, 'q-stem'));
   if (q.kind === 'mcq') card.append(optionButtons(q.options, name, () => {}));
   else card.append(make('p', {}, q.value ? `Your answer: ${q.value}` : 'No answer given.'));
   card.append(...figureCredit(q));

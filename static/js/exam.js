@@ -135,7 +135,7 @@ function answer(value) {
 function build(q, i) {
   const card = make('article', { className: 'q', 'data-card': '' }), name = `name-${q.id}`;
   const head = make('h1', { className: 'q-name', id: name, tabIndex: -1 }, `Question ${i + 1}, ${q.subject}`);
-  card.append(head, rich(q.stem, 'q-stem', `question ${i + 1}`));
+  card.append(head, rich(q.stem, 'q-stem'));
   if (!q.scored) {
     head.append(make('span', { className: 'tag' }, 'Not marked'));
     card.append(make('p', { className: 'mute' }, 'The answer to this question could not be checked, so it does not count towards your score.'));
@@ -293,7 +293,7 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog[open]')) return;
   if (map.classList.contains('open')) { if (e.key === 'Escape') closeMap(); return; }
-  if (e.target.matches('input, textarea, select')) return;
+  if (e.target.matches('input, textarea, select, .figure, table')) return; // arrow keys slide a wide figure or table
   if (e.key === 'ArrowRight') return void open(at + 1);
   if (e.key === 'ArrowLeft') return void open(at - 1);
   const input = $('.q-number input', slot);

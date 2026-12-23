@@ -51,7 +51,11 @@ main:focus { outline: 0; }
 .opt.bad > b { color: var(--bad); }
 .opt:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
 .opt:disabled { cursor: default; }
-.opts { border: 0; margin: 0; padding: 0; min-width: 0; }
+/* With large pictures the letter goes above the answer, so the picture gets the whole width. */
+.opts.big .opt { flex-wrap: wrap; gap: 6px 13px; }
+.opts.big .opt > b { order: 1; margin-left: auto; }
+.opts.big .opt > span { order: 2; flex: 1 0 100%; }
+.opts { position: relative; border: 0; margin: 0; padding: 0; min-width: 0; }
 
 /* Surfaces and messages */
 .page { max-width: 1040px; margin: 0 auto; padding: 22px 16px 32px; }
@@ -106,8 +110,11 @@ main:focus { outline: 0; }
 /* Question text from the bank */
 .rich { overflow-wrap: break-word; }
 .rich sup, .rich sub { position: relative; } /* holds the hidden word inside */
-.rich img { height: auto; background: var(--plate); }
-[data-theme="dark"] .rich img { padding: 8px; }
+/* Figures are black on white, so they sit on a white plate with a margin of its own in either theme. */
+.rich .figure { display: inline-block; max-width: 100%; padding: 8px; overflow: auto hidden; vertical-align: middle; background: var(--plate); }
+.rich .figure img { display: block; height: auto; }
+.rich .figure.wide img, .rich td img, .rich th img, .rich td .figure, .rich th .figure { max-width: none; }
+.figure-hint { display: block; margin: 6px 0 10px; font-size: 15px; color: var(--mute); }
 .rich table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 0 0 14px; }
 .rich td, .rich th { border: 2px solid var(--line); padding: 6px 10px; }
 .rich .katex-display { overflow: auto hidden; padding: 4px 0; }
@@ -134,7 +141,6 @@ main:focus { outline: 0; }
 .tabs .desk { display: none; }
 .app.member { padding-bottom: calc(52px + env(safe-area-inset-bottom)); }
 @media (prefers-color-scheme: dark) {
-  [data-theme="auto"] .rich img { padding: 8px; }
   [data-theme="auto"] .brand img { box-sizing: content-box; background: var(--plate); padding: 3px 4px; width: 34px; height: 20px; }
   [data-theme="auto"] .when-light { display: none; }
   [data-theme="auto"] .when-dark { display: inline; }
