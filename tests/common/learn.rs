@@ -86,6 +86,23 @@ impl Client {
         self.answer_raw(practice, qid, value).await.status().as_u16()
     }
 
+    /// Does a whole session, the first `right` questions right and the others wrong, and gives its questions.
+    pub async fn sit(&self, form: &str, right: usize) -> Vec<i64> {
+        let p = self.practise(form).await;
+        let ids = self.session_ids(&p).await;
+        for (n, q) in ids.iter().enumerate() {
+            let correct = self.right(*q).await;
+            let value = match correct.as_str() {
+                _ if n < right => correct,
+                "A" => "B".into(),
+                letter if letter.len() == 1 => "A".into(),
+                _ => "1".into(),
+            };
+            assert_eq!(self.answer(&p, *q, &value).await["right"], n < right);
+        }
+        ids
+    }
+
     pub async fn me(&self) -> Value {
         self.get("/api/me").await.json().await.unwrap()
     }

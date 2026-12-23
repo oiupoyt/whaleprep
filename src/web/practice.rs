@@ -14,8 +14,6 @@ use crate::progress::{Next, due, overview};
 use crate::web::{Page, Subject, by_subject};
 
 const QUESTIONS: usize = 10;
-/// The button promises every mistake that is due; this only keeps a huge backlog loadable.
-const MOST_RETRIES: usize = 50;
 const STAGES: [&str; 5] = ["Not started", "Sandbar", "Greenery", "Hills", "Lighthouse lit"];
 
 pub(super) fn routes() -> Router<Ctx> {
@@ -62,8 +60,11 @@ async fn start(State(ctx): State<Ctx>, user: User, Checked(Form(form)): Checked<
     let (source, count) = match (form.unit, form.source.as_deref()) {
         (Some(unit), _) => (Source::Unit(unit), QUESTIONS),
         (None, Some("next")) => (Source::Next, QUESTIONS),
-        (None, Some("retry")) if due(&ctx, &user.id).await? == 0 => return Ok(Redirect::to("/mistakes")),
-        (None, Some("retry")) => (Source::Retry, MOST_RETRIES),
+        (None, Some("retry")) => match due(&ctx, &user.id).await? {
+            0 => return Ok(Redirect::to("/mistakes")),
+            // The button promises every one of them.
+            due => (Source::Retry, due as usize),
+        },
         _ => return Err(Error::BadInput("Pick a chapter to practise.".into())),
     };
     Ok(Redirect::to(&format!("/practice/{}", begin(&ctx, &user.id, source, count).await?)))
