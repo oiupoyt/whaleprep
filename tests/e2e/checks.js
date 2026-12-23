@@ -60,6 +60,20 @@
     problems.push(`scrolls sideways by ${wide}: ${who?.tagName}.${who?.className}`);
   }
   for (const img of document.images) if (seen(img) && img.complete && !img.naturalWidth) problems.push(`broken picture ${img.src}`);
+  for (const h of document.querySelectorAll('h1, h2, h3, button, .tag')) if (seen(h) && h.scrollWidth > h.clientWidth + 1 && getComputedStyle(h).display !== 'inline') problems.push(`"${h.textContent.trim().slice(0, 40)}" is wider than its box`);
+  // A control under something else cannot be pressed. Bars that stay put do not count: the page scrolls out from under them.
+  const stays = e => { for (; e; e = e.parentElement) if (['fixed', 'sticky'].includes(getComputedStyle(e).position) && !e.contains(document.querySelector('.sea-scroll'))) return true; return false; };
+  const cut = (e, x, y) => { for (let p = e.parentElement; p; p = p.parentElement) if (getComputedStyle(p).overflow !== 'visible') { const r = p.getBoundingClientRect(); if (x < r.left || x > r.right || y < r.top || y > r.bottom) return true; } return false; };
+  for (const e of document.querySelectorAll('button, a[href], input:not([type=hidden]), select, summary')) {
+    if (!seen(e)) continue;
+    const r = e.getBoundingClientRect();
+    for (const x of [r.left + 4, r.left + r.width / 2, r.right - 4]) {
+      const y = r.top + r.height / 2;
+      if (x < 0 || x > innerWidth || y < 0 || y > innerHeight || cut(e, x, y)) continue;
+      const top = document.elementFromPoint(x, y);
+      if (top && !e.contains(top) && !top.contains(e) && !stays(top) && getComputedStyle(e).opacity !== '0') { problems.push(`"${(e.getAttribute('aria-label') || e.textContent).trim().slice(0, 40)}" is covered by ${top.tagName}.${top.className.baseVal ?? top.className}`); break; }
+    }
+  }
   const ids = [...document.querySelectorAll('[id]')].map(e => e.id), twice = ids.filter((id, i) => ids.indexOf(id) !== i);
   if (twice.length) problems.push(`repeated ids ${[...new Set(twice)].slice(0, 5)}`);
   if (document.querySelectorAll('h1').length !== 1) problems.push(`${document.querySelectorAll('h1').length} main headings`);

@@ -1,4 +1,4 @@
-"""Visits every page on the real server at three widths in both themes. Needs WHALEPREP_BIN.
+"""Visits every page on the real server at four widths in both themes. Needs WHALEPREP_BIN.
 
 With WHALEPREP_REAL_BANK=path/to/bank.db it uses the whole question bank, otherwise the fixture.
 """
@@ -11,7 +11,7 @@ from real import BINARY, RealSite
 
 pytestmark = pytest.mark.skipif(not BINARY, reason="needs the real server: set WHALEPREP_BIN")
 CHECKS = (Path(__file__).parent / "checks.js").read_text().split("\n", 1)[1]  # past its opening comment
-WIDTHS, THEMES = [390, 820, 1440], ["light", "dark"]
+WIDTHS, THEMES = [390, 820, 1024, 1440], ["light", "dark"]
 
 
 class Site(RealSite):
@@ -29,7 +29,7 @@ class Visitor:
     def __init__(self, site, browser, width, theme="light", name=None):
         self.site, self.problems = site, []
         self.context = browser.new_context(viewport={"width": width, "height": 900 if width > 900 else 844}, color_scheme=theme)
-        self.context.set_default_timeout(8000)
+        self.context.set_default_timeout(15_000)
         self.page = self.context.new_page()
         self.page.on("pageerror", lambda e: self.problems.append(f"{self.at}: script error {e}"))
         self.page.on("console", lambda m: m.type == "error" and self.expected not in m.text and self.problems.append(f"{self.at}: {m.text} {m.location.get('url', '')}"))

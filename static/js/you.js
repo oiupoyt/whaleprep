@@ -6,7 +6,8 @@ const box = document.querySelector('#delete-dialog');
 document.querySelector('[data-delete]').addEventListener('click', () => box.showModal());
 document.querySelector('[data-keep]').addEventListener('click', () => box.close());
 document.querySelector('[data-delete-form]').addEventListener('submit', () => {
-  try { for (const key of Object.keys(localStorage)) if (key.startsWith('wp-')) localStorage.removeItem(key); sessionStorage.clear(); } catch { /* nothing is stored */ }
+  // The front page clears this device once the account is really gone. If deleting fails, unsent answers are still here.
+  try { sessionStorage.setItem('wp-deleting', Date.now()); } catch { /* nothing is stored */ }
 });
 document.querySelector('[data-theme-choice]').addEventListener('change', e => setTheme(e.target.value));
 

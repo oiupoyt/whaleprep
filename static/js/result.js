@@ -8,7 +8,16 @@ const { attempt, num_max: limit, questions } = JSON.parse($('#result-data').text
 const WORDS = { right: 'Right', wrong: 'Wrong', blank: 'Not answered', not_marked: 'Not marked' };
 const signed = n => (n > 0 ? `+${n}` : String(n).replace('-', '\u2212'));
 
+// Whether today's answer would mark this one the same way. The server allows small rounding in answers that are not whole.
+function agrees(q) {
+  if (q.answer == null || !['right', 'wrong'].includes(q.outcome)) return true;
+  const a = Number(q.answer), v = Number(q.value);
+  const same = q.kind === 'mcq' ? q.value === q.answer : Number.isInteger(a) ? a === v : Math.abs(a - v) <= Math.max(Math.abs(a) * 0.001, 0.005) + 1e-9;
+  return same === (q.outcome === 'right');
+}
+
 function verdict(q) {
+  if (!agrees(q)) return `The answer is now ${q.answer}.`;
   if (q.outcome === 'right') return 'Correct.';
   if (q.outcome === 'wrong') return q.answer == null ? 'Not quite.' : `Not quite. The answer is ${q.answer}.`; // marked, then dropped from the bank
   if (q.outcome === 'blank') return q.answer == null ? 'You left this blank.' : `You left this blank. The answer is ${q.answer}.`;
@@ -21,7 +30,8 @@ function fill(box, q, i) {
   if (q.kind === 'mcq') card.append(optionButtons(q.options, name, () => {}));
   else card.append(make('p', {}, q.value ? `Your answer: ${q.value}` : 'No answer given.'));
   box.append(card);
-  reveal(card, { value: q.value, right: q.outcome === 'right', answer: q.answer, solution_html: q.solution, verdict: verdict(q) });
+  reveal(card, { value: q.value, right: q.outcome === 'right', answer: q.answer, solution_html: q.solution, verdict: verdict(q) },
+    ...(agrees(q) ? [] : [make('p', {}, 'The answer to this question was corrected after you sat this paper. Your score has not changed.')]));
 }
 
 const rows = questions.map((q, i) => {
