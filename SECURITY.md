@@ -14,6 +14,7 @@ Use "Report a vulnerability" on the Security tab of the GitHub repository, rathe
 ## Requests and pages
 
 - Anything that changes data must be a request from the site's own address, checked by its `Origin` header.
+- Requests are limited to 64 KB and Google tokens to 4,096 characters, so nobody can feed the server a huge or endlessly nested one.
 - Templates escape text. Question HTML is cut down to a short list of tags without attributes when the bank is built, and again each time it is shown.
 - The content security policy allows only the site's own scripts, plus the page counter if it is set. The sign-in page also allows Google's script, inline styles and `data:` images, which its button needs.
 - A student's papers, answers and sessions give "not found" to everyone else. A shared paper shows its questions, but never who made it or how anyone did.
