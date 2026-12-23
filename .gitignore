@@ -11,7 +11,28 @@ __pycache__/
 /.worktrees/
 /.superpowers/
 /.venv/
-/bank.db*
-/app.db*
-/deploy/*.env
-/whaleprep.env
+
+# Student data and question banks, under any name
+*.db
+*.db-*
+*.db.*
+*.sqlite*
+*.pkl
+
+# Keys and passwords. deploy/env.example has no values and stays in git.
+*.env
+.env.*
+client_secret*.json
+client*.json
+credentials*.json
+*.pem
+*.key
+*.p12
+id_rsa*
+id_ed25519*
+
+# Copies of server files
+/old.service
+/new.service
+*.bak
+*.orig
