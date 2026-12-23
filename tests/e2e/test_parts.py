@@ -164,4 +164,5 @@ def test_long_maths_can_still_be_scrolled(maths):
     box = page.locator(".math-long").bounding_box()
     page.mouse.move(box["x"] + 60, box["y"] + box["height"] / 2)
     page.mouse.wheel(120, 0)
-    page.wait_for_function("document.querySelector('.math-long').scrollLeft > 0")
+    page.wait_for_timeout(400)
+    assert page.evaluate("document.querySelector('.math-long').scrollLeft") > 0
