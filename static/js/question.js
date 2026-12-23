@@ -58,6 +58,12 @@ function figureHelp(card) {
   return box;
 }
 
+// NTA's own figures carry its name, once for each question. Gives nothing to show for any other figure.
+export function figureCredit({ stem, options }) {
+  const theirs = [stem, ...(options || [])].some(html => /<img\b[^>]*\ssrc="\/static\/qimg\/nta\//.test(html));
+  return theirs ? [make('p', { className: 'q-credit' }, 'Figure: National Testing Agency, Government of India')] : [];
+}
+
 export function optionButtons(options, labelledBy, onPick) {
   const group = make('div', { className: 'opts', role: 'group', 'aria-labelledby': labelledBy });
   options.forEach((html, n) => {
