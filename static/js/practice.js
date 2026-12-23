@@ -1,0 +1,201 @@
+// A practice session: one question at a time, marked at once.
+import { make, isNumber, tidy, optionButtons, numberBox, rich, drawMaths } from './question.js';
+import { reveal } from './feedback.js';
+
+const $ = (sel, from = document) => from.querySelector(sel);
+const readData = doc => JSON.parse($('#practice-data', doc).textContent);
+const data = readData(document), { questions } = data, answers = new Map(Object.entries(data.answers));
+const slot = $('[data-slot]'), nextButton = $('[data-do=next]');
+const signIn = `/sign-in?next=${encodeURIComponent(location.pathname)}`;
+const REASONS = [['concept', 'Did not know it'], ['calculation', 'Calculation slip'], ['misread', 'Misread it'], ['time', 'Ran out of time'], ['guess', 'Guessed']];
+const done = q => answers.has(String(q.id)), say = text => { $('[data-say]').textContent = text; };
+
+let at = 0, card = null, shownAt = 0, sending = false;
+const skipped = new Set();
+
+async function post(path, body) {
+  const reply = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin', signal: AbortSignal.timeout?.(15_000) });
+  return { status: reply.status, body: await reply.json().catch(() => null) };
+}
+
+// ---- Answering ----
+
+function trouble(...content) {
+  $('[data-trouble]', card)?.remove();
+  if (content.length) card.append(make('p', { className: 'notice bad', role: 'alert', 'data-trouble': '' }, ...content));
+}
+
+async function answer(value) {
+  const q = questions[at], mine = card;
+  if (sending || done(q)) return;
+  sending = true;
+  trouble();
+  for (const b of card.querySelectorAll('.opt')) b.setAttribute('aria-pressed', b.dataset.value === value);
+  let reply;
+  try {
+    reply = await post(`/api/practice/${data.id}/answer`, { qid: q.id, value, ms: Math.round(performance.now() - shownAt) });
+    // Already marked: an earlier reply was lost, or another tab answered. The page knows the result.
+    if (reply.status === 409) {
+      const fresh = readData(new DOMParser().parseFromString(await (await fetch(location.pathname, { cache: 'no-store' })).text(), 'text/html')).answers[q.id];
+      if (fresh) reply = { status: 200, body: fresh };
+    }
+  } catch { reply = { status: 0 }; }
+  sending = false;
+  if (reply.status === 200 && reply.body) {
+    answers.set(String(q.id), { value, ...reply.body });
+    skipped.delete(q.id);
+    drawBar();
+    if (mine === card) await feedback(q, true);
+    return;
+  }
+  if (mine !== card) return;
+  if (reply.status === 401) return trouble(make('b', {}, 'You have been signed out. '), make('a', { href: signIn }, 'Sign in again'), ' to carry on from this question.');
+  const again = make('button', { type: 'button', className: 'btn' }, 'Try again');
+  again.addEventListener('click', () => answer(value));
+  trouble(reply.status === 0 ? 'Could not reach WhalePrep, so this is not marked yet. ' : `${reply.body?.error || 'That did not work'}. This is not marked yet. `, again);
+}
+
+function comesBack(a) {
+  if (a.back_on) return a.right ? `One more time to be sure: it is back ${a.back_on}.` : `This one is back ${a.back_on}.`;
+  return a.right && data.unit_id == null ? 'Cleared from your mistakes.' : '';
+}
+
+function reasons(a) {
+  const box = make('div', { className: 'reasons', role: 'group', 'aria-labelledby': 'why-wrong' }, make('p', { id: 'why-wrong' }, 'What went wrong?')), note = make('p', { role: 'status', className: 'reasons-note' });
+  for (const [reason, words] of REASONS) {
+    const b = make('button', { type: 'button', className: 'btn', 'aria-pressed': String(a.reason === reason) }, words);
+    b.addEventListener('click', async () => {
+      let ok = false;
+      try { ok = (await post(`/api/tries/${a.try_id}/reason`, { reason })).status === 200; } catch { /* said below */ }
+      note.textContent = ok ? '' : 'That did not save. Tap it again.';
+      if (!ok) return;
+      a.reason = reason;
+      for (const other of box.querySelectorAll('button')) other.setAttribute('aria-pressed', other === b);
+    });
+    box.append(b);
+  }
+  box.append(note);
+  return box;
+}
+
+async function feedback(q, fresh) {
+  const a = answers.get(String(q.id)), back = comesBack(a), mine = card;
+  $('[data-check]', card)?.remove();
+  const input = $('.q-number input', card);
+  if (input) { input.value = a.value; input.disabled = true; $('.q-number .btn', card).remove(); }
+  drawNext();
+  const extra = [];
+  if (back) extra.push(make('p', {}, back));
+  const drawn = reveal(card, q, a, ...extra);
+  if (!a.right && a.try_id) card.append(reasons(a));
+  const verdict = await drawn;
+  if (!fresh || mine !== card) return;
+  say(`${verdict} ${back} The working is below.`);
+  $('[data-feedback]', card).scrollIntoView({ block: 'nearest' });
+}
+
+// ---- Moving through ----
+
+function build(q, i) {
+  const name = `name-${q.id}`;
+  const c = make('article', { className: 'q', 'data-card': '' }, make('h1', { className: 'q-name', id: name, tabIndex: -1 }, `Question ${i + 1}, ${q.unit}`), rich(q.stem, 'q-stem', `question ${i + 1}`));
+  if (q.kind === 'mcq') { c.append(optionButtons(q.options, name, answer)); return c; }
+  const box = numberBox(q.id, () => { help.textContent = ''; help.classList.remove('wrong'); }), input = $('input', box), help = $('small', box);
+  const check = make('button', { type: 'button', className: 'btn btn-solid', 'data-check': '' }, 'Check answer');
+  const go = () => {
+    const v = tidy(input.value);
+    if (isNumber(v)) return answer(v);
+    help.textContent = 'Enter a number, such as 12 or 3.5'; help.classList.add('wrong'); input.focus();
+  };
+  check.addEventListener('click', go);
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.stopPropagation(); go(); } });
+  c.append(box, check);
+  return c;
+}
+
+const nextOpen = from => questions.findIndex((q, i) => i > from && !done(q));
+function drawNext() {
+  const answered = done(questions[at]), last = nextOpen(at) < 0;
+  nextButton.textContent = last && answered ? 'Finish' : answered ? 'Next question' : 'Skip';
+  nextButton.classList.toggle('btn-solid', answered);
+}
+function drawBar() {
+  $('[data-at]').textContent = `${at + 1} of ${questions.length}`;
+  $('[data-bar]').max = questions.length;
+  $('[data-bar]').value = questions.filter(done).length;
+}
+
+function open(i, focus = true) {
+  at = i;
+  const q = questions[i];
+  card = build(q, i);
+  slot.replaceChildren(card);
+  drawBar(); drawNext();
+  shownAt = performance.now();
+  scrollTo(0, 0);
+  if (focus) $('.q-name', card).focus();
+  drawMaths(card);
+}
+
+function next() {
+  if (sending) return;
+  const q = questions[at];
+  if (!done(q)) skipped.add(q.id);
+  const i = nextOpen(at);
+  if (i < 0) summary(); else open(i);
+}
+
+const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
+function summary() {
+  card = null;
+  const got = questions.filter(done).map(q => answers.get(String(q.id))), right = got.filter(a => a.right).length, left = questions.filter(q => !done(q));
+  const lines = new Map();
+  for (const a of got) if (a.back_on) lines.set(`${a.right}|${a.back_on}`, (lines.get(`${a.right}|${a.back_on}`) || 0) + 1);
+  const box = make('section', { className: 'summary', 'data-summary': '' }, make('h1', { tabIndex: -1 }, got.length ? `${right} of ${got.length} right` : 'Nothing answered yet'));
+  for (const [key, n] of lines) {
+    const [ok, when] = key.split('|');
+    box.append(make('p', {}, ok === 'true' ? `${many(n, 'question is', 'questions are')} back ${when}, one last time.` : `${many(n, 'mistake is', 'mistakes are')} back ${when}.`));
+  }
+  if (got.length && right === got.length) box.append(make('p', {}, 'No new mistakes.'));
+  const buttons = make('div', { className: 'btns' }, make('a', { className: 'btn btn-main', href: '/' }, 'Back to the map'));
+  if (left.length) {
+    const b = make('button', { type: 'button', className: 'btn' }, `Do the ${left.length} you skipped`);
+    b.addEventListener('click', () => { $('.practice').classList.remove('over'); open(questions.indexOf(left[0])); });
+    buttons.append(b);
+  } else if (data.unit_id != null) {
+    buttons.append(make('form', { method: 'post', action: '/practice' }, make('input', { type: 'hidden', name: 'unit', value: data.unit_id }), make('button', { className: 'btn' }, 'Do 10 more')));
+  }
+  box.append(buttons);
+  $('.practice').classList.add('over');
+  slot.replaceChildren(box);
+  $('h1', box).focus();
+}
+
+// ---- The optional clock counts up; nothing depends on it ----
+
+const CLOCK = 'wp-practice-clock', began = performance.now();
+let clockOn = false;
+try { clockOn = localStorage.getItem(CLOCK) === 'on'; } catch { /* off */ }
+function drawClock() {
+  const box = $('[data-clock]'), s = Math.floor((performance.now() - began) / 1000);
+  box.hidden = !clockOn;
+  box.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  $('[data-do=clock]').textContent = clockOn ? 'Hide clock' : 'Show clock';
+}
+$('[data-do=clock]').addEventListener('click', () => {
+  clockOn = !clockOn;
+  try { localStorage.setItem(CLOCK, clockOn ? 'on' : 'off'); } catch { /* it still works for this visit */ }
+  drawClock();
+});
+setInterval(() => { if (clockOn) drawClock(); }, 1000);
+
+nextButton.addEventListener('click', next);
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.altKey || e.metaKey || !card || e.target.matches('input, button, a')) return;
+  if (/^[1-4]$/.test(e.key)) card.querySelectorAll('.opt')[e.key - 1]?.click();
+  else if ((e.key === 'Enter' || e.key === 'ArrowRight') && done(questions[at])) next();
+});
+
+drawClock();
+const first = questions.findIndex(q => !done(q));
+if (first < 0) summary(); else open(first, false);

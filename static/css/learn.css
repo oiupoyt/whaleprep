@@ -1,0 +1,103 @@
+/* Practice, mistakes, first visit, sign-in and the front page. */
+.page.narrow { max-width: 620px; }
+.page > h1 { margin-bottom: 18px; }
+.gap { margin: 34px 0 6px; }
+.lead { font-size: 19px; }
+
+.starts { display: grid; gap: 14px; }
+.starts .panel { display: flex; flex-direction: column; align-items: flex-start; }
+.starts .mute { margin: 8px 0 16px; }
+.starts .btn { margin-top: auto; }
+.jumps { display: flex; gap: 9px; margin-bottom: 20px; }
+.jumps .btn { flex: 1; min-height: 44px; padding: 6px; }
+.subjects { display: grid; gap: 28px; }
+.subjects section { min-width: 0; scroll-margin-top: 12px; }
+.subjects h3, .subjects h2 { margin-bottom: 8px; font-size: 22px; }
+.subjects .row:last-child { border-bottom: 2px solid var(--line); }
+
+/* First visit */
+.app:has(.welcome) { display: block; padding: 0; }
+.welcome fieldset { margin: 24px 0 0; padding: 0; border: 0; min-width: 0; }
+.welcome legend { margin-bottom: 12px; padding: 0; font: 700 22px/1.2 var(--head); }
+.welcome h2 { color: var(--mute); }
+.classes { display: grid; gap: 9px; }
+.classes .opt { margin: 0; }
+.welcome .pickbox { border-top: 2px solid var(--line); }
+.welcome .pickbox:has(:disabled) { color: var(--mute); cursor: not-allowed; }
+.welcome-foot { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 24px -16px -32px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--page); border-top: 2px solid var(--line); }
+.welcome-foot p { margin: 0; font-weight: 600; }
+
+/* A practice session */
+.practice { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
+.practice-bar { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 6px 16px; color: var(--on-solid); background: var(--deep); }
+.practice-bar strong { flex: 1; min-width: 0; line-height: 1.2; }
+.practice-bar [data-at] { flex: none; }
+.practice-clock { font-variant-numeric: tabular-nums; }
+.practice-link { flex: none; min-height: 44px; padding: 0 2px; color: inherit; background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; }
+.practice-link:focus-visible { outline-color: var(--nav-focus); outline-offset: 0; }
+.practice-body { flex: 1; padding: 16px; }
+.practice-body .working { margin: 14px 0 0; }
+.working .rich > :last-child { margin-bottom: 0; }
+.working > * + p { margin-top: 12px; }
+[data-trouble] { margin: 14px 0 0; }
+[data-trouble] .btn { margin-top: 8px; }
+.reasons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.reasons p { flex-basis: 100%; margin: 0; font-weight: 600; }
+.reasons .btn { min-height: 44px; padding: 6px 12px; }
+.reasons .btn[aria-pressed="true"] { background: var(--pick); border-color: var(--pick-edge); box-shadow: inset 0 0 0 2px var(--pick-edge); }
+.reasons .reasons-note { color: var(--bad); }
+.reasons-note:empty { display: none; }
+.practice-foot { position: sticky; bottom: 0; display: grid; grid-template-columns: auto 1fr; gap: 9px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--page); border-top: 2px solid var(--line); }
+.practice.over .practice-foot { display: none; }
+.summary h1 { margin: 14px 0 16px; font-size: 40px; }
+.summary h1:focus { outline: 0; }
+.summary p { font-size: 19px; }
+.summary .btns { margin-top: 24px; }
+.summary .btns > *, .summary form .btn { flex: 1 1 220px; width: 100%; }
+@media (max-width: 899px) {
+  /* The session has its own bar and buttons, so the site's are out of the way until it ends. */
+  .app:has(.practice) { padding: 0; }
+  .app:has(.practice) .shell { display: none; }
+}
+
+/* Front page */
+.landing-top { display: grid; gap: 24px; padding: 26px 16px 32px; }
+.landing-top > * { min-width: 0; }
+.landing h1 { margin-bottom: 14px; font-size: 40px; }
+.landing-words .mute { margin: 12px 0 0; }
+.landing-from { padding-bottom: 12px; border-bottom: 2px solid var(--line); }
+.landing-sample .working { margin: 14px 0 0; }
+.landing-sea { padding: 30px 16px 34px; color: var(--sea-ink); background: linear-gradient(165deg, var(--sea-top), var(--sea-mid)); }
+.landing-sea > p { max-width: 560px; margin: 8px 0 20px; font-size: 19px; }
+.stages { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.stages li { display: grid; grid-template-columns: 132px 1fr; gap: 0 16px; align-items: end; }
+.stages svg { grid-row: 1 / 3; }
+.stages span { align-self: start; }
+.landing-facts h2 { margin-bottom: 14px; }
+.landing-facts dl { margin: 0 0 24px; }
+.landing-facts dl > div { padding: 14px 0; border-top: 2px solid var(--line); }
+.landing-facts dt { font: 700 22px/1.2 var(--head); }
+.landing-facts dd { margin: 4px 0 0; color: var(--mute); }
+.landing-foot { display: flex; gap: 20px; padding: 18px 16px 28px; border-top: 2px solid var(--line); }
+.landing-foot a { padding: 6px 0; }
+.google { min-height: 44px; margin: 0 0 16px; }
+
+@media (min-width: 640px) { .classes { grid-template-columns: repeat(3, 1fr); } .starts { grid-template-columns: 1fr 1fr; } .subjects { grid-template-columns: repeat(3, 1fr); gap: 24px; } .jumps { display: none; } }
+@media (min-width: 640px) and (max-width: 1099px) { .stages { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1100px), (min-width: 900px) and (min-height: 560px) and (orientation: landscape) {
+  .landing-top { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 56px; align-items: center; max-width: 1240px; margin: 0 auto; padding: 48px 40px 56px; }
+  .landing h1 { font-size: 60px; }
+  .landing-sea { padding: 44px max(40px, calc((100% - 1160px) / 2)) 52px; }
+  .stages { grid-template-columns: repeat(5, 1fr); gap: 20px; margin-top: 26px; }
+  .stages li { display: block; }
+  .stages b, .stages span { display: block; }
+  .landing-facts { max-width: 1240px; }
+  .landing-facts dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+  .landing-foot { max-width: 1240px; margin: 0 auto; padding: 20px 40px 36px; }
+  .welcome-foot { margin: 28px -40px -48px; padding: 14px 40px; }
+  .practice-bar { padding: 8px 40px; font-size: 20px; }
+  .practice-body { width: 100%; max-width: 840px; padding: 28px 40px; }
+  .practice-body .working { max-width: 760px; padding: 18px 20px; }
+  .practice-foot { display: flex; padding: 14px 40px 22px; }
+  .practice-foot [data-do="next"] { min-width: 170px; }
+}
