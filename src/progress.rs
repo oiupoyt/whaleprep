@@ -102,7 +102,7 @@ impl Record {
 }
 
 pub async fn overview(app: &App, user: &str) -> Result<Overview, Error> {
-    let units = units(&app.db).await?;
+    let units = units(app).await?;
     let records: Vec<Record> = sqlx::query_as(
         "SELECT unit_id, count(*) AS tries, sum(n<=?1) AS recent, sum(n<=?1 AND is_right) AS recent_right,
            sum(CASE WHEN n<=?1 AND NOT is_right THEN ?2-marks ELSE 0 END) AS lost, max(at) AS last_at, max(id) AS last_id

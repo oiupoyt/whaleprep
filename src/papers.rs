@@ -12,7 +12,7 @@ use sqlx::sqlite::SqliteConnection;
 
 use crate::attempts::{GRACE, close_overdue_of, exam_url, start};
 use crate::auth::{User, Viewer};
-use crate::bank::{Kind, Unit, units};
+use crate::bank::{Kind, Unit, published, units};
 use crate::error::{Checked, Error, sign_in_address};
 use crate::marking::CURRENT;
 use crate::time::{date_words, ist_date};
@@ -249,7 +249,7 @@ pub async fn from_bank(app: &App, user: &str, bank_paper: i64) -> Result<String,
 }
 
 /// A real paper students can take.
-#[derive(sqlx::FromRow)]
+#[derive(Clone, sqlx::FromRow)]
 pub struct RealPaper {
     pub id: i64,
     pub title: String,
@@ -286,13 +286,7 @@ impl RealPaper {
 
 /// Published papers, newest first.
 pub async fn real_papers(app: &App) -> Result<Vec<RealPaper>, Error> {
-    Ok(sqlx::query_as(
-        "SELECT p.id, p.title, p.date, p.shift, p.year, p.minutes, p.expected, count(q.id) AS held, count(q.id)-count(q.answer) AS unmarked
-         FROM bank.papers p JOIN bank.questions q ON q.paper_id=p.id
-         WHERE p.published=1 GROUP BY p.id ORDER BY p.date DESC, p.shift DESC",
-    )
-    .fetch_all(&app.db)
-    .await?)
+    published(app).await
 }
 
 /// Years the builder can offer, newest first.
@@ -378,7 +372,7 @@ struct BuilderPage<'a> {
 }
 
 async fn builder_page(State(ctx): State<Ctx>, user: User) -> Result<Html<String>, Error> {
-    let subjects = by_subject(units(&ctx.db).await?.into_iter().map(|unit| (unit.subject.clone(), unit)));
+    let subjects = by_subject(units(&ctx).await?.into_iter().map(|unit| (unit.subject.clone(), unit)));
     Ok(Html(BuilderPage { page: user.page(&ctx, "papers"), subjects, years: year_choices(&ctx).await? }.render()?))
 }
 

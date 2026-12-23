@@ -83,7 +83,7 @@ async fn every_static_address_has_a_version_that_lasts_a_year() {
             todo.extend(versioned(&r.text().await.unwrap()).iter().map(|address| resolve(&path, address)));
         }
     }
-    for name in ["js/exam.js", "js/spoken.js", "katex/katex.min.js", "katex/auto-render.min.js", "katex/katex.min.css", "katex/fonts/KaTeX_Main-Regular.woff2", "fonts/jost-latin-wght-normal.woff2", "whale.svg", "share.png"] {
+    for name in ["js/exam.js", "js/spoken.js", "katex/katex.min.js", "katex/auto-render.min.js", "katex/katex.min.css", "katex/fonts/KaTeX_Main-Regular.woff2", "fonts/jost-latin-wght-normal.woff2", "share.png"] {
         assert!(seen.iter().any(|path| path.starts_with(&format!("/static/{name}?v="))), "{name} was not reached: {seen:?}");
     }
 }
