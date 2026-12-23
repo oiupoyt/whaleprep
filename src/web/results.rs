@@ -201,7 +201,7 @@ fn rows(questions: &[Asked], group: impl Fn(&Asked) -> (Option<i64>, &String)) -
 
 /// The three units that cost most marks, leaving out any that cannot be practised.
 async fn actions(app: &App, chapters: &[Row]) -> Result<Vec<Action>, Error> {
-    let offered: Vec<i64> = units(&app.db).await?.iter().map(|unit| unit.id).collect();
+    let offered: Vec<i64> = units(app).await?.iter().map(|unit| unit.id).collect();
     let mut costly: Vec<(i64, &Row)> = chapters.iter().filter(|row| row.wrong > 0).filter_map(|row| Some((row.unit_id?, row))).collect();
     costly.retain(|(unit_id, _)| offered.contains(unit_id));
     costly.sort_by_key(|(_, row)| -row.lost);

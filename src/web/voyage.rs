@@ -101,7 +101,7 @@ struct WelcomePage<'a> {
 }
 
 async fn welcome_page(ctx: &App, user: &User, status: StatusCode, class: &str, problem: Option<&str>) -> Result<Response, Error> {
-    let choices = units(&ctx.db).await?.into_iter().map(|unit| (unit.subject, Choice { unit_id: unit.id, name: unit.name, grade: unit.grade }));
+    let choices = units(ctx).await?.into_iter().map(|unit| (unit.subject, Choice { unit_id: unit.id, name: unit.name, grade: unit.grade }));
     let page = WelcomePage { page: user.page(ctx, "voyage"), subjects: by_subject(choices), class, problem };
     Ok((status, Html(page.render()?)).into_response())
 }
@@ -111,7 +111,7 @@ async fn welcome(State(ctx): State<Ctx>, user: User, Checked(Form(fields)): Chec
     let all = |name: &str| fields.iter().filter(move |(field, _)| field == name).map(|(_, value)| value.as_str()).collect::<Vec<_>>();
     let class = all("class").into_iter().find(|class| ["11", "12", "done"].contains(class));
     let skipped = !all("skip").is_empty();
-    let offered: Vec<String> = units(&ctx.db).await?.iter().map(|unit| unit.id.to_string()).collect();
+    let offered: Vec<String> = units(&ctx).await?.iter().map(|unit| unit.id.to_string()).collect();
     let mut chosen = all("unit");
     chosen.sort();
     chosen.dedup();

@@ -240,6 +240,22 @@ async fn only_published_papers_can_be_seen_or_taken() {
     assert_eq!(t.count("papers").await, 0);
 }
 
+/// Listing the units and papers reads the whole question table, and every home page needs both.
+#[tokio::test]
+async fn the_bank_is_counted_again_only_when_its_file_changes() {
+    let (t, _) = user().await;
+    let papers = async || whaleprep::papers::real_papers(&t.ctx).await.unwrap().len();
+    let units = async || whaleprep::bank::units(&t.ctx).await.unwrap().len();
+    let before = (papers().await, units().await);
+    let file = std::fs::File::options().write(true).open(&t.ctx.cfg.bank_db).unwrap();
+    let written = file.metadata().unwrap().modified().unwrap();
+    t.edit_bank("UPDATE papers SET published=0; UPDATE questions SET in_syllabus=0 WHERE topic_id=2").await;
+    file.set_modified(written).unwrap();
+    assert_eq!((papers().await, units().await), before);
+    file.set_modified(written + std::time::Duration::from_secs(1)).unwrap();
+    assert_eq!((papers().await, units().await), (0, before.1 - 1));
+}
+
 #[tokio::test]
 async fn a_real_paper_can_name_its_day() {
     let (t, _) = user().await;

@@ -1,10 +1,15 @@
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
+use std::time::SystemTime;
 
+use anyhow::Context;
 use serde::Serialize;
 use sqlx::sqlite::SqliteExecutor;
 
+use crate::App;
 use crate::error::Error;
 use crate::figures::{Figure, Figures};
+use crate::papers::RealPaper;
 
 const FIGURES: &str = "/static/qimg/";
 
@@ -79,7 +84,7 @@ pub(crate) async fn held<'e>(db: impl SqliteExecutor<'e>, ids: &[i64]) -> Result
 }
 
 /// A unit with something to ask.
-#[derive(sqlx::FromRow)]
+#[derive(Clone, sqlx::FromRow)]
 pub struct Unit {
     pub id: i64,
     pub name: String,
@@ -89,16 +94,49 @@ pub struct Unit {
     pub questions: i64,
 }
 
-/// Units in teaching order. Those on topics NTA has removed have no usable question, so they are left out.
-pub async fn units<'e>(db: impl SqliteExecutor<'e>) -> Result<Vec<Unit>, Error> {
-    Ok(sqlx::query_as(
+/// What the bank holds, counted once: it means reading every question, and most pages need it.
+pub(crate) struct Facts {
+    file: (SystemTime, u64),
+    units: Vec<Unit>,
+    papers: Vec<RealPaper>,
+}
+
+/// The file's date and length tell when to count again. In use the bank never changes, but tests edit it.
+async fn facts(app: &App) -> Result<Arc<Facts>, Error> {
+    let about = tokio::fs::metadata(&app.cfg.bank_db).await.context("cannot find the question bank")?;
+    let file = (about.modified().context("the bank's file has no date")?, about.len());
+    let mut known = app.facts.lock().await;
+    if let Some(facts) = known.as_ref().filter(|facts| facts.file == file) {
+        return Ok(facts.clone());
+    }
+    let units = sqlx::query_as(
         "SELECT u.id, u.name, u.subject, u.grade, count(*) AS questions
          FROM bank.units u JOIN bank.topics t ON t.unit_id=u.id JOIN bank.questions q ON q.topic_id=t.id
          WHERE q.in_syllabus=1 AND q.answer IS NOT NULL
          GROUP BY u.id ORDER BY CASE u.subject WHEN 'Physics' THEN 0 WHEN 'Chemistry' THEN 1 ELSE 2 END, u.ord",
     )
-    .fetch_all(db)
-    .await?)
+    .fetch_all(&app.db)
+    .await?;
+    let papers = sqlx::query_as(
+        "SELECT p.id, p.title, p.date, p.shift, p.year, p.minutes, p.expected, count(q.id) AS held, count(q.id)-count(q.answer) AS unmarked
+         FROM bank.papers p JOIN bank.questions q ON q.paper_id=p.id
+         WHERE p.published=1 GROUP BY p.id ORDER BY p.date DESC, p.shift DESC",
+    )
+    .fetch_all(&app.db)
+    .await?;
+    let facts = Arc::new(Facts { file, units, papers });
+    *known = Some(facts.clone());
+    Ok(facts)
+}
+
+/// Units in teaching order. Those on topics NTA has removed have no usable question, so they are left out.
+pub async fn units(app: &App) -> Result<Vec<Unit>, Error> {
+    Ok(facts(app).await?.units.clone())
+}
+
+/// Published papers, newest first.
+pub(crate) async fn published(app: &App) -> Result<Vec<RealPaper>, Error> {
+    Ok(facts(app).await?.papers.clone())
 }
 
 /// Whether a question's text or options hold maths, which needs KaTeX.
