@@ -1,5 +1,6 @@
 // The account page: theme, and deleting the account.
 import { setTheme } from './theme.js';
+import { postJson } from './post.js';
 
 const box = document.querySelector('#delete-dialog');
 document.querySelector('[data-delete]').addEventListener('click', () => box.showModal());
@@ -8,3 +9,13 @@ document.querySelector('[data-delete-form]').addEventListener('submit', () => {
   try { for (const key of Object.keys(localStorage)) if (key.startsWith('wp-')) localStorage.removeItem(key); sessionStorage.clear(); } catch { /* nothing is stored */ }
 });
 document.querySelector('[data-theme-choice]').addEventListener('change', e => setTheme(e.target.value));
+
+const keys = document.querySelector('[data-keys]'), said = document.querySelector('[data-keys-said]');
+keys.addEventListener('change', async () => {
+  let saved = false;
+  said.textContent = '';
+  try { saved = (await postJson('/api/keys', { on: keys.checked })).status < 300; } catch { /* said below */ }
+  if (saved) return;
+  keys.checked = !keys.checked;
+  said.textContent = 'That did not save. Try again.';
+});

@@ -89,6 +89,8 @@
 .you legend + * { clear: both; }
 .goal { display: flex; gap: 12px; align-items: flex-end; }
 .goal .field { flex: 1; max-width: 160px; margin: 0; }
+.keys-said { margin: 0 !important; color: var(--bad); font-weight: 600; }
+.keys-said:empty { display: none; }
 .rows .row:first-child { border-top: 0; }
 .danger { color: var(--bad); border-color: var(--bad); }
 .ask-dialog { width: min(520px, calc(100vw - 32px)); padding: 22px 20px; color: var(--ink); background: var(--panel); border: 2px solid var(--strong-edge); }

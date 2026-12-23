@@ -311,6 +311,38 @@ def test_goal_and_theme(student):
     assert student.server.theme == "dark"
 
 
+def test_letter_keys_can_be_turned_off(student):
+    student.open("/you")
+    box = student.page.get_by_role("checkbox", name="Answer with letter and number keys")
+    assert box.is_checked()
+    with student.page.expect_response("**/api/keys"): box.uncheck()
+    student.page.reload()
+    assert not box.is_checked()
+    student.begin()
+    option = student.page.locator(".opt[data-value=B]")
+    for key in ("b", "2"): student.press(key)
+    student.page.wait_for_timeout(200)
+    assert option.get_attribute("aria-pressed") == "false"
+    student.expect_text("Keyboard: arrow keys move.")
+    here = student.page.locator(".q-name").inner_text()
+    student.press("ArrowRight")
+    expect(student.page.locator(".q-name")).not_to_have_text(here)
+    student.open("/practice"); student.page.get_by_role("button", name="Unit 2").click(); student.page.wait_for_selector(".q")
+    while not student.page.locator(".opt").count(): student.page.locator("[data-do=next]").click()
+    student.press("b"); student.page.wait_for_timeout(300)
+    assert student.page.locator("[data-feedback]").count() == 0
+    student.expect_text("Keyboard: Enter moves on once you have answered.")
+
+
+def test_a_setting_that_does_not_save_goes_back(student):
+    student.open("/you")
+    student.server.fail = 500
+    box = student.page.get_by_role("checkbox", name="Answer with letter and number keys")
+    box.click()
+    student.expect_text("That did not save. Try again.")
+    assert box.is_checked()
+
+
 def test_theme_switch_is_saved_to_the_account(student):
     student.open("/papers")
     student.page.locator("[data-theme-switch]").click()
@@ -325,7 +357,7 @@ def test_sign_out(student):
 def test_privacy_names_what_is_stored(student):
     student.open("/privacy")
     text = student.page.locator("main").inner_text().lower()
-    for word in ("name", "email", "google account id", "answers", "delete"): assert word in text
+    for word in ("name", "email", "google account id", "answers", "delete", "within 30 days", "[contact address]"): assert word in text
     assert "email form" not in text
 
 

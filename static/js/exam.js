@@ -2,7 +2,7 @@
 import { createStore } from './exam-store.js';
 import { createClock, show, notice } from './exam-clock.js';
 import { postJson } from './post.js';
-import { make, readNumber, rich, optionButtons, optionForKey, numberBox, drawMaths } from './question.js';
+import { make, readNumber, rich, optionButtons, optionForKey, singleKeys, numberBox, drawMaths } from './question.js';
 
 const $ = (sel, from = document) => from.querySelector(sel);
 const readData = doc => JSON.parse($('#exam-data', doc).textContent);
@@ -148,7 +148,7 @@ function build(q, i) {
   } else card.append(optionButtons(q.options, name, answer));
   card.append(
     make('button', { type: 'button', className: 'btn q-clear', 'data-do': 'clear' }, 'Clear answer'),
-    make('p', { className: 'q-keys' }, number ? 'Keyboard: type the number, then press Enter. Arrow keys move.' : 'Keyboard: A to D picks an answer, arrow keys move.'));
+    make('p', { className: 'q-keys' }, number ? 'Keyboard: type the number, then press Enter. Arrow keys move.' : singleKeys() ? 'Keyboard: A to D picks an answer, arrow keys move.' : 'Keyboard: arrow keys move.'));
   return card;
 }
 
@@ -296,7 +296,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowRight') return void open(at + 1);
   if (e.key === 'ArrowLeft') return void open(at - 1);
   const input = $('.q-number input', slot);
-  if (input) { if (/^[-.\d]$/.test(e.key)) input.focus(); return; }
+  if (input) { if (singleKeys() && /^[-.\d]$/.test(e.key)) input.focus(); return; }
   const option = slot.querySelectorAll('.opt')[optionForKey(e.key)];
   if (option) { option.click(); say(`Option ${option.dataset.value} picked`); }
 });

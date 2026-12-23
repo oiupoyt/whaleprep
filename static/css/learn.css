@@ -107,6 +107,7 @@
 /* Privacy and terms */
 .words h2 { margin: 28px 0 8px; font-size: 24px; }
 .words ul { margin: 0 0 14px; padding-left: 20px; }
+mark { padding: 0 4px; color: var(--on-sun); background: var(--sun); }
 .words li { margin-bottom: 9px; }
 
 @media (max-height: 480px) { .practice-foot, .welcome-foot { position: static; } }
