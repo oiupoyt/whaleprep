@@ -1,8 +1,8 @@
 {
  "2019": {
   "right": 4, "wrong": -1, "num_wrong": 0, "num_max": null, "expected": 90, "minutes": 180,
-  "source": null,
-  "note": "Not confirmed: no official notice stating +4 and -1 was found. NTA's April 2019 answer key (https://nta.ac.in/Download/Notice/20190429154957.pdf) shows 90 questions per shift, each with option keys, and the April 2019 notice (https://nta.ac.in/Download/Notice/PublicNoticeJEEMainApril_20190208034150.pdf) gives three hours. This year had no numerical questions, so num_wrong is unused."
+  "source": "https://nta.ac.in/Download/ExamPaper/Paper_20200509175507.pdf",
+  "note": "NTA's own paper for 11 January 2019, shift 2. Every question prints \"Correct Marks : 4 Wrong Marks : 1\", with 30 questions a subject, \"Total Marks: 360\" and \"Duration: 180\". No April 2019 paper was found on an official site, but NTA's April answer key also has 90 questions with option keys: https://nta.ac.in/Download/Notice/20190429154957.pdf. There were no numerical questions, so num_wrong is unused."
  },
  "2020": {
   "right": 4, "wrong": -1, "num_wrong": 0, "num_max": null, "expected": 75, "minutes": 180,
@@ -26,8 +26,8 @@
  },
  "2024": {
   "right": 4, "wrong": -1, "num_wrong": -1, "num_max": 5, "expected": 90, "minutes": 180,
-  "source": null,
-  "note": "Partly confirmed. NTA's notice (https://nta.ac.in/Download/Notice/Notice_20231102101225.pdf) gives 90 questions, any 5 of 10 in Section B, negative marking in both sections and three hours, but not the size of the marks. The bulletin that should is https://jeemain.nta.ac.in/images/information-bulletin-for-jee-main-2024.pdf, on a server whose certificate has expired. Once someone has read +4 and -1 there, put that address in source."
+  "source": "https://nta.ac.in/Download/ExamPaper/Paper_20250306190254.pdf",
+  "note": "NTA's own paper for 8 April 2024, shift 1. Every question in Section A and in Section B prints \"Correct Marks : 4 Wrong Marks : 1\". Section B is 10 questions with \"Number of Questions to be attempted : 5\". \"Total Marks : 300\", \"Duration : 180\". The 31 January 2024 paper is the same: https://nta.ac.in/Download/ExamPaper/Paper_20250910120211.pdf"
  },
  "2025": {
   "right": 4, "wrong": -1, "num_wrong": -1, "num_max": null, "expected": 75, "minutes": 180,
