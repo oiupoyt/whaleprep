@@ -31,9 +31,10 @@ pub async fn spawn() -> TestApp {
     spawn_with(|_| {}).await
 }
 
-/// Google sign-in checked against fixture keys instead of Google's.
+/// Google sign-in with fixture keys and a stand-in for Google's token address.
 pub async fn spawn_with_google() -> TestApp {
-    start(|_| {}, |app| app.google = Some(google::fixture("http://127.0.0.1:1"))).await
+    let token_url = google::stand_in().await;
+    start(|_| {}, |app| app.google = Some(google::fixture(&token_url))).await
 }
 
 pub async fn spawn_with(change: impl FnOnce(&mut Config)) -> TestApp {

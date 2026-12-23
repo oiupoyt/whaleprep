@@ -52,7 +52,7 @@ impl Page<'_> {
 }
 
 pub fn app(ctx: Ctx) -> Router {
-    let policies = Policies::new(ctx.google.is_some(), ctx.cfg.stats_origin.as_deref());
+    let policy = policy(ctx.cfg.stats_origin.as_deref());
     Router::new()
         .route("/healthz", get(healthz))
         .merge(auth::routes(&ctx))
@@ -69,7 +69,7 @@ pub fn app(ctx: Ctx) -> Router {
         .method_not_allowed_fallback(async || Error::NotFound)
         .layer(from_fn_with_state(ctx.clone(), same_origin))
         .layer(from_fn_with_state(ctx.clone(), show_errors))
-        .layer(from_fn_with_state((ctx.clone(), policies), set_headers))
+        .layer(from_fn_with_state((ctx.clone(), policy), set_headers))
         .layer(CompressionLayer::new().compress_when(DefaultPredicate::new().and(NotForContentType::const_new("font/"))))
         .with_state(ctx)
 }
@@ -107,44 +107,18 @@ async fn same_origin(State(ctx): State<Ctx>, request: Request, next: Next) -> Re
     if request.method().is_safe() || from_here { Ok(next.run(request).await) } else { Err(Error::Forbidden) }
 }
 
-#[derive(Clone)]
-struct Policies {
-    sign_in: HeaderValue,
-    other: HeaderValue,
+/// One policy for every page: only this site, and the page counter if there is one.
+fn policy(stats: Option<&str>) -> HeaderValue {
+    let stats = stats.map(|origin| format!(" {origin}")).unwrap_or_default();
+    let policy = format!(
+        "default-src 'self'; script-src 'self'{stats}; connect-src 'self'{stats}; img-src 'self'{stats}; \
+         form-action 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'"
+    );
+    HeaderValue::try_from(policy).expect("origins are plain ASCII")
 }
 
-impl Policies {
-    fn new(google: bool, stats: Option<&str>) -> Self {
-        let stats = stats.map(|origin| format!(" {origin}")).unwrap_or_default();
-        let build = |script: &str, connect: &str, img: &str, form: &str, rest: &str| {
-            let policy = format!(
-                "default-src 'self'; script-src 'self'{script}{stats}; connect-src 'self'{connect}{stats}; img-src 'self'{img}{stats}; \
-                 form-action 'self'{form}; base-uri 'none'; frame-ancestors 'none'; object-src 'none'{rest}"
-            );
-            HeaderValue::try_from(policy).expect("origins are plain ASCII")
-        };
-        let other = build("", "", "", "", "");
-        if !google {
-            return Self { sign_in: other.clone(), other };
-        }
-        Self {
-            // Google's documented policy is not enough: its button also adds an inline style element
-            // and a data: logo, and is a page-high blank box without them.
-            sign_in: build(
-                " https://accounts.google.com/gsi/client",
-                " https://accounts.google.com/gsi/",
-                " data:",
-                " https://accounts.google.com",
-                "; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/",
-            ),
-            other,
-        }
-    }
-}
-
-async fn set_headers(State((ctx, policies)): State<(Ctx, Policies)>, request: Request, next: Next) -> Response {
+async fn set_headers(State((ctx, policy)): State<(Ctx, HeaderValue)>, request: Request, next: Next) -> Response {
     let path = request.uri().path();
-    let policy = if path == "/sign-in" || path.starts_with("/sign-in/") { policies.sign_in } else { policies.other };
     let is_static = path.starts_with("/static/");
     let figure = path.strip_prefix("/static/qimg/").filter(|_| is_figure(path)).map(|name| (name.to_string(), request.uri().query().map(str::to_string)));
     let mut response = next.run(request).await;

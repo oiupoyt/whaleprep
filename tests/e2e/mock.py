@@ -14,7 +14,7 @@ POLICY = "default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'se
 
 def as_jinja(source):
     """The few bits of Askama our templates use that Jinja writes differently."""
-    source = re.sub(r"([\w.]+)\.is_empty\(\)", r"not \1", source.replace(".as_ref()", ""))
+    source = re.sub(r"([\w.]+)\.is_empty\(\)", r"not \1", source.replace(".starts_with(", ".startswith(").replace("{% if !", "{% if not "))
     source = re.sub(r"{% if let Some\((\w+)\) = ([\w.]+) %}", r"{% if \2 is not none %}{% set \1 = \2 %}", source)
     return re.sub(r"([\w.]+)\.is_none\(\)", r"not \1", source).replace(".is_some()", "")
 

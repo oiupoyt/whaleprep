@@ -47,14 +47,9 @@ impl App {
     pub async fn open(cfg: Config, clock: Clock) -> anyhow::Result<Self> {
         cfg.check()?;
         let db = db::open(&cfg).await?;
-        let google = cfg.google_id.as_deref().map(|id| {
-            if cfg.google_secret.is_none() {
-                tracing::warn!("GOOGLE_CLIENT_SECRET is unset: only the popup can sign students in");
-            }
-            Google::new(id, cfg.google_secret.as_deref().unwrap_or_default())
-        });
+        let google = cfg.google_id.as_deref().zip(cfg.google_secret.as_deref()).map(|(id, secret)| Google::new(id, secret));
         if google.is_none() {
-            tracing::warn!("GOOGLE_CLIENT_ID is unset: nobody can sign in with Google");
+            tracing::warn!("nobody can sign in with Google: GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must both be set");
         }
         let (assets, figures) = (Assets::load(&cfg.static_dir)?, Figures::new(&cfg.static_dir));
         Ok(Self { db, cfg, google, clock, assets, figures, front: OnceCell::new(), writing: Arc::default(), limiter: Limiter::default() })
