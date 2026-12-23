@@ -1,5 +1,6 @@
 // A practice session: one question at a time, marked at once.
-import { make, readNumber, optionButtons, optionForKey, singleKeys, numberBox, rich, drawMaths } from './question.js';
+import { make, readNumber, optionButtons, optionForKey, singleKeys, numberBox, rich, stemStart, drawMaths } from './question.js';
+import { drawStage, growth, STAGES } from './sea.js';
 import { reveal } from './feedback.js';
 import { postJson as post } from './post.js';
 
@@ -32,14 +33,15 @@ async function answer(value) {
     reply = await post(`/api/practice/${data.id}/answer`, { qid: q.id, value, ms: Math.round(performance.now() - shownAt) });
     // Already marked: an earlier reply was lost, or another tab answered. The page knows the result.
     if (reply.status === 409) {
-      const fresh = readData(new DOMParser().parseFromString(await (await fetch(location.pathname, { cache: 'no-store' })).text(), 'text/html')).answers[q.id];
-      if (fresh) reply = { status: 200, body: fresh };
+      const page = readData(new DOMParser().parseFromString(await (await fetch(location.pathname, { cache: 'no-store' })).text(), 'text/html')), fresh = page.answers[q.id];
+      if (fresh) reply = { status: 200, body: { ...fresh, stage: page.stage } };
     }
   } catch { reply = { status: 0 }; }
   sending = false;
   if (reply.status === 200 && reply.body) {
     answers.set(String(q.id), { value, ...reply.body });
     skipped.delete(q.id);
+    if (reply.body.stage != null) data.stage = reply.body.stage;
     drawBar();
     if (mine === card) await feedback(q, true);
     return;
@@ -147,18 +149,48 @@ function next() {
   if (i < 0) summary(); else open(i);
 }
 
+// The chapter's island as it was before this session, and as it is now.
+function island() {
+  const { unit_id: id, stage_before: before, stage: now } = data;
+  if (id == null || before == null || now == null || !now) return null;
+  const one = (stage, when) => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    drawStage(svg, stage, id);
+    return make('div', { className: 'then' }, svg, make('figcaption', {}, make('span', {}, when), ' ', make('b', {}, STAGES[stage])));
+  };
+  const last = one(now, 'Now'), box = make('figure', { className: 'growth' });
+  if (now > before) last.firstChild.classList.add('grew');
+  if (now !== before) box.append(one(before, 'Before'));
+  box.append(last);
+  return make('section', { className: 'summary-island' }, box, make('p', {}, growth(questions[0].unit, before, now)));
+}
+
+const SHOWN = 8;
+function comingBack(got) {
+  const groups = new Map();
+  for (const [q, a] of got) if (a.back_on) {
+    const key = `${a.right ? (lastTime(a) ? 'last' : 'again') : 'wrong'}|${a.back_on}`;
+    groups.set(key, [...(groups.get(key) || []), q]);
+  }
+  return [...groups].map(([key, list]) => {
+    const [kind, when] = key.split('|'), n = list.length;
+    const rows = make('ul', { className: 'back', 'data-back': '' });
+    for (const q of list.slice(0, SHOWN)) rows.append(make('li', { className: 'rich' }, stemStart(q.stem)));
+    const words = `${kind === 'wrong' ? many(n, 'mistake is', 'mistakes are') : many(n, 'question is', 'questions are')} back ${when}${kind === 'last' ? ', one last time' : ''}.`;
+    return make('section', { className: 'summary-back' }, make('h2', {}, words), rows, ...(n > SHOWN ? [make('p', { className: 'mute' }, `And ${n - SHOWN} more.`)] : []));
+  });
+}
+
 const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
 function summary() {
   card = null;
-  const got = questions.filter(done).map(q => answers.get(String(q.id))), right = got.filter(a => a.right).length, left = questions.filter(q => !done(q));
-  const lines = new Map();
-  for (const a of got) if (a.back_on) { const key = `${a.right ? (lastTime(a) ? 'last' : 'again') : 'wrong'}|${a.back_on}`; lines.set(key, (lines.get(key) || 0) + 1); }
-  const box = make('section', { className: 'summary', 'data-summary': '' }, make('h1', { tabIndex: -1 }, got.length ? `${right} of ${got.length} right` : 'Nothing answered yet'));
-  for (const [key, n] of lines) {
-    const [kind, when] = key.split('|');
-    box.append(make('p', {}, `${kind === 'wrong' ? many(n, 'mistake is', 'mistakes are') : many(n, 'question is', 'questions are')} back ${when}${kind === 'last' ? ', one last time' : ''}.`));
-  }
-  if (got.length && right === got.length) box.append(make('p', {}, 'No new mistakes.'));
+  const got = questions.filter(done).map(q => [q, answers.get(String(q.id))]), right = got.filter(([, a]) => a.right).length, left = questions.filter(q => !done(q));
+  const main = make('div', { className: 'summary-main' }, make('h1', { tabIndex: -1 }, got.length ? `${right} of ${got.length} right` : 'Nothing answered yet'));
+  const sea = island(), back = comingBack(got);
+  if (sea) main.append(sea);
+  if (got.length && right === got.length) main.append(make('p', {}, 'No new mistakes.'));
+  const box = make('section', { className: 'summary', 'data-summary': '' }, main);
+  if (back.length) box.append(make('div', { className: 'summary-side' }, ...back));
   const buttons = make('div', { className: 'btns' }, make('a', { className: 'btn btn-main', href: '/' }, 'Back to the map'));
   if (left.length) {
     const b = make('button', { type: 'button', className: 'btn' }, `Do the ${left.length} you skipped`);
@@ -167,10 +199,11 @@ function summary() {
   } else if (data.unit_id != null) {
     buttons.append(make('form', { method: 'post', action: '/practice' }, make('input', { type: 'hidden', name: 'unit', value: data.unit_id }), make('button', { className: 'btn' }, 'Do 10 more')));
   }
-  box.append(buttons);
+  main.append(buttons);
   $('.practice').classList.add('over');
   slot.replaceChildren(box);
   $('h1', box).focus();
+  drawMaths(box);
 }
 
 // ---- The optional clock counts up; nothing depends on it ----

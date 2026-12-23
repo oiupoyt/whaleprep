@@ -111,7 +111,7 @@ async fn an_answer_is_marked_at_once() {
     let r = c.answer(&p, q, &wrong).await;
     let id: i64 = sqlx::query_scalar("SELECT id FROM tries").fetch_one(&t.ctx.db).await.unwrap();
     let solution = format!("<p>FIXTURE-SOLUTION {q}</p>");
-    assert_eq!(r, json!({ "right": false, "answer": t.correct(q).await, "solution_html": solution, "back_on": "tomorrow", "try_id": id }));
+    assert_eq!(r, json!({ "right": false, "answer": t.correct(q).await, "solution_html": solution, "back_on": "tomorrow", "try_id": id, "stage": 1 }));
     let row: (i64, i64, String, i64, i64, i64, String) =
         sqlx::query_as("SELECT qid,unit_id,value,is_right,marks,ms,practice_id FROM tries").fetch_one(&t.ctx.db).await.unwrap();
     assert_eq!(row, (q, 1, wrong.clone(), 0, -1, 1500, p.clone()));
@@ -186,6 +186,47 @@ async fn a_session_ends_with_its_last_answer() {
         c.answer(&p, q, &t.correct(q).await).await;
     }
     assert!(finished().await.is_some());
+}
+
+/// The end of a session shows the chapter's island before and after.
+#[tokio::test]
+async fn a_session_knows_how_its_island_changed() {
+    let (t, c) = user().await;
+    let stages = async |p: &str| {
+        let data = c.session(p).await;
+        (data["stage_before"].clone(), data["stage"].clone())
+    };
+    // Exam answers count towards an island too, and belong to no session.
+    let a = c.start(&t.paper(common::exam::RULES, &[1, 2, 3, 4]).await).await;
+    let mut items = Vec::new();
+    for q in 1..=4 {
+        items.push(common::exam::item(q, 1, &t.wrong(q).await));
+    }
+    c.send(&a, "submit", &items).await;
+    t.login("Ravi").await;
+    t.tried("Ravi", 1, &[true; 20], t.clock.now()).await;
+
+    let p = c.practise("unit=1").await;
+    assert_eq!(stages(&p).await, (json!(1), json!(1)));
+    let mut seen = Vec::new();
+    for q in c.session_ids(&p).await {
+        seen.push(c.answer(&p, q, &t.correct(q).await).await["stage"].as_u64().unwrap());
+    }
+    // 1 of 5, 2 of 6, 3 of 7, 4 of 8, 5 of 9, 6 of 10, 7 of 11, 8 of 12, 9 of 13 and 10 of 14.
+    assert_eq!(seen, [1, 1, 2, 2, 3, 3, 3, 3, 3, 4]);
+    assert_eq!(stages(&p).await, (json!(1), json!(4)), "the same after a reload");
+    assert_eq!(c.island(1).await["stage"], 4, "and the map agrees");
+    assert_eq!(stages(&c.practise("unit=2").await).await, (json!(0), json!(0)));
+}
+
+#[tokio::test]
+async fn a_retry_session_has_no_island() {
+    let (t, c, q) = wrong_answer().await;
+    t.next_day(1);
+    let p = c.practise("source=retry").await;
+    let data = c.session(&p).await;
+    assert_eq!((data.get("stage_before"), data.get("stage")), (Some(&Value::Null), Some(&Value::Null)));
+    assert_eq!(c.answer(&p, q, &t.correct(q).await).await.get("stage"), Some(&Value::Null));
 }
 
 #[tokio::test]

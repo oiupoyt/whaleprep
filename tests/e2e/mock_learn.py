@@ -84,7 +84,7 @@ class LearnSite(Site):
         if path == "/mistakes":
             return self.show(handler, "mistakes.html", active="mistakes", due=len(self.due), waiting=sum(n for _, n in self.later), later=[Row(when=w, count=n) for w, n in self.later])
         if path.startswith("/practice/") and (s := self.sessions.get(path.split("/")[2])):
-            data = {"id": s["id"], "unit_id": s["unit"], "questions": s["questions"], "answers": s["answers"]}
+            data = {"id": s["id"], "unit_id": s["unit"], "stage_before": s["stage_before"], "stage": stage(self.tries[s["unit"]]) if s["unit"] else None, "questions": s["questions"], "answers": s["answers"]}
             return self.show(handler, "practice.html", active="practice", title=s["title"], data=data)
         super().get(handler, path)
 
@@ -92,7 +92,7 @@ class LearnSite(Site):
         sid = f"p{len(self.sessions) + 1}"
         u = self.units[(unit or 1) - 1]
         count = 10 if unit else min(10, len(self.due))
-        self.sessions[sid] = {"id": sid, "unit": unit, "title": u.name if unit else "Mistakes", "questions": [self.question(n, u) for n in range(count)], "answers": {}}
+        self.sessions[sid] = {"id": sid, "unit": unit, "title": u.name if unit else "Mistakes", "stage_before": stage(self.tries[unit]) if unit else None, "questions": [self.question(n, u) for n in range(count)], "answers": {}}
         return sid
 
     def post(self, handler, path, body):
@@ -124,7 +124,7 @@ class LearnSite(Site):
             self.current = s["unit"] or 1
             if not right:
                 self.later = [("tomorrow", 1 + sum(n for _, n in self.later))]
-            reply = {"try_id": 500 + len(self.posts), "right": right, "answer": key, "solution_html": SOLUTION, "back_on": back}
+            reply = {"try_id": 500 + len(self.posts), "right": right, "answer": key, "solution_html": SOLUTION, "back_on": back, "stage": stage(self.tries[s["unit"]]) if s["unit"] else None}
             s["answers"][str(q["id"])] = {**reply, "value": body["value"], "reason": None}
             return say(200, reply)
         if path.startswith("/api/tries/"):

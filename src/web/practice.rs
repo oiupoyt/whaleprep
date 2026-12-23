@@ -8,7 +8,7 @@ use serde::Deserialize;
 use crate::Ctx;
 use crate::auth::User;
 use crate::error::{Checked, Error};
-use crate::practice::{Feedback, Session, Source, answer, begin, give_reason, session};
+use crate::practice::{Marked, Session, Source, answer, begin, give_reason, session};
 use crate::progress::{Next, due, overview};
 use crate::web::{Page, Subject, by_subject};
 
@@ -90,7 +90,7 @@ struct Answer {
     ms: i64,
 }
 
-async fn send_answer(State(ctx): State<Ctx>, user: User, Path(id): Path<String>, Checked(Json(body)): Checked<Json<Answer>>) -> Result<Json<Feedback>, Error> {
+async fn send_answer(State(ctx): State<Ctx>, user: User, Path(id): Path<String>, Checked(Json(body)): Checked<Json<Answer>>) -> Result<Json<Marked>, Error> {
     Ok(Json(answer(&ctx, &user.id, &id, body.qid, &body.value, body.ms).await?))
 }
 

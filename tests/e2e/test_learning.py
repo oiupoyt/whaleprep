@@ -89,12 +89,54 @@ def test_growth_is_shown_on_return(student):
     student.stage("Unit 2")
     student.practise("Unit 2", right=10)
     student.page.get_by_role("link", name="Back to the map").click()
-    student.expect_text("Unit 2 has grown: lighthouse lit.")
+    student.expect_text("Unit 2 is on the map.")
     expect(student.page.locator(".sea-stop[data-unit='2']")).to_have_attribute("aria-label", "Unit 2, lighthouse lit, 100% right lately, 10 questions tried, you are here")
     student.page.reload()
     student.page.wait_for_selector(".sea-stop")
     student.page.wait_for_timeout(900)
-    assert not student.page.get_by_text("has grown").is_visible()
+    assert not student.page.get_by_text("is on the map").is_visible()
+
+
+def end_session(student, unit, right):
+    student.practise(unit, right=right)
+    student.page.get_by_role("link", name="Back to the map").click()
+    student.page.wait_for_selector("#sea[data-settled]")
+    note = student.page.locator("[data-grew]")
+    return note.inner_text() if note.is_visible() else ""
+
+
+def test_what_the_map_says_after_a_session(student):
+    student.home()
+    assert end_session(student, "Unit 2", 0) == "Unit 2 is on the map."
+    assert end_session(student, "Unit 2", 10) == "Unit 2 has grown: greenery."
+    assert end_session(student, "Unit 2", 10) == "Unit 2 has grown: lighthouse lit."
+    assert end_session(student, "Unit 2", 0) == ""
+
+
+def test_week_can_be_read_on_a_phone(learner):
+    s = learner(390); s.home()
+    expect(s.page.locator(".top-slot").get_by_text(re.compile("^[03] of 5"))).to_be_visible()
+    assert s.page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def test_session_ends_with_the_island_and_what_comes_back(student):
+    student.practise("Unit 2", right=7)
+    end = student.page.locator("[data-summary]")
+    expect(end.get_by_role("heading", level=1)).to_have_text("7 of 10 right")
+    assert [" ".join(c.split()) for c in end.locator("figure figcaption").all_inner_texts()] == ["Before Not started", "Now Lighthouse lit"]
+    rows = end.locator("[data-back] li")
+    assert rows.count() == 3
+    for row in rows.all(): assert re.search(r"The energy of one photon|If liquid with refractive|The figure shows a ray", row.inner_text())
+    assert end.locator(".btn-main").count() == 1
+    before = end.locator("figure").inner_text()
+    student.page.reload(); student.page.wait_for_selector("[data-summary]")
+    assert end.locator("figure").inner_text() == before and rows.count() == 3
+
+
+def test_session_without_a_change_shows_one_island(student):
+    student.practise("Unit 2", right=10); student.practise("Unit 2", right=10)
+    expect(student.page.locator("[data-summary] figure svg")).to_have_count(1)
+    student.expect_text("Unit 2 still has its lighthouse.")
 
 
 def test_mistakes_row(student):
@@ -309,3 +351,15 @@ def test_words_for_a_right_retry(student):
     assert student.page.locator("[data-feedback]").get_by_text("One more time").count() == 0
     student.next()
     student.expect_text("1 question is back in 3 days, one last time."); student.expect_text("1 question is back tomorrow.")
+
+
+@pytest.mark.skipif(bool(BINARY), reason="sets its own question text")
+def test_a_long_formula_at_the_end_of_a_session_fits(learner, monkeypatch):
+    import mock_learn
+    monkeypatch.setattr(mock_learn, "STEMS", [r"<p>\(\underbrace{" + "x" * 160 + r"}_{n}\) is</p>"] * 3)
+    for width in (390, 1440):
+        s = learner(width)
+        s.start(); s.pick_wrong()
+        for _ in range(9): s.next(); s.pick()
+        s.next(); s.page.wait_for_selector("[data-back] .katex"); s.page.wait_for_timeout(200)
+        assert sideways(s.page) <= 0, width

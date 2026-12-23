@@ -2,6 +2,7 @@ use std::collections::HashMap;
 
 use serde::Serialize;
 use sqlx::SqliteConnection;
+use sqlx::sqlite::SqliteExecutor;
 use sqlx::types::Json;
 
 use crate::App;
@@ -28,6 +29,20 @@ fn stage_of(right: usize, tries: usize) -> u8 {
         share if share < 70 * tries || tries < 10 => 3,
         _ => 4,
     }
+}
+
+/// The stage of one unit's island, leaving out the tries of one practice session if given.
+pub(crate) async fn unit_stage<'e>(db: impl SqliteExecutor<'e>, user: &str, unit: i64, without: Option<&str>) -> Result<u8, Error> {
+    let recent: Vec<bool> = sqlx::query_scalar(
+        "SELECT is_right FROM tries WHERE user_id=?1 AND unit_id=?2 AND (?3 IS NULL OR practice_id IS NOT ?3) ORDER BY at DESC, id DESC LIMIT ?4",
+    )
+    .bind(user)
+    .bind(unit)
+    .bind(without)
+    .bind(RECENT as i64)
+    .fetch_all(db)
+    .await?;
+    Ok(stage(&recent))
 }
 
 /// A unit on the map.

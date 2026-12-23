@@ -1,5 +1,5 @@
 // The home page: one sea at a time, and the next step beside it.
-import { mountSea, STAGES } from './sea.js';
+import { mountSea, growth } from './sea.js';
 import { make } from './question.js';
 
 const $ = sel => document.querySelector(sel);
@@ -48,6 +48,6 @@ const settled = () => { $('#sea').dataset.settled = ''; };
 if (before) setTimeout(() => { kit.update(view()); settled(); }, 500); else settled();
 if (grown.length) {
   const box = $('[data-grew]');
-  box.textContent = grown.map(o => `${o.name} has grown: ${STAGES[o.stage].toLowerCase()}.`).join(' ');
+  box.textContent = grown.map(o => growth(o.name, seen.stages[o.unit_id], o.stage)).join(' ');
   box.hidden = false;
 }

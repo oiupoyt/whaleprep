@@ -23,10 +23,36 @@ export function readNumber(typed) {
   return /^-?\d+(\.\d+)?$/.test(value) ? { value, problem: '' } : { value: '', problem: text && 'Not a number yet, so it is not saved.' };
 }
 
+// The start of a question as plain text with its maths, cut between words. Maths counts as roughly its drawn width.
+const WORD = /(?:\$\$[\s\S]*?\$\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\S)+/g, FORMULA = /\$\$([\s\S]*?)\$\$|\\\[([\s\S]*?)\\\]|\\\(([\s\S]*?)\\\)/g;
+export function openingWords(text, most) {
+  const kept = [];
+  let length = -1;
+  for (const [word] of text.matchAll(WORD)) {
+    const width = word.replace(FORMULA, (_, a, b, c) => 'x'.repeat(Math.min(12, Math.ceil((a ?? b ?? c).length / 3)))).length;
+    if (kept.length && length + 1 + width > most) return `${kept.join(' ')} \u2026`;
+    kept.push(word.replace(FORMULA, (_, a, b, c) => `\\(${a ?? b ?? c}\\)`));
+    length += 1 + width;
+  }
+  return kept.join(' ');
+}
+export function stemStart(html, most = 90) {
+  const { body } = new DOMParser().parseFromString(html.replace(/<(?:br|\/p|\/div|\/li|\/td|\/th)\b/gi, ' $&'), 'text/html');
+  // Text alone would turn 10 to the power 19 into 1019.
+  for (const e of body.querySelectorAll('sup, sub')) {
+    const text = e.textContent, maths = text.replace(FORMULA, (_, a, b, c) => a ?? b ?? c);
+    const tex = maths !== text ? maths : /[\\{}$%#&_^~]/.test(text) ? null : `\\text{${text}}`;
+    if (tex) e.replaceWith(`\\({}${e.tagName === 'SUP' ? '^' : '_'}{${tex}}\\)`);
+  }
+  return openingWords(body.textContent, most) || 'A question with a figure';
+}
+
 // Bank HTML is cleaned by the server. Parsing it apart from the page means nothing loads before we listen for failures.
 export function rich(html, className, name) {
   const e = make('div', { className: `rich ${className}`.trim() });
   e.append(...new DOMParser().parseFromString(html, 'text/html').body.childNodes);
+  // Read aloud, 10 to the power 19 would otherwise be "1019".
+  for (const raised of e.querySelectorAll('sup, sub')) raised.prepend(make('span', { className: 'hidden' }, raised.tagName === 'SUP' ? ' superscript ' : ' sub '));
   for (const img of e.querySelectorAll('img')) {
     if (!img.alt) img.alt = `Figure for ${name}`;
     img.addEventListener('error', () => {
@@ -63,6 +89,12 @@ export function optionButtons(options, labelledBy, onPick) {
   options.forEach((html, n) => {
     const text = make('span'), b = make('button', { type: 'button', className: 'opt', 'data-value': LETTERS[n] }, make('i', {}, LETTERS[n]), text);
     text.append(rich(html, '', `option ${LETTERS[n]}`));
+    // Browsers leave tables out of a button's name, so here they are only a layout, with pauses between the cells.
+    for (const table of text.querySelectorAll('table')) {
+      table.setAttribute('role', 'none');
+      const cells = [...table.querySelectorAll('th, td')];
+      cells.slice(0, -1).forEach(cell => cell.append(make('span', { className: 'pause' }, cell.nextElementSibling ? ', ' : '; ')));
+    }
     b.addEventListener('click', () => onPick(LETTERS[n], b));
     group.append(b);
   });

@@ -14,6 +14,7 @@ from real import BINARY, RealSite
 
 pytestmark = pytest.mark.skipif(not BINARY, reason="needs the real server: set WHALEPREP_BIN")
 CHECKS = (Path(__file__).parent / "checks.js").read_text().split("\n", 1)[1]  # past its opening comment
+OPTION_LETTERS = {letter + mark for letter in "ABCD" for mark in ("", ",", " ,")}
 WIDTHS, THEMES = [390, 820, 1024, 1440], ["light", "dark"]
 
 
@@ -68,7 +69,9 @@ class Visitor:
         nodes = tool.send("Accessibility.getFullAXTree")["nodes"]
         tool.detach()
         roles = {"button", "link", "textbox", "spinbutton", "checkbox", "radio", "combobox", "searchbox", "switch", "dialog"}
-        return [f"a {n['role']['value']} has no name" for n in nodes if not n["ignored"] and n["role"]["value"] in roles and not n.get("name", {}).get("value", "").strip()]
+        named = lambda n: n.get("name", {}).get("value", "").strip()
+        bare = [f"option {named(n)} says nothing but its letter" for n in nodes if not n["ignored"] and n["role"]["value"] == "button" and named(n) in OPTION_LETTERS]
+        return bare + [f"a {n['role']['value']} has no name" for n in nodes if not n["ignored"] and n["role"]["value"] in roles and not n.get("name", {}).get("value", "").strip()]
 
     # Reaching the states that have no address of their own
     def session(self, unit=1, **form): return self.send("/practice", form=form or {"unit": str(unit)}).headers["location"]

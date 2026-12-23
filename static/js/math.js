@@ -1,5 +1,7 @@
 // Turns \( \), \[ \] and $$ $$ in question text into maths. KaTeX is fetched only when a page has some.
 
+import { spoken } from './spoken.js';
+
 // Plain TeX commands that the question bank uses and KaTeX does not know.
 const OLD_TEX = String.raw`\gdef\eqalign#1{\begin{aligned}#1\end{aligned}}\gdef\matrix#1{\begin{matrix}#1\end{matrix}}\gdef\hfill{}\gdef\buildrel#1\over#2{\mathrel{\mathop{#2}\limits^{#1}}}`;
 const macros = {};
@@ -39,6 +41,15 @@ function allowingStyles(work) {
   try { work(); } finally { Element.prototype.setAttribute = plain; }
 }
 
+// KaTeX hides its drawing from screen readers and leaves MathML in its place, which browsers leave out of a button's name.
+// Plain words work there and in running text, so they take the MathML's place everywhere.
+function say(root) {
+  for (const hidden of root.querySelectorAll('.katex-mathml')) {
+    const tex = hidden.querySelector('annotation')?.textContent;
+    if (tex != null) hidden.textContent = ` ${spoken(tex)} `;
+  }
+}
+
 // Resolves to false if the maths files did not load; the source text stays readable on the page.
 export async function renderMath(root = document.body) {
   if (!MATHS.test(root.textContent)) return true;
@@ -47,6 +58,7 @@ export async function renderMath(root = document.body) {
     delimiters: [{ left: '$$', right: '$$', display: true }, { left: '\\[', right: '\\]', display: true }, { left: '\\(', right: '\\)', display: false }],
     throwOnError: false, strict: 'ignore', trust: false, errorColor: 'inherit', macros, preProcess: inner,
   }));
+  say(root);
   fit(root);
   sizes?.observe(root);
   return true;

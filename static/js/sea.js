@@ -5,6 +5,14 @@ const NS = 'http://www.w3.org/2000/svg';
 const WHALE = new URL('../whale.webp', import.meta.url).href;
 export const STAGES = ['Not started', 'Sandbar', 'Greenery', 'Hills', 'Lighthouse lit'];
 
+// What a session did to a chapter's island. '' when there is nothing to say.
+const NOW = ['', 'a sandbar', 'greenery', 'hills'], STILL = ['', 'is still a sandbar', 'still has its greenery', 'still has its hills', 'still has its lighthouse'];
+export function growth(name, before, after) {
+  if (after > before) return before ? `${name} has grown: ${STAGES[after].toLowerCase()}.` : `${name} is on the map.`;
+  if (after < before) return `${name} is back to ${NOW[after]}.`;
+  return after ? `${name} ${STILL[after]}.` : '';
+}
+
 // Sizes are in sea units; the phone sea is 390 units wide, the wide sea 760.
 const SEAS = {
   phone: {
@@ -157,12 +165,13 @@ function drawArt(g, id, stage, R) {
   }
 }
 
-// One island on its own, to show what a stage looks like.
-export function drawStage(svg, stage) {
+// One island on its own. With a chapter's id it has the same coast as on the map.
+export function drawStage(svg, stage, id = 3) {
   svg.setAttribute('viewBox', '-72 -62 144 112');
   svg.setAttribute('aria-hidden', 'true');
   svg.classList.add('sea-art');
-  drawArt(svg, 3, stage, 44);
+  svg.classList.add(`stage-${stage}`);
+  drawArt(svg, id, stage, 44);
 }
 
 function drawIsland(svg, o, s, font, line) {
