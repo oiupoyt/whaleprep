@@ -8,7 +8,7 @@
   <div class="panel">
     {% if let Some(link) = google %}
     <p>Use your Google account. It keeps your answers and results together on every device.</p>
-    <a class="google" href="{{ link }}"><span><img src="/static/google-g.png" alt="" width="26" height="26"></span>Sign in with Google</a>
+    <a class="google" href="{{ link }}"><span><img src="{{ page.asset("google-g.png") }}" alt="" width="26" height="26"></span>Sign in with Google</a>
     <p class="mute">WhalePrep gets your name and email address from Google, never your password. <a href="/privacy">What is stored and why</a>.</p>
     {% else %}
     <p><b>Sign-in is not set up yet.</b> You cannot sign in for now. Please come back later.</p>
