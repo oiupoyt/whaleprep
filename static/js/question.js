@@ -12,9 +12,14 @@ export function make(tag, props = {}, ...children) {
   return e;
 }
 
-export const isNumber = v => /^-?(\d+(\.\d+)?|\.\d+)$/.test(v);
-// Phone keyboards differ: some type a comma for the point, or a long minus.
-export const tidy = v => v.trim().replace(',', '.').replace(/[\u2212\u2013]/g, '-').replace(/^\+/, '').replace(/\.$/, '').replace(/^(-?)\./, '$10.');
+// Reads a typed number. Phone keyboards differ: some give a comma for the point, or a long minus.
+// A comma before exactly three digits may separate thousands, as in 1,234, so it is never guessed at.
+export function readNumber(typed) {
+  const text = typed.trim();
+  if (/,\d{3}(?!\d)/.test(text) || /,.*,/.test(text)) return { value: '', problem: 'Type the number without commas.' };
+  const value = text.replace(',', '.').replace(/[\u2212\u2013]/g, '-').replace(/^\+/, '').replace(/\.$/, '').replace(/^(-?)\./, '$10.');
+  return /^-?\d+(\.\d+)?$/.test(value) ? { value, problem: '' } : { value: '', problem: text && 'Not a number yet, so it is not saved.' };
+}
 
 // Bank HTML is cleaned by the server. Parsing it apart from the page means nothing loads before we listen for failures.
 export function rich(html, className, name) {
@@ -66,7 +71,7 @@ export function optionButtons(options, labelledBy, onPick) {
 export function numberBox(id, onChange) {
   const input = make('input', { type: 'text', id: `num-${id}`, inputMode: 'decimal', autocomplete: 'off', maxLength: 20, 'aria-describedby': `help-${id}`, enterKeyHint: 'done' });
   const sign = make('button', { type: 'button', className: 'btn', 'aria-label': 'Change sign' }, '+/\u2212');
-  const change = () => { const v = tidy(input.value); onChange(isNumber(v) ? v : ''); };
+  const change = () => onChange(readNumber(input.value).value);
   input.addEventListener('beforeinput', e => { if (e.inputType === 'insertText' && /[^\d.,+\u2212\u2013-]/.test(e.data || '')) e.preventDefault(); });
   input.addEventListener('input', change);
   sign.addEventListener('click', () => {

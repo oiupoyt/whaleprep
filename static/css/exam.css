@@ -73,3 +73,19 @@
   .pal button { height: 40px; font-size: 15px; }
   .exam-dialog { padding: 28px; }
 }
+
+/* Short screens, which includes any laptop at high zoom: keep a slim clock and let the rest scroll away. */
+@media (max-height: 480px) {
+  .exam { display: flex; flex-direction: column; height: auto; }
+  .exam-bar, .exam-bar p { min-height: 0; }
+  .exam-bar { position: sticky; padding: 4px 16px; }
+  .exam-name { display: flex; gap: 12px; min-width: 0; overflow: hidden; white-space: nowrap; }
+  .exam-clock { font-size: 22px; }
+  .exam-body { overflow: visible; }
+  .exam-buttons { position: static; }
+  .exam-map-head, .exam-map-foot { padding-top: 6px; padding-bottom: 6px; }
+  .exam-map.open { overflow: auto; }
+  .exam-map.open .exam-groups { flex: none; overflow: visible; }
+}
+/* The save status matters more here than the question number, which is also above the question. */
+@media (max-height: 480px) and (max-width: 480px) { .exam-name .exam-at { display: none; } }

@@ -10,8 +10,8 @@ const signed = n => (n > 0 ? `+${n}` : String(n).replace('-', '\u2212'));
 
 function verdict(q) {
   if (q.outcome === 'right') return 'Correct.';
-  if (q.outcome === 'wrong') return `Not quite. The answer is ${q.answer}.`;
-  if (q.outcome === 'blank') return `You left this blank. The answer is ${q.answer}.`;
+  if (q.outcome === 'wrong') return q.answer == null ? 'Not quite.' : `Not quite. The answer is ${q.answer}.`; // marked, then dropped from the bank
+  if (q.outcome === 'blank') return q.answer == null ? 'You left this blank.' : `You left this blank. The answer is ${q.answer}.`;
   if (q.answer == null) return 'Not marked. The answer could not be checked, so it does not count.';
   return `Not marked. Only the first ${limit} number answers in each subject count. The answer is ${q.answer}.`;
 }
@@ -49,12 +49,19 @@ show('all');
 const share = $('[data-share-box]');
 shareBox(share, share.dataset.url, 'A JEE Main paper on WhalePrep');
 
-// Left by the exam page when answers were still on the device as the paper closed.
+// Answers that missed the end: counted by the exam page as it closed, or still on this device because the page was closed first.
+let missed = 0;
 try {
   const late = JSON.parse(sessionStorage.getItem('wp-exam-late'));
-  if (late?.attempt === attempt) {
-    $('[data-late]').textContent = `${late.late} ${late.late === 1 ? 'answer' : 'answers'} reached us after time ran out, so ${late.late === 1 ? 'it does' : 'they do'} not count.`;
-    $('[data-late]').hidden = false;
-  }
+  if (late?.attempt === attempt) missed += late.late;
   sessionStorage.removeItem('wp-exam-late');
-} catch { /* nothing to mention */ }
+} catch { /* nothing noted */ }
+for (const q of questions) try {
+  const key = `wp-exam:${attempt}:${q.id}`, kept = localStorage.getItem(key);
+  if (kept && JSON.parse(kept).value !== q.value) missed += 1;
+  if (kept) localStorage.removeItem(key);
+} catch { /* unreadable, so there is nothing to say about it */ }
+if (missed) {
+  $('[data-late]').textContent = `${missed} ${missed === 1 ? 'answer' : 'answers'} did not reach us in time, so ${missed === 1 ? 'it does' : 'they do'} not count.`;
+  $('[data-late]').hidden = false;
+}

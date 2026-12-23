@@ -1,6 +1,10 @@
 """Home, practice, mistakes and the front page. The first seven tests are the plan's."""
+import re
+
 import pytest
 from playwright.sync_api import expect
+
+from real import BINARY
 
 
 @pytest.fixture
@@ -56,8 +60,15 @@ def test_three_chapters_at_most(new_student):
 
 
 def test_continue_with_nothing_picked_explains(new_student):
+    new_student.choose_class("12")
     new_student.page.get_by_role("button", name="Continue").click()
     new_student.expect_text("Pick one to three chapters.")
+    assert new_student.page.get_by_role("radio", name="Class 12", exact=True).is_checked()
+
+
+def test_welcome_can_be_skipped(new_student):
+    new_student.page.get_by_role("button", name="Skip for now").click()
+    new_student.expect_text("Start 10 questions")
 
 
 # ---- Home ----
@@ -92,6 +103,14 @@ def test_mistakes_row(student):
     student.home(); student.expect_text("2 mistakes to retry")
 
 
+def test_growth_is_not_compared_with_the_last_student(student):
+    student.stage("Unit 2")
+    student.page.context.route("https://accounts.google.com/**", lambda r: r.fulfill(content_type="text/javascript", body="window.google = { accounts: { id: { initialize() {}, renderButton() {} } } }"))
+    if BINARY: return  # the test server has no Google sign-in
+    student.open("/sign-in"); student.page.wait_for_timeout(300)
+    assert student.page.evaluate("sessionStorage.getItem('wp-sea')") is None
+
+
 # ---- Practice ----
 
 def test_choosing_a_chapter_from_the_practice_page(student):
@@ -117,7 +136,7 @@ def test_solution_is_not_on_the_page_before_answering(student):
 
 
 def test_answer_is_marked_in_words(student):
-    student.start(); student.pick_wrong()
+    student.start_with_options(); student.pick_wrong()
     expect(student.page.locator(".opt.good b")).to_have_text("Correct")
     expect(student.page.locator(".opt.bad b")).to_have_text("Your answer")
     student.expect_text("Not quite. The answer is B.")
@@ -153,7 +172,7 @@ def test_reload_carries_on(student):
 
 
 def test_lost_connection_does_not_lose_the_answer(student):
-    student.start()
+    student.start_with_options()
     student.page.context.set_offline(True)
     student.page.click(".opt[data-value=B]")
     student.expect_text("Could not reach WhalePrep, so this is not marked yet.")
@@ -163,7 +182,7 @@ def test_lost_connection_does_not_lose_the_answer(student):
 
 
 def test_answer_saved_but_reply_lost(student):
-    student.start()
+    student.start_with_options()
     student.page.route("**/api/practice/**", lambda r: (r.fetch(), r.abort()))
     student.page.click(".opt[data-value=A]")
     student.expect_text("not marked yet")
@@ -173,31 +192,53 @@ def test_answer_saved_but_reply_lost(student):
 
 
 def test_signed_out_during_practice(student):
-    student.start(); student.server.fail = 401
+    student.start_with_options(); student.server.fail = 401
     student.page.click(".opt[data-value=B]")
-    expect(student.page.get_by_role("link", name="Sign in again")).to_have_attribute("href", "/sign-in?next=%2Fpractice%2Fp1")
+    expect(student.page.get_by_role("link", name="Sign in again")).to_have_attribute("href", "/sign-in?next=%2Fpractice%2F" + student.page.url.split("/")[-1])
 
 
 def test_keyboard_practice(student):
-    student.start(); student.press("2"); student.expect_text("Correct.")
+    student.start_with_options(); student.press("2"); student.expect_text("Correct.")
+    here = student.page.locator("[data-at]").inner_text()
     student.press("Enter")
-    expect(student.page.locator("[data-at]")).to_have_text("2 of 10")
+    expect(student.page.locator("[data-at]")).not_to_have_text(here)
+
+
+def test_enter_moves_on_after_a_reason(student):
+    student.start_with_options()
+    here = student.page.locator("[data-at]").inner_text()
+    student.press("a")
+    student.expect_text("Not quite.")
+    assert student.page.evaluate("document.activeElement.matches('[data-feedback]')")
+    b = student.page.get_by_role("button", name="Guessed")
+    b.focus(); student.press("Enter")
+    expect(b).to_have_attribute("aria-pressed", "true")
+    student.press("Enter")
+    expect(student.page.locator("[data-at]")).not_to_have_text(here)
 
 
 def test_practice_keys_take_letters_too(student):
-    student.start()
+    student.start_with_options()
     assert student.page.locator(".opt > i").all_inner_texts() == ["A", "B", "C", "D"]
     student.press("b"); student.expect_text("Correct.")
 
 
 def test_number_question(student):
     student.start()
-    for _ in range(9): student.next()
+    while not student.page.locator(".q-number").count(): student.next()
     student.page.locator(".q-number input").fill("abc")
     student.page.get_by_role("button", name="Check answer").click()
     student.expect_text("Enter a number, such as 12 or 3.5")
     student.pick(right=False)
     student.expect_text("Not quite. The answer is 2.48.")
+
+
+def test_thousands_comma_in_practice(student):
+    student.start()
+    while not student.page.locator(".q-number").count(): student.next()
+    student.page.locator(".q-number input").fill("1,234")
+    student.page.get_by_role("button", name="Check answer").click()
+    student.expect_text("Type the number without commas.")
 
 
 def test_skipped_questions_can_be_picked_up(student):
@@ -231,6 +272,9 @@ def test_sample_question_without_an_account(page):
 
 def test_front_page_counts_come_from_the_server(page):
     text = page.goto_text("/")
+    if BINARY:
+        assert "COUNT-" not in text and re.search(r"\d+ questions", text) and re.search(r"\d+ full paper", text)
+        return
     for word in ("COUNT-QUESTIONS", "COUNT-PAPERS", "COUNT-SAMPLE-PAPER", "FIRST-YEAR to LAST-YEAR"): assert word in text
 
 
@@ -240,13 +284,28 @@ def test_sign_in_not_set_up(page):
     assert "Sign-in is not set up yet" in text and page.locator("#google-button").count() == 0
 
 
-@pytest.mark.parametrize("path", ["/", "/practice", "/mistakes", "/practice/p1"])
+@pytest.mark.parametrize("path", ["/", "/practice", "/mistakes", "/practice/"])
 def test_pages_fit(learner, width, path):
     s = learner(width)
-    s.server.begin(3)
+    if path == "/practice/": path += s.server.begin(3)
     s.server.due = [1, 2]; s.server.later = [("tomorrow", 4)]
     s.open(path); s.page.wait_for_timeout(300)
     assert sideways(s.page) <= 0
     s.server.signed_in = False
     s.open("/"); s.page.wait_for_timeout(300)
     assert sideways(s.page) <= 0
+
+
+@pytest.mark.skipif(bool(BINARY), reason="needs made-up dates")
+def test_words_for_a_right_retry(student):
+    student.server.due = [1, 2]
+    student.server.back_when_right = "in 3 days"
+    student.open("/mistakes"); student.page.get_by_role("button", name="Retry 2 mistakes").click()
+    student.page.wait_for_selector(".q"); student.pick()
+    student.expect_text("One more time to be sure: it is back in 3 days.")
+    student.server.back_when_right = "tomorrow"
+    student.next(); student.pick()
+    student.expect_text("It is back tomorrow.")
+    assert student.page.locator("[data-feedback]").get_by_text("One more time").count() == 0
+    student.next()
+    student.expect_text("1 question is back in 3 days, one last time."); student.expect_text("1 question is back tomorrow.")

@@ -279,3 +279,57 @@ def test_letters_do_nothing_in_a_number_question(exam):
     box = exam.page.locator(".q-number input")
     box.press_sequentially("1a2b")
     assert box.input_value() == "12" and exam.stored(21) == "12"
+
+
+def test_waking_shows_what_was_answered_elsewhere(exam):
+    exam.pick("A")
+    exam.expect_status("Saved")
+    exam.server.put(1, "C", exam.server.now() + 60_000)
+    exam.wake()
+    expect(exam.page.locator(".opt[data-value=C]")).to_have_attribute("aria-pressed", "true")
+    exam.click("Mark for review")
+    exam.wait(0.8)
+    assert exam.stored() == "C" and exam.palette(1) == "marked-answered"
+
+
+def test_marking_an_out_of_date_question_keeps_the_newer_answer(exam):
+    exam.pick("A")
+    exam.expect_status("Saved")
+    exam.server.put(1, "C", exam.server.now() + 60_000)
+    exam.click("Mark for review")
+    expect(exam.page.locator(".opt[data-value=C]")).to_have_attribute("aria-pressed", "true")
+    assert exam.stored() == "C"
+
+
+def test_thousands_comma_is_not_guessed_at(exam):
+    exam.go(21)
+    box = exam.page.locator(".q-number input")
+    box.press_sequentially("1,234")
+    exam.expect_text("Type the number without commas.")
+    exam.wait(0.6)
+    assert exam.stored(21) == ""
+    exam.go(22); exam.go(21)
+    assert box.input_value() == "1,234"
+    box.fill("1234")
+    exam.wait(0.6)
+    assert exam.stored(21) == "1234"
+
+
+def test_short_screens_leave_room_for_the_question(exam):
+    for width, height in [(320, 256), (640, 360)]:
+        exam.page.set_viewport_size({"width": width, "height": height})
+        exam.page.evaluate("scrollTo(0, 200)")
+        taken = exam.page.evaluate("[...document.querySelectorAll('.exam-bar, .exam-buttons')].filter(e => ['sticky', 'fixed'].includes(getComputedStyle(e).position)).reduce((n, e) => n + e.offsetHeight, 0)")
+        assert taken <= 48, (width, height)
+        assert sideways(exam.page) <= 0
+
+
+def test_key_pick_is_spoken(exam):
+    exam.press("b")
+    expect(exam.page.locator("[data-say]")).to_have_text("Option B picked")
+
+
+def test_wrong_account_is_named(exam):
+    exam.fail_saves(404)
+    exam.pick("A")
+    exam.expect_text("This paper belongs to another account.")

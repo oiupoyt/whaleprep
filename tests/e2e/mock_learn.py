@@ -36,6 +36,7 @@ class LearnSite(Site):
         self.current = None
         self.due, self.later, self.sessions, self.reasons, self.posts = [], [], {}, {}, []
         self.fail = None
+        self.back_when_right = None
         self.week_done = 0 if new else 3
 
     # What the pages are given
@@ -60,8 +61,8 @@ class LearnSite(Site):
         self.show(handler, "voyage.html", data={"islands": [self.island(u) for u in self.units], "next": self.next(), "current": self.current}, next=Row(**self.next()),
                   week=Row(done=self.week_done, goal=5, days=[i < self.week_done for i in range(5)]), due=len(self.due), paper=Row(title="7 April 2025, evening shift"))
 
-    def welcome(self, handler, problem=None, status=200):
-        self.show(handler, "welcome.html", status, subjects=self.groups(), problem=problem)
+    def welcome(self, handler, problem=None, status=200, picked=""):
+        self.show(handler, "welcome.html", status, **{"class": picked}, subjects=self.groups(), problem=problem)
 
     def groups(self):
         out = []
@@ -96,9 +97,12 @@ class LearnSite(Site):
         self.posts.append((path, body))
         def say(status, value):
             self.reply(handler, json.dumps(value), "application/json", status)
+        if path == "/welcome" and "skip" in body:
+            self.chosen = [1]
+            return self.go(handler, "/")
         if path == "/welcome":
             if not 1 <= len(body.get("unit", [])) <= 3:
-                return self.welcome(handler, "Pick one to three chapters.", 422)
+                return self.welcome(handler, "Pick one to three chapters.", 422, body.get("class", [""])[0])
             self.chosen = [int(u) for u in body["unit"]]
             return self.go(handler, "/")
         if path == "/practice":
@@ -113,7 +117,7 @@ class LearnSite(Site):
                 return say(409, {"error": "Already answered", "code": "answered"})
             key = "B" if q["kind"] == "mcq" else "2.48"
             right = body["value"] == key
-            back = None if right else "tomorrow"
+            back = self.back_when_right if right else "tomorrow"
             self.tries[s["unit"] or 1].append(right)
             self.current = s["unit"] or 1
             if not right:

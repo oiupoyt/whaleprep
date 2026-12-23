@@ -243,15 +243,43 @@ def test_result_words(student):
         expect(rows.nth(i)).to_contain_text(words)
 
 
+def test_a_dropped_question_shows_no_missing_answer(student):
+    student.finish_exam(right=0, wrong=1)
+    made = student.server.result
+    def dropped(a):
+        r = made(a)
+        for i in (0, 1): r["data"]["questions"][i].update(answer=None, stem="<p>This question is no longer available.</p>", options=[], solution="")
+        return r
+    student.server.result = dropped
+    student.page.reload()
+    rows = student.page.locator("[data-questions] details")
+    for i, words in enumerate(["Not quite.", "You left this blank."]):
+        rows.nth(i).locator("summary").click()
+        expect(rows.nth(i)).to_contain_text(words)
+        assert "null" not in rows.nth(i).inner_text()
+
+
 def test_late_answers_are_mentioned_once(student):
     student.finish_exam(right=1, wrong=0)
     attempt = student.page.url.split("/")[-1]
     student.page.evaluate("a => sessionStorage.setItem('wp-exam-late', JSON.stringify({ attempt: a, late: 2 }))", attempt)
     student.page.reload()
-    student.expect_text("2 answers reached us after time ran out, so they do not count.")
+    student.expect_text("2 answers did not reach us in time, so they do not count.")
     student.page.reload()
     student.page.wait_for_selector("[data-questions] details")
-    assert not student.page.get_by_text("reached us after").is_visible()
+    assert not student.page.get_by_text("did not reach us").is_visible()
+
+
+def test_answers_left_on_the_device_are_counted_and_cleared(student):
+    student.finish_exam(right=1, wrong=0)
+    attempt = student.page.url.split("/")[-1]
+    ids = student.page.evaluate("JSON.parse(document.querySelector('#result-data').textContent).questions.map(q => q.id)")
+    keep = """([a, q, value]) => localStorage.setItem(`wp-exam:${a}:${q}`, JSON.stringify({ value, marked: false, ms: 0, seq: 9 }))"""
+    for q, value in [(ids[0], "B"), (ids[1], "C"), (ids[2], "D")]: student.page.evaluate(keep, [attempt, q, value])
+    student.page.evaluate(keep, ["other", 1, "A"])
+    student.page.reload()
+    student.expect_text("2 answers did not reach us in time, so they do not count.")
+    assert student.page.evaluate("Object.keys(localStorage).filter(k => k.startsWith('wp-exam:'))") == ["wp-exam:other:1"]
 
 
 # ---- Account ----

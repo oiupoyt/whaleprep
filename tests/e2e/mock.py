@@ -66,7 +66,8 @@ class Site:
     def reply(self, handler, text, kind="text/html; charset=utf-8", status=200, headers=()):
         body = text.encode()
         handler.send_response(status)
-        for k, v in [("Content-Type", kind), ("Content-Length", str(len(body))), ("Content-Security-Policy", POLICY), ("Cache-Control", "no-store"), *headers]:
+        policy = POLICY.replace("script-src 'self'", "script-src 'self' https://accounts.google.com/gsi/client") if handler.path.startswith("/sign-in") else POLICY
+        for k, v in [("Content-Type", kind), ("Content-Length", str(len(body))), ("Content-Security-Policy", policy), ("Cache-Control", "no-store"), *headers]:
             handler.send_header(k, v)
         handler.end_headers()
         handler.wfile.write(body)

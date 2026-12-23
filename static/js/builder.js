@@ -1,5 +1,6 @@
 // Making a paper: every change asks the server how many questions match, so nobody gets a shorter paper than they asked for.
 import { shareBox } from './share.js';
+import { postJson as post } from './post.js';
 
 const $ = sel => document.querySelector(sel);
 const form = $('#builder'), match = $('[data-match]'), most = $('[data-most]'), problem = $('[data-problem]'), ready = $('[data-ready]'), button = form.querySelector('.btn-main');
@@ -9,11 +10,6 @@ const number = name => Number(form.elements[name].value);
 const inRange = name => Number.isInteger(number(name)) && number(name) >= LIMITS[name][0] && number(name) <= LIMITS[name][1];
 
 const want = () => ({ units: picked('units').map(Number), count: number('count'), minutes: number('minutes'), difficulty: picked('difficulty'), years: picked('years').map(Number), unseen_only: form.elements.unseen_only.checked });
-
-async function post(path, body) {
-  const reply = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin', signal: AbortSignal.timeout?.(15_000) });
-  return { status: reply.status, body: await reply.json().catch(() => null) };
-}
 
 const words = n => `${n.toLocaleString('en-IN')} ${n === 1 ? 'question matches' : 'questions match'}`;
 let asked = 0, available = null, timer;

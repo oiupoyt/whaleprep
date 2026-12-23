@@ -1,7 +1,8 @@
 // The exam page. Answers live in exam-store.js, time in exam-clock.js; this file draws and listens.
 import { createStore } from './exam-store.js';
 import { createClock, show, notice } from './exam-clock.js';
-import { make, tidy, rich, optionButtons, optionForKey, numberBox, drawMaths } from './question.js';
+import { postJson } from './post.js';
+import { make, readNumber, rich, optionButtons, optionForKey, numberBox, drawMaths } from './question.js';
 
 const $ = (sel, from = document) => from.querySelector(sel);
 const readData = doc => JSON.parse($('#exam-data', doc).textContent);
@@ -15,13 +16,9 @@ const arrived = performance.getEntriesByType('navigation')[0]?.responseStart ?? 
 const clock = createClock({ now: data.now + performance.now() - arrived, deadline: data.deadline_at });
 
 async function send(items, { final = false } = {}) {
-  const reply = await fetch(api + (final ? 'submit' : 'answers'), {
-    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ items }),
-    credentials: 'same-origin', keepalive: true, signal: AbortSignal.timeout?.(10_000),
-  });
-  const answer = await reply.json().catch(() => null);
-  clock.sync(answer?.now, answer?.deadline_at);
-  return { status: reply.status, body: answer };
+  const reply = await postJson(api + (final ? 'submit' : 'answers'), { items }, { wait: 10_000, keepalive: true });
+  clock.sync(reply.body?.now, reply.body?.deadline_at);
+  return reply;
 }
 
 async function load() {
@@ -63,11 +60,12 @@ function drawStatus() {
     box.replaceChildren(now === 'signed-out' ? make('a', { href: signIn }, text) : text);
     box.classList.toggle('trouble', now === 'device');
   }
-  const problem = now + safe;
+  const problem = now + safe + store.wrongAccount();
   if (problem === lastStatus) return;
   const before = lastStatus;
   lastStatus = problem;
-  if (now === 'signed-out') alertBox(make('b', {}, 'You have been signed out. '), 'Your answers are on this device. ', make('a', { href: signIn }, 'Sign in again'), ' and they will send.');
+  if (now === 'signed-out' && store.wrongAccount()) alertBox(make('b', {}, 'This paper belongs to another account. '), 'Your answers are on this device. ', make('a', { href: signIn }, 'Sign in'), ' with the account you started it with and they will send.');
+  else if (now === 'signed-out') alertBox(make('b', {}, 'You have been signed out. '), 'Your answers are on this device. ', make('a', { href: signIn }, 'Sign in again'), ' and they will send.');
   else if (now === 'device' && !safe) alertBox(make('b', {}, 'Your answers are not saved yet. '), 'This browser will not store them, so keep this page open until the connection is back.');
   else if (now === 'device') { alertBox(); say('No connection. Your answers are kept on this device and will send by themselves.'); } else if (now === 'saved') { if (/^(device|signed-out)/.test(before)) say('Connected again. Your answers are saved.'); alertBox(); }
 }
@@ -160,12 +158,13 @@ function drawAnswer() {
   for (const b of card.querySelectorAll('.opt')) b.setAttribute('aria-pressed', b.dataset.value === a.value);
   const input = $('.q-number input', card);
   if (input) {
-    const help = $('.q-number small', card), blocked = full(q), typed = tidy(input.value);
-    if (typed !== a.value && (document.activeElement !== input || a.value)) input.value = a.value;
+    const help = $('.q-number small', card), blocked = full(q), typed = readNumber(input.value);
+    // Text that is not a number yet stays as typed, next to the reason it is not saved.
+    if (typed.value !== a.value) input.value = a.value;
     input.readOnly = blocked;
-    const unfinished = input.value !== '' && !a.value;
-    help.classList.toggle('wrong', unfinished || blocked);
-    const text = blocked ? `You have answered ${data.num_max} of these in ${q.subject}. Clear one first.` : unfinished ? 'Not a number yet, so it is not saved.' : 'A number, such as 12 or 3.5';
+    const problem = a.value ? '' : readNumber(input.value).problem;
+    help.classList.toggle('wrong', Boolean(problem) || blocked);
+    const text = blocked ? `You have answered ${data.num_max} of these in ${q.subject}. Clear one first.` : problem || 'A number, such as 12 or 3.5';
     if (help.textContent !== text) help.textContent = text;
   }
   $('[data-do=mark]').setAttribute('aria-pressed', a.marked);
@@ -298,7 +297,8 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') return void open(at - 1);
   const input = $('.q-number input', slot);
   if (input) { if (/^[-.\d]$/.test(e.key)) input.focus(); return; }
-  slot.querySelectorAll('.opt')[optionForKey(e.key)]?.click();
+  const option = slot.querySelectorAll('.opt')[optionForKey(e.key)];
+  if (option) { option.click(); say(`Option ${option.dataset.value} picked`); }
 });
 
 store.subscribe(({ changed, refused } = {}) => {

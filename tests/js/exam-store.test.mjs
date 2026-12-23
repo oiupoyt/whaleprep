@@ -26,7 +26,7 @@ const server = (start = three()) => {
   return { rows, calls, load: async () => structuredClone(rows), send: async (items, o = {}) => {
     calls.push({ items: structuredClone(items), ...o });
     for (const i of items) if (i.seq > rows[i.qid].seq) rows[i.qid] = { value: i.value, marked: i.marked, ms: i.ms, seq: i.seq };
-    return o.final ? { status: 200, body: { result_url: '/result/a' } } : { status: 200, body: { saved: items.map(i => ({ qid: i.qid, seq: rows[i.qid].seq })) } };
+    return o.final ? { status: 200, body: { result_url: '/result/a' } } : { status: 200, body: { saved: items.map(i => ({ qid: i.qid, seq: rows[i.qid].seq })), ...(items.length ? {} : { answers: Object.entries(rows).filter(([, r]) => r.seq > 0).map(([qid, r]) => ({ qid: Number(qid), ...r })) }) } };
   } };
 };
 
@@ -130,4 +130,56 @@ test('a fault on the page does not stop saving', async () => {
   const srv = server(), s = make(srv.send), log = console.error; console.error = () => {};
   s.subscribe(() => { throw new Error('page fault'); }); s.set(1, { value: 'A' }); await s.flush(); console.error = log;
   assert.equal(srv.rows[1].value, 'A'); assert.equal(s.status(), 'saved');
+});
+
+// ---- Two devices ----
+const newer = (value, more = {}) => ({ value, marked: false, ms: 0, seq: 5000, ...more });
+test('checking takes newer answers given on another device', async () => {
+  const srv = server(), s = make(srv.send), changed = []; s.set(1, { value: 'A' }); await s.flush(); srv.rows[1] = newer('C');
+  s.subscribe(e => changed.push(...(e.changed || []))); await s.check();
+  assert.equal(s.get(1).value, 'C'); assert.deepEqual(changed, ['1']); assert.equal(s.status(), 'saved');
+});
+test('checking sends first, then looks for newer answers', async () => {
+  const srv = server(), s = make(srv.send); srv.rows[2] = newer('D'); s.set(1, { value: 'A' }); await s.check();
+  assert.deepEqual([srv.rows[1].value, s.get(2).value], ['A', 'D']);
+});
+test('a server that sends no answers with the check is asked for the page', async () => {
+  const srv = server(); srv.rows[1] = newer('C'); const s = make(async i => ({ status: 200, body: { saved: i.map(x => ({ qid: x.qid, seq: x.seq })) } }), { load: srv.load }); await s.check(); assert.equal(s.get(1).value, 'C');
+});
+test('marking on an out-of-date screen keeps the newer answer', async () => {
+  const srv = server(), s = make(srv.send); s.set(1, { value: 'A' }); await s.flush(); srv.rows[1] = newer('C', { ms: 900 });
+  s.set(1, { marked: true }); await s.flush();
+  assert.deepEqual([srv.rows[1].value, srv.rows[1].marked, s.get(1).value, s.get(1).marked, s.status()], ['C', true, 'C', true, 'saved']);
+  s.set(1, { marked: false }); await s.flush(); assert.deepEqual([srv.rows[1].value, srv.rows[1].marked], ['C', false]);
+});
+test('a mark made offline does not bring an old answer back after a reload', async () => {
+  const st = mem(), old = { ...three(), 1: newer('A', { seq: 10 }) }, a = make(offline, { storage: st, answers: old }); a.set(1, { marked: true }); await a.flush();
+  const srv = server(old); srv.rows[1] = newer('C'); const b = make(srv.send, { storage: st, answers: old }); await b.flush();
+  assert.deepEqual([srv.rows[1].value, srv.rows[1].marked, b.get(1).value], ['C', true, 'C']);
+});
+test('a new answer on an out-of-date screen is the later one and wins', async () => {
+  const srv = server(), s = make(srv.send, { now: () => 9000 }); srv.rows[1] = newer('C'); s.set(1, { value: 'B' }); s.set(1, { marked: true }); await s.flush(); assert.deepEqual([srv.rows[1].value, srv.rows[1].marked], ['B', true]);
+});
+test('only the plain answer fields are sent', async () => {
+  const srv = server(), s = make(srv.send); s.set(1, { marked: true }); await s.flush(); await s.finish();
+  for (const c of srv.calls) for (const i of c.items) assert.deepEqual(Object.keys(i).sort(), ['marked', 'ms', 'qid', 'seq', 'value']);
+});
+
+// ---- Odd replies ----
+test('answers the server already has are not called late when only the reply was lost', async () => {
+  let lost = true, closed = false; const srv = server();
+  const s = make(async (i, o = {}) => {
+    if (!o.final) { if (closed) return { status: 409, body: { code: 'closed', result_url: '/result/a' } }; throw new Error('offline'); }
+    await srv.send(i, o); closed = true; if (lost) { lost = false; throw new Error('reply lost'); } return { status: 200, body: { result_url: '/result/a' } };
+  });
+  s.set(1, { value: 'A' }); assert.equal((await s.finish()).ok, false); assert.deepEqual(await s.finish(), { ok: true, url: '/result/a', late: 0 });
+});
+test('another account is told apart from a lost connection', async () => {
+  const s = make(async () => ({ status: 404, body: {} })); s.set(1, { value: 'A' }); await s.flush(); assert.equal(s.status(), 'signed-out'); assert.equal(s.wrongAccount(), true);
+});
+test('a 200 that is not ours does not end the paper', async () => {
+  const s = make(async () => ({ status: 200, body: null })); s.set(1, { value: 'A' }); assert.equal((await s.finish()).ok, false); assert.equal(s.status(), 'device');
+});
+test('one odd reply does not stop later saves', async () => {
+  let odd = true; const srv = server(), s = make((i, o) => (odd ? { status: 200, body: { saved: 7 } } : srv.send(i, o))); s.set(1, { value: 'A' }); await s.flush(); assert.equal(s.status(), 'device'); odd = false; await s.flush(); assert.equal(s.status(), 'saved');
 });
