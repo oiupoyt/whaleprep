@@ -6,11 +6,12 @@ use super::exam::script_data;
 use super::papers::user;
 use super::{Client, TestApp};
 
-/// A student in a session of ten from unit 1: the app, the student, the session and its first question.
+/// A student in a session of ten from unit 1: the app, the student, the session and its first MCQ.
 pub async fn practice() -> (TestApp, Client, String, i64) {
     let (t, c) = user().await;
     let p = c.practise("unit=1").await;
-    let q = c.session(&p).await["questions"][0]["id"].as_i64().unwrap();
+    let questions = c.session(&p).await["questions"].clone();
+    let q = questions.as_array().unwrap().iter().find(|q| q["kind"] == "mcq").unwrap()["id"].as_i64().unwrap();
     (t, c, p, q)
 }
 

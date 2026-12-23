@@ -97,7 +97,7 @@ async fn an_answer_is_marked_at_once() {
         sqlx::query_as("SELECT qid,unit_id,value,is_right,marks,ms,practice_id FROM tries").fetch_one(&t.ctx.db).await.unwrap();
     assert_eq!(row, (q, 1, wrong.clone(), 0, -1, 1500, p.clone()));
 
-    let next = c.session_ids(&p).await[1];
+    let next = c.session_ids(&p).await.into_iter().find(|id| *id != q).unwrap();
     let r = c.answer(&p, next, &t.correct(next).await).await;
     assert_eq!((&r["right"], &r["back_on"]), (&json!(true), &Value::Null));
     let marks: i64 = sqlx::query_scalar("SELECT marks FROM tries WHERE qid=?").bind(next).fetch_one(&t.ctx.db).await.unwrap();
