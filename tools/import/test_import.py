@@ -364,6 +364,24 @@ def test_units_without_questions_are_left_out(bank):
     assert not bank.execute("select 1 from units where name='Vector Algebra'").fetchone()
 
 
+CLASS_12 = {
+    "Physics": {"Electrostatics", "Current Electricity", "Magnetic Effects of Current and Magnetism",
+                "Electromagnetic Induction and Alternating Currents", "Electromagnetic Waves", "Optics",
+                "Dual Nature of Matter and Radiation", "Atoms and Nuclei", "Electronic Devices"},
+    "Chemistry": {"Solutions", "Chemical Kinetics", "d- and f-Block Elements", "Coordination Compounds",
+                  "Organic Compounds Containing Halogens", "Organic Compounds Containing Oxygen",
+                  "Organic Compounds Containing Nitrogen", "Biomolecules"},
+    "Maths": {"Matrices and Determinants", "Integral Calculus", "Differential Equations", "Vector Algebra"},
+}
+
+
+def test_every_unit_has_its_class(bank):
+    units = json.loads(build_bank.UNITS.read_text())["units"]
+    assert {(u["subject"], u["name"]) for u in units if u["grade"] == 12} == {(s, n) for s, names in CLASS_12.items() for n in names}
+    assert {u["grade"] for u in units} == {11, 12}
+    assert dict(bank.execute("select id,grade from units")).items() <= {u["id"]: u["grade"] for u in units}.items()
+
+
 # Ids that student data relies on
 
 def ids_in(path):

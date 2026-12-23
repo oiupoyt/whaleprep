@@ -39,7 +39,7 @@ LETTER = {"1": "A", "2": "B", "3": "C", "4": "D"}  # one question numbers its op
 MIN_MARKABLE = 0.8
 
 SCHEMA = """
-CREATE TABLE units(id INTEGER PRIMARY KEY, subject TEXT NOT NULL CHECK(subject IN('Physics','Chemistry','Maths')), name TEXT NOT NULL, ord INTEGER NOT NULL, UNIQUE(subject,name));
+CREATE TABLE units(id INTEGER PRIMARY KEY, subject TEXT NOT NULL CHECK(subject IN('Physics','Chemistry','Maths')), name TEXT NOT NULL, ord INTEGER NOT NULL, grade INTEGER NOT NULL CHECK(grade IN(11,12)), UNIQUE(subject,name));
 CREATE TABLE topics(id INTEGER PRIMARY KEY, unit_id INTEGER NOT NULL REFERENCES units(id), name TEXT NOT NULL, UNIQUE(unit_id,name));
 CREATE TABLE papers(id INTEGER PRIMARY KEY, title TEXT UNIQUE NOT NULL, date TEXT NOT NULL, shift INTEGER NOT NULL, year INTEGER NOT NULL, minutes INTEGER NOT NULL, expected INTEGER NOT NULL, rules TEXT NOT NULL, published INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE questions(id INTEGER PRIMARY KEY, source_id TEXT UNIQUE NOT NULL, topic_id INTEGER NOT NULL REFERENCES topics(id), paper_id INTEGER REFERENCES papers(id), paper_ord INTEGER, kind TEXT NOT NULL CHECK(kind IN('MCQ','NUM')), stem TEXT NOT NULL, options TEXT NOT NULL DEFAULT '[]', answer TEXT, solution TEXT NOT NULL, difficulty TEXT NOT NULL, year INTEGER NOT NULL, in_syllabus INTEGER NOT NULL);
@@ -301,7 +301,7 @@ def build(source, out, ids_path=IDS, numeric=None, strict_figures=False):
     try:
         con.execute("PRAGMA foreign_keys=ON")
         con.executescript(SCHEMA)
-        con.executemany("INSERT INTO units VALUES(?,?,?,?)", [(u["id"], u["subject"], u["name"], u["ord"]) for u in _UNITS if u["id"] in used])
+        con.executemany("INSERT INTO units VALUES(?,?,?,?,?)", [(u["id"], u["subject"], u["name"], u["ord"], u["grade"]) for u in _UNITS if u["id"] in used])
         con.executemany("INSERT INTO topics VALUES(?,?,?)", sorted((ids["topics"][k], *v) for k, v in topics.items()))
         con.executemany("INSERT INTO papers VALUES(?,?,?,?,?,?,?,?,?)", sorted(paper_rows))
         con.executemany("INSERT INTO questions VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)", sorted(
