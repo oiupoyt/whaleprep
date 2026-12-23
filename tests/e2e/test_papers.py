@@ -342,7 +342,7 @@ def test_goal_and_theme(student):
     student.click("Save goal")
     assert student.server.goal == 3
     student.page.get_by_label("Dark").check()
-    assert student.page.evaluate("document.documentElement.dataset.theme") == "dark"
+    expect(student.page.locator("html")).to_have_attribute("data-theme", "dark")
     student.page.wait_for_timeout(200)
     assert student.server.theme == "dark"
 
