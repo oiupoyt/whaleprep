@@ -59,19 +59,21 @@
 /* Home: the sea with the next step beside it, or under it on a phone. */
 .voyage { display: flex; flex-direction: column; min-height: calc(100vh - 114px); }
 .voyage .sea { height: clamp(300px, 48vh, 560px); height: clamp(300px, 48svh, 560px); }
+.voyage-next h2 { overflow-wrap: anywhere; }
 .voyage-next { flex: 1; min-width: 0; padding: 16px; background: var(--panel); }
 .voyage-next h2 { font-size: 33px; font-weight: 800; }
 .voyage-next .mute { margin: 6px 0 14px; }
 .voyage-next .btn-main { margin-bottom: 16px; }
 .voyage-next .week { display: none; }
 @media (min-width: 1100px), (min-width: 900px) and (min-height: 560px) and (orientation: landscape) {
-  .voyage { display: grid; grid-template-columns: minmax(0, 1fr) 320px; min-height: 100vh; }
+  .voyage { display: grid; grid-template-columns: minmax(0, 1fr) clamp(290px, 30vw, 340px); min-height: 100vh; }
   .voyage .sea { position: sticky; top: 0; height: 100vh; }
   .sea-head { padding: 18px 22px 6px; }
   .sea-title { font-size: 46px; }
   .sea-list { padding: 0 22px 22px; }
   .voyage-next { padding: 24px; }
-  .voyage-next h2 { font-size: 44px; margin-top: 26px; }
+  /* Sized so that the longest word in a chapter name, Thermodynamics, fits the panel. */
+  .voyage-next h2 { font-size: clamp(30px, 3.2vw, 37px); margin-top: 26px; }
   .voyage-next .mute { margin: 10px 0 20px; }
   .voyage-next .btn-main { margin-bottom: 24px; }
   .voyage-next .week { display: flex; }
@@ -86,8 +88,12 @@
 .with-tools .sea-title { font-size: 24px; }
 .voyage .sea:has(.with-tools) { height: clamp(360px, 55vh, 620px); height: clamp(360px, 55svh, 620px); }
 @media (min-width: 1100px), (min-width: 900px) and (min-height: 560px) and (orientation: landscape) {
+  .voyage .sea:has(.with-tools) { height: 100vh; }
+}
+/* One row only when the sea itself is wide enough for it, whatever the screen is. */
+.sea { container-type: inline-size; }
+@container (min-width: 720px) {
   .with-tools .sea-title { font-size: 46px; }
   .sea-head.with-tools { flex-wrap: nowrap; align-items: flex-start; }
   .sea-tabs { flex: none; order: 0; margin-left: auto; }
-  .voyage .sea:has(.with-tools) { height: 100vh; }
 }

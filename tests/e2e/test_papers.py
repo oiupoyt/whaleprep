@@ -263,6 +263,25 @@ def test_a_dropped_question_shows_no_missing_answer(student):
         assert "null" not in rows.nth(i).inner_text()
 
 
+@mock_only
+def test_a_corrected_answer_is_explained(student):
+    student.finish_exam(right=1, wrong=1)
+    made = student.server.result
+    def corrected(a):
+        r = made(a)
+        for i, now in ((0, "C"), (1, "A")): r["data"]["questions"][i].update(kind="mcq", options=["1", "2", "3", "4"], value="BA"[i], answer=now)
+        return r
+    student.server.result = corrected
+    student.page.reload()
+    rows = student.page.locator("[data-questions] details")
+    for i, now in enumerate("CA"):
+        rows.nth(i).locator("summary").click()
+        expect(rows.nth(i)).to_contain_text(f"The answer is now {now}.")
+        expect(rows.nth(i)).to_contain_text("The answer to this question was corrected after you sat this paper. Your score has not changed.")
+    rows.nth(2).locator("summary").click()
+    assert "corrected" not in rows.nth(2).inner_text()
+
+
 def test_late_answers_are_mentioned_once(student):
     student.finish_exam(right=1, wrong=0)
     attempt = student.page.url.split("/")[-1]
@@ -298,6 +317,16 @@ def test_deleting_clears_this_device(student):
     student.page.evaluate("localStorage.setItem('wp-exam:a:1', 'x'); localStorage.setItem('other', 'y')")
     student.delete_account(); student.expect_url("/")
     assert student.page.evaluate("Object.keys(localStorage)") == ["other"]
+
+
+def test_a_failed_delete_keeps_unsent_answers(student):
+    student.open("/you")
+    student.page.evaluate("localStorage.setItem('wp-exam:a:1', 'x')")
+    student.page.route("**/account/delete", lambda r: r.fulfill(status=500, body="Something went wrong"))
+    student.click("Delete my account"); student.click("Delete everything")
+    student.page.wait_for_url("**/account/delete")
+    student.open("/you")
+    assert student.page.evaluate("localStorage.getItem('wp-exam:a:1')") == "x"
 
 
 def test_goal_and_theme(student):
@@ -357,7 +386,7 @@ def test_sign_out(student):
 def test_privacy_names_what_is_stored(student):
     student.open("/privacy")
     text = student.page.locator("main").inner_text().lower()
-    for word in ("name", "email", "google account id", "answers", "delete", "within 30 days", "[contact address]"): assert word in text
+    for word in ("class", "name", "email", "google account id", "answers", "delete", "within 30 days", "[contact address]"): assert word in text
     assert "email form" not in text
 
 
@@ -369,12 +398,9 @@ def test_pages_fit(people, width, path):
     assert sideways(s.page) <= 0
 
 
-@mock_only
 def test_result_fits(people, width):
     s = people(width=width)
-    paper = s.server.add_paper("JEE Main 2025 (Online) 22nd January Morning Shift", 180, s.server.bank())
-    a = s.server.begin_exam(paper.id, "Asha"); s.server.attempts[a]["done"] = True
-    s.open(f"/result/{a}"); s.page.wait_for_selector("[data-questions] details")
+    s.open(f"/result/{s.server.finished(s)}"); s.page.wait_for_selector("[data-questions] details")
     for i in (0, 1, 2, 21): s.page.locator("[data-questions] details").nth(i).locator("summary").click()
     s.page.wait_for_timeout(300)
     assert sideways(s.page) <= 0
