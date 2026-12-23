@@ -121,3 +121,10 @@ def test_figures_in_a_table_keep_their_size(people, monkeypatch):  # noqa: F811
     assert table.evaluate("t => t.scrollLeft") > 0 and page.locator("[data-at]").inner_text() == "Question 1 of 5"
     page.set_viewport_size({"width": 1440, "height": 900}); page.wait_for_timeout(300)
     assert page.get_by_text("Slide the table sideways").count() == 0
+
+
+def test_a_figure_that_nearly_fits_shrinks_instead_of_hiding_its_edge(people, monkeypatch):  # noqa: F811
+    page = show(people, monkeypatch, 390, f"<p>{picture('circuit')}</p>", circuit=515)
+    figure, = boxes(page, ".q-stem")
+    assert figure["all"] == figure["box"] and 0.6 * 515 < figure["picture"] < 0.7 * 515
+    assert page.get_by_text("Slide the figure").count() == 0

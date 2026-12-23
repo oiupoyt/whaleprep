@@ -47,14 +47,15 @@ export function stemStart(html, most = 90) {
   return openingWords(body.textContent, most) || 'A question with a figure';
 }
 
-// A figure shrinks to fit its box until its labels would be too small to read. From there it keeps its size and slides.
-const SMALLEST = 0.7;
+// A figure shrinks to fit its box until its labels would be too small to read. Past that it is shown larger and slides,
+// so one that nearly fits never hides just its edge.
+const SMALLEST = 0.6, SLIDING = 0.7;
 function fitFigure(box) {
   const img = box.querySelector('img'), style = getComputedStyle(box), room = box.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
   if (!img?.naturalWidth || room <= 0) return;
   if (box.closest('table')) return; // the table slides instead
-  const group = box.closest('.opts'), least = Math.ceil(img.naturalWidth * SMALLEST), wide = least > room + 1;
-  img.style.width = wide ? `${least}px` : '';
+  const group = box.closest('.opts'), wide = img.naturalWidth * SMALLEST > room + 1;
+  img.style.width = wide ? `${Math.ceil(img.naturalWidth * SLIDING)}px` : '';
   box.classList.toggle('wide', wide);
   if (group) {
     if (img.naturalWidth > 300) group.classList.add('big'); // more than half a monitor's column can show
