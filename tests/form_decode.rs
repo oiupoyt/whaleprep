@@ -9,7 +9,7 @@ struct Repeated {
 fn repeated_keys_do_not_decode_into_vec() {
     // Documents the behaviour that forced comma-separated ids on the build form.
     let out = serde_urlencoded::from_str::<Repeated>("chapters=1&chapters=4");
-    assert!(out.is_err(), "serde_urlencoded keeps the last repeated key only");
+    assert!(out.map(|r| r.chapters).is_err(), "serde_urlencoded keeps the last repeated key only");
 }
 
 #[test]

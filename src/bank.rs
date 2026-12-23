@@ -1,0 +1,303 @@
+use sqlx::SqlitePool;
+
+use crate::error::Error;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, sqlx::Type)]
+#[sqlx(rename_all = "UPPERCASE")]
+pub enum Kind {
+    Mcq,
+    Num,
+}
+
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct Question {
+    pub id: i64,
+    pub unit_id: i64,
+    pub unit: String,
+    pub subject: String,
+    pub kind: Kind,
+    pub stem: String,
+    #[sqlx(json)]
+    pub options: Vec<String>,
+    /// `None` when the answer is not verified; such a question is never marked.
+    pub answer: Option<String>,
+    pub solution: String,
+    pub difficulty: String,
+    pub year: i64,
+}
+
+/// Loads questions in the order of `ids`. An id missing from the bank is an error.
+pub async fn questions(db: &SqlitePool, ids: &[i64]) -> Result<Vec<Question>, Error> {
+    let found: Vec<Question> = sqlx::query_as(
+        "SELECT q.id, u.id AS unit_id, u.name AS unit, u.subject, q.kind, q.stem, q.options, q.answer, q.solution, q.difficulty, q.year
+         FROM json_each(?) want
+         JOIN bank.questions q ON q.id=want.value
+         JOIN bank.topics t ON t.id=q.topic_id
+         JOIN bank.units u ON u.id=t.unit_id
+         ORDER BY want.key",
+    )
+    .bind(sqlx::types::Json(ids))
+    .fetch_all(db)
+    .await?;
+    if found.len() != ids.len() {
+        let missing: Vec<_> = ids.iter().filter(|id| !found.iter().any(|q| q.id == **id)).collect();
+        return Err(anyhow::anyhow!("questions not in the bank: {missing:?}").into());
+    }
+    Ok(found)
+}
+
+/// Numerical answers may be off by 0.1%, plus a hair for float error.
+pub fn is_right(kind: Kind, answer: &str, given: &str) -> bool {
+    let (answer, given) = (answer.trim(), given.trim());
+    if given.is_empty() {
+        return false;
+    }
+    match kind {
+        Kind::Mcq => given.eq_ignore_ascii_case(answer),
+        Kind::Num => match (answer.parse::<f64>(), given.parse::<f64>()) {
+            (Ok(answer), Ok(given)) => (given - answer).abs() <= answer.abs() * 1e-3 + 1e-6,
+            _ => false,
+        },
+    }
+}
+
+/// Cleans question HTML for display: keeps the tags below without attributes and figures from
+/// /static/qimg/, and escapes the rest. The importer cleans too; this guards against edited rows.
+pub fn rich(s: &str) -> String {
+    const ALLOWED: &[&str] = &[
+        "br", "p", "sup", "sub", "b", "strong", "i", "em", "u", "ol", "ul",
+        "li", "table", "tbody", "thead", "tr", "th", "td", "span",
+    ];
+    // Any other `<` is maths such as `\(a < 0\)`. Dropping it would unbalance the KaTeX delimiters.
+    fn is_tag_start(after_lt: &str) -> bool {
+        matches!(after_lt.chars().next(), Some('a'..='z' | 'A'..='Z' | '/' | '!' | '?'))
+    }
+    let mut o = String::with_capacity(s.len());
+    let mut rest = s;
+    while let Some(idx) = rest.find('<') {
+        let (text, after) = rest.split_at(idx);
+        for c in text.chars() {
+            match c {
+                '&' => o.push_str("&amp;"),
+                '>' => o.push_str("&gt;"),
+                other => o.push(other),
+            }
+        }
+        let after_lt = &after[1..];
+        if !is_tag_start(after_lt) {
+            o.push_str("&lt;");
+            rest = after_lt;
+            continue;
+        }
+        if after_lt.get(..3).is_some_and(|name| name.eq_ignore_ascii_case("img"))
+            && !after_lt[3..].starts_with(|c: char| c.is_alphanumeric())
+            && let Some((clean, after_tag)) = image(&after_lt[3..])
+        {
+            o.push_str(&clean.unwrap_or_default());
+            rest = after_tag;
+        } else if let Some(end) = after.find('>') {
+            let inner = after[1..end].trim();
+            let (closing, name) = match inner.strip_prefix('/') {
+                Some(r) => (true, r.split_whitespace().next().unwrap_or("")),
+                None => (false, inner.split_whitespace().next().unwrap_or("")),
+            };
+            let name = name.trim_end_matches('/').to_ascii_lowercase();
+            let has_attrs = inner.contains(char::is_whitespace) && !inner.ends_with('/');
+            if !has_attrs && ALLOWED.contains(&name.as_str()) {
+                o.push('<');
+                if closing {
+                    o.push('/');
+                }
+                o.push_str(&name);
+                if !closing && inner.ends_with('/') {
+                    o.push('/');
+                }
+                o.push('>');
+            }
+            rest = &after[end + 1..];
+        } else {
+            o.push_str("&lt;");
+            rest = &after[1..];
+        }
+    }
+    for c in rest.chars() {
+        match c {
+            '&' => o.push_str("&amp;"),
+            '>' => o.push_str("&gt;"),
+            other => o.push(other),
+        }
+    }
+    o
+}
+
+/// Reads an img tag from just after `<img`. Gives a tag rebuilt from its src and alt, or `None` if
+/// it is not a plain local figure, and the text after it. An unfinished tag gives `None` overall.
+fn image(tag: &str) -> Option<(Option<String>, &str)> {
+    let (mut src, mut alt): (Option<&str>, Option<&str>) = (None, None);
+    let mut has_handler = false;
+    let mut rest = tag;
+    loop {
+        rest = rest.trim_start_matches(|c: char| c.is_ascii_whitespace() || c == '/');
+        if let Some(after_tag) = rest.strip_prefix('>') {
+            let src = src.filter(|src| !has_handler && is_figure(src));
+            let alt = alt.map(|alt| format!(r#" alt="{}""#, quote_safe(alt))).unwrap_or_default();
+            return Some((src.map(|src| format!(r#"<img src="{src}"{alt}>"#)), after_tag));
+        }
+        let end = rest.find(|c: char| c.is_ascii_whitespace() || matches!(c, '/' | '>' | '='))?;
+        let name = rest[..end].to_ascii_lowercase();
+        rest = rest[end..].trim_ascii_start();
+        let mut value = "";
+        if let Some(raw) = rest.strip_prefix('=') {
+            let raw = raw.trim_ascii_start();
+            (value, rest) = match raw.chars().next()? {
+                quote @ ('"' | '\'') => raw[1..].split_once(quote)?,
+                _ => raw.split_at(raw.find(|c: char| c.is_ascii_whitespace() || c == '>')?),
+            };
+        }
+        // Browsers use the first of a repeated attribute.
+        match name.as_str() {
+            "src" => src = src.or(Some(value)),
+            "alt" => alt = alt.or(Some(value)),
+            _ => has_handler |= name.starts_with("on"),
+        }
+    }
+}
+
+fn is_figure(src: &str) -> bool {
+    src.strip_prefix("/static/qimg/").is_some_and(|file| {
+        file.starts_with(|c: char| c != '.') && file.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+    })
+}
+
+/// Leaves `&` alone, so entities in the source keep their meaning.
+fn quote_safe(s: &str) -> String {
+    s.replace('"', "&quot;").replace('<', "&lt;").replace('>', "&gt;")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn option_letters_ignore_case_and_spaces() {
+        assert!(is_right(Kind::Mcq, "A", "A"));
+        assert!(is_right(Kind::Mcq, "A", " a "));
+        assert!(!is_right(Kind::Mcq, "A", "B"));
+    }
+
+    #[test]
+    fn a_blank_is_never_right() {
+        for blank in ["", "  "] {
+            assert!(!is_right(Kind::Mcq, "A", blank));
+            assert!(!is_right(Kind::Mcq, "", blank));
+            assert!(!is_right(Kind::Num, "0", blank));
+        }
+    }
+
+    #[test]
+    fn numbers_match_by_value_within_tolerance() {
+        for near in ["20", "20.0", "20.01", "19.98", " 20 "] {
+            assert!(is_right(Kind::Num, "20", near), "{near}");
+        }
+        for far in ["20.5", "19.9", "-20", "abc", "inf", "NaN"] {
+            assert!(!is_right(Kind::Num, "20", far), "{far}");
+        }
+        assert!(is_right(Kind::Num, "0", "0"));
+        assert!(is_right(Kind::Num, "-0.25", "-.25"));
+        assert!(!is_right(Kind::Num, "0", "0.001"));
+    }
+
+    #[test]
+    fn raw_less_than_in_math_survives() {
+        let input = r"<p>B. \(\operatorname{Im}\left(z_{1}\right) < 0\) and \(\operatorname{Im}\left(z_{2}\right) > 0\)</p>";
+        let out = rich(input);
+        // The `<` must be escaped, not eaten; delimiters stay balanced.
+        assert!(out.contains("&lt;"), "raw < must become &lt;: {out}");
+        assert_eq!(out.matches(r"\(").count(), 2, "both openers survive: {out}");
+        assert_eq!(out.matches(r"\)").count(), 2, "both closers survive: {out}");
+    }
+
+    #[test]
+    fn real_tags_still_pass_through() {
+        let out = rich("<p>Hello <b>world</b><br>line</p>");
+        assert_eq!(out, "<p>Hello <b>world</b><br>line</p>");
+    }
+
+    #[test]
+    fn script_tags_still_stripped() {
+        let out = rich("<p>x</p><script>alert(1)</script>");
+        assert!(!out.contains("script"), "script tags must go: {out}");
+        assert!(out.contains("alert(1)"), "inner text stays: {out}");
+    }
+
+    #[test]
+    fn stray_lt_at_end_escaped() {
+        let out = rich("a < b and c <");
+        assert_eq!(out, "a &lt; b and c &lt;");
+    }
+
+    #[test]
+    fn local_question_image_survives() {
+        let out = rich(r#"see figure <img src="/static/qimg/abc-123.png"> below"#);
+        assert!(out.contains(r#"<img src="/static/qimg/abc-123.png">"#), "local img must pass: {out}");
+    }
+
+    #[test]
+    fn remote_image_dropped() {
+        let out = rich(r#"x <img src="https://evil.example/x.png"> y"#);
+        assert!(!out.contains("<img"), "remote img must be dropped: {out}");
+        assert!(out.contains("x") && out.contains("y"), "text around it stays: {out}");
+    }
+
+    #[test]
+    fn img_with_event_handler_dropped() {
+        let out = rich(r#"<img src="/static/qimg/a.png" onerror="alert(1)">"#);
+        assert!(!out.contains("onerror"), "handlers must go: {out}");
+        assert!(!out.contains("<img"), "unsafe img must go entirely: {out}");
+    }
+
+    #[test]
+    fn figure_with_on_in_its_name_survives() {
+        let tag = r#"<img src="/static/qimg/photon-1a.webp">"#;
+        assert_eq!(rich(tag), tag);
+    }
+
+    #[test]
+    fn image_is_rebuilt_from_src_and_alt() {
+        let out = rich(r#"<img class="x" width=20 alt="One ray" src='/static/qimg/a.webp' style="position:fixed" />"#);
+        assert_eq!(out, r#"<img src="/static/qimg/a.webp" alt="One ray">"#);
+    }
+
+    #[test]
+    fn every_form_of_event_handler_drops_the_image() {
+        for attr in [r#" ONERROR="x()""#, " onload=x()", "/onerror=x()", "\nonclick='x()'", " onfocus"] {
+            let out = rich(&format!(r#"a<img src="/static/qimg/a.png"{attr}>b"#));
+            assert_eq!(out, "ab", "{attr}");
+        }
+    }
+
+    #[test]
+    fn only_the_real_src_is_checked() {
+        for tag in [
+            r#"<img data-src="/static/qimg/a.png" src="https://evil.example/x.png">"#,
+            r#"<img alt='src="/static/qimg/a.png"' src="https://evil.example/x.png">"#,
+            r#"<img src="https://evil.example/x.png" src="/static/qimg/a.png">"#,
+            r#"<img src="/static/qimg/../../sign-out">"#,
+            r#"<img src="/static/qimg/">"#,
+            r#"<img alt="no source">"#,
+        ] {
+            assert_eq!(rich(tag), "", "{tag}");
+        }
+    }
+
+    #[test]
+    fn alt_text_cannot_leave_its_quotes() {
+        let out = rich(r#"<img src="/static/qimg/a.png" alt='x > 0 "><script>'>end"#);
+        assert_eq!(out, r#"<img src="/static/qimg/a.png" alt="x &gt; 0 &quot;&gt;&lt;script&gt;">end"#);
+    }
+
+    #[test]
+    fn unfinished_image_is_shown_as_text() {
+        assert_eq!(rich(r#"a <img src="/static/qimg/a.png"#), r#"a &lt;img src="/static/qimg/a.png"#);
+    }
+}

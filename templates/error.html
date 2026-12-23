@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} | WhalePrep{% endblock %}
+{% block main %}
+<h1>{{ title }}</h1>
+<p>{{ text }}</p>
+{% if sign_in %}<p><a href="/sign-in">Sign in</a></p>{% else %}<p><a href="/">Go to the home page</a></p>{% endif %}
+{% endblock %}

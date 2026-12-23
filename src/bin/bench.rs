@@ -139,7 +139,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // 2. WRITE BENCHMARK (Simulated Full Student Lifecycle)
     println!("\n--- [2] STUDENT LIFECYCLE (WRITE & GRADING PIPELINE) ---");
-    let student_workers = (concurrency / 2).max(2).min(10);
+    let student_workers = (concurrency / 2).clamp(2, 10);
     println!("Simulating {} concurrent students (Login -> Build Paper -> Attempt -> Autosave -> Submit):", student_workers);
 
     let t_write_total = Instant::now();
@@ -213,14 +213,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .send()
                 .await;
             let mut qids = Vec::new();
-            if let Ok(r) = state_res {
-                if let Ok(json) = r.json::<serde_json::Value>().await {
-                    if let Some(answers) = json["answers"].as_array() {
-                        for a in answers {
-                            if let Some(qid) = a["question_id"].as_i64() {
-                                qids.push(qid);
-                            }
-                        }
+            if let Ok(r) = state_res
+                && let Ok(json) = r.json::<serde_json::Value>().await
+                && let Some(answers) = json["answers"].as_array()
+            {
+                for a in answers {
+                    if let Some(qid) = a["question_id"].as_i64() {
+                        qids.push(qid);
                     }
                 }
             }
