@@ -167,6 +167,7 @@ async fn me(State(ctx): State<Ctx>, user: User) -> Result<Json<serde_json::Value
         "name": user.name,
         "theme": user.theme,
         "goal_days": user.goal_days,
+        "letter_keys": user.letter_keys,
         "due": progress::due(&ctx, &user.id).await?,
         "next": progress::next(&ctx, &user.id).await?,
         "week": { "done": done, "goal": goal },

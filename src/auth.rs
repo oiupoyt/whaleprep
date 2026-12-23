@@ -31,6 +31,8 @@ pub struct User {
     /// The theme to show: the browser's choice if it made one, otherwise the account's.
     pub theme: String,
     pub goal_days: i64,
+    /// Whether the option letters and numbers pick an answer from the keyboard.
+    pub letter_keys: bool,
 }
 
 /// Whoever is looking at a page, signed in or not.
@@ -298,7 +300,7 @@ async fn start_session(app: &App, google_sub: &str, name: &str, email: Option<&s
 
 async fn find_user(app: &App, token: &str) -> Result<Option<User>, Error> {
     let user = sqlx::query_as(
-        "SELECT u.id, u.name, u.theme, u.goal_days FROM sessions s JOIN users u ON u.id=s.user_id
+        "SELECT u.id, u.name, u.theme, u.goal_days, u.letter_keys FROM sessions s JOIN users u ON u.id=s.user_id
          WHERE s.token_hash=? AND s.expires_at>?",
     )
     .bind(hash(token))

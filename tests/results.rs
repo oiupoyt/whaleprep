@@ -180,6 +180,21 @@ async fn the_theme_follows_the_account_to_a_new_browser() {
 }
 
 #[tokio::test]
+async fn answering_with_keys_can_be_turned_off() {
+    let (t, c) = user().await;
+    assert_eq!(c.me().await["letter_keys"], true, "on to begin with");
+    let set = async |c: &Client, body: Value| c.post_json("/api/keys", body).await.status().as_u16();
+    assert_eq!(set(&c, json!({ "on": false })).await, 200);
+    assert_eq!(c.me().await["letter_keys"], false);
+    assert_eq!(t.login("Asha").await.me().await["letter_keys"], false, "it belongs to the account");
+    assert_eq!(t.login("Friend").await.me().await["letter_keys"], true);
+    assert_eq!(set(&c, json!({ "on": "yes" })).await, 422);
+    assert_eq!(set(&t.with_cookie(""), json!({ "on": true })).await, 401);
+    assert_eq!(set(&c, json!({ "on": true })).await, 200);
+    assert_eq!(c.me().await["letter_keys"], true);
+}
+
+#[tokio::test]
 async fn the_account_page_shows_whose_it_is() {
     let t = common::spawn_with_google().await;
     let token = common::google::token("g1", "asha@example.com", "Asha <b>");
@@ -280,6 +295,7 @@ async fn every_address_the_scripts_call_exists() {
         "/api/papers/count".into(),
         "/api/papers".into(),
         "/api/theme".into(),
+        "/api/keys".into(),
     ] {
         let status = c.post_json(&path, json!({ "unknown": 1 })).await.status();
         assert_eq!(status, 422, "{path}");
