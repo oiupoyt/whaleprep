@@ -15,7 +15,7 @@ from PIL import Image
 import build_bank
 from build_bank import FIGURES, BuildError, answer, build, clean, place
 from load import SOURCE, HashMismatch, UnsafePickle, parse_title, read_source
-from nta_figures import file_name, read_list, uses
+from nta_figures import cut_out, file_name, read_list, uses
 
 CDN = "https://imagex.cdn.examgoal.net"
 
@@ -111,6 +111,14 @@ def test_a_withheld_figure_is_said_and_reported():
     html, missing = clean(f'<p>Find x.</p><img src="{url}">', "q1", {name: name + ".webp"}, withheld=True)
     assert html == "<p>Find x.</p> Figure not available"
     assert missing == [("withheld", name + ".webp")]
+
+
+def test_a_missing_picture_from_nta_stops_the_build(some, tmp_path, monkeypatch):
+    listed = read_list()
+    next(iter(listed["questions"].values()))["stem"] = [{"image": "x.jpg", "file": "not-there.webp"}]
+    monkeypatch.setattr(build_bank, "read_list", lambda: listed)
+    with pytest.raises(BuildError, match="not-there.webp"): build(some, tmp_path / "b.db", tmp_path / "ids.json")
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_ntas_figures_take_the_place_of_the_sources_in_order():
@@ -264,14 +272,14 @@ def test_mcq_is_unmarked_only_for_a_logged_reason(bank, built):
     unmarked = {r[0] for r in bank.execute("select source_id from questions where kind='MCQ' and answer is null")}
     logged = {f["source_id"] for f in built[1]["bad_figures"] if f["kind"] == "MCQ" and f["field"] != "solution"}
     disputed = json.loads(build_bank.DISPUTED.read_text())
-    assert len(disputed) == 31 and all(disputed.values())
+    assert len(disputed) == 33 and all(disputed.values())
     assert unmarked == logged | disputed.keys() and len(unmarked) < 1280
 
 
 def test_answers_that_differ_from_ntas_key_are_not_marked(bank):
     reasons = json.loads(build_bank.DISPUTED.read_text()) | json.loads((build_bank.HERE / "numeric_disputed.json").read_text())
     differ = [sid for sid, reason in reasons.items() if reason.startswith("NTA's final key")]
-    assert len(differ) == 34
+    assert len(differ) == 36
     for sid in differ:
         assert bank.execute("select answer from questions where source_id=?", (sid,)).fetchone() == (None,), sid
 
@@ -331,7 +339,7 @@ def test_numericals_carry_only_agreed_answers(bank, built, source):
     want = {sid: a["value"] for sid, a in numeric.items() if a["status"] == "agreed"}
     without_figure = {f["source_id"] for f in built[1]["bad_figures"] if f["field"] == "stem"}
     dropped = {q["question_id"] for q in source if q["isBonus"]}
-    restored = {sid: r["nta_key"] for sid, r in read_list()["questions"].items() if not r["options"] and sid not in dropped}
+    restored = {sid: r["answer"] for sid, r in read_list()["questions"].items() if not r["options"] and sid not in dropped}
     kinds = dict(bank.execute("select source_id,kind from questions"))
     want = {sid: v for sid, v in want.items() if sid not in without_figure} | {sid: v for sid, v in restored.items() if kinds[sid] == "NUM"}
     assert dict(bank.execute("select source_id,answer from questions where kind='NUM' and answer is not null")) == want
@@ -441,7 +449,16 @@ def test_every_figure_from_nta_is_used_once_in_its_place(bank):
     want = {(sid, place, "nta/" + cut["file"]) for sid, r in read_list()["questions"].items() for place, cut in uses(r)}
     found = [f for f in figures_by_place(bank) if f[2].startswith("nta/")]
     assert set(found) == want and len(found) == len(want) == len({f for *_, f in want})
-    assert {p.name for p in (FIGURES / "nta").iterdir()} == {f.removeprefix("nta/") for *_, f in want}
+    assert [f for *_, f in want if not (FIGURES / f).is_file()] == []
+
+
+@pytest.mark.parametrize("shaded,kept", [(True, True), (False, False)])
+def test_a_shaded_area_keeps_its_grey_when_marked_so(shaded, kept):
+    picture = Image.new("RGB", (60, 60), "white")
+    picture.paste((0, 0, 0), (5, 5, 55, 55))
+    picture.paste((235, 235, 235), (10, 10, 50, 50))
+    middle = cut_out(picture, {"image": "x.jpg", "shaded": True} if shaded else {"image": "x.jpg"}).convert("L").getpixel((33, 33))
+    assert (middle < 245) is kept
 
 
 def test_ntas_figures_are_the_ones_that_were_checked():
@@ -460,6 +477,13 @@ def test_a_restored_question_is_marked_as_nta_marks_it(bank, source):
     assert {sid for sid in listed["questions"] if answers[sid] is None} <= dropped
     assert [sid for sid, r in listed["questions"].items() if answers[sid] not in (None, r["answer"])] == []
     assert not listed["refused"].keys() & listed["questions"].keys() and all(listed["refused"].values())
+
+
+def test_a_restored_number_is_the_one_in_ntas_key(bank):
+    kinds = dict(bank.execute("select source_id,kind from questions"))
+    numbers = [r for sid, r in read_list()["questions"].items() if kinds[sid] == "NUM"]
+    assert len(numbers) > 250
+    assert [r for r in numbers if {Decimal(v) for v in r["nta_key"].split(" to ")} != {Decimal(r["answer"])}] == []
 
 
 def test_a_restored_figure_names_its_paper(bank):

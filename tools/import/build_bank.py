@@ -250,6 +250,8 @@ def build(source, out, ids_path=IDS, numeric=None, strict_figures=False):
     rules = json.loads(RULES.read_text())
     figures, bad = local_figures(), bad_figures()
     from_nta = read_list()["questions"]
+    lost = [cut["file"] for r in from_nta.values() for _, cut in uses(r) if not (FIGURES / "nta" / cut["file"]).is_file()]
+    if lost: raise BuildError(f"{len(lost)} figures are not in {FIGURES / 'nta'}, such as {lost[0]}")
     numeric = numeric | {sid: {"value": r["answer"], "status": "agreed"} for sid, r in from_nta.items()}
     log = {"dropped": [], "bad_figures": [], "repaired": [], "option_names_removed": [], "disputed": _DISPUTED, "numerical_notes": [], "round_off_added": [], "difficulty_assumed": [], "dropped_by_nta_numerical": []}
 

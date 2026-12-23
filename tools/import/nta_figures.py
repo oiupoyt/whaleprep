@@ -22,6 +22,7 @@ LIST = HERE / "nta_figures.json"
 OUT = HERE.parent.parent / "static/qimg/nta"
 MARGIN = 8
 WHITE = 232  # the papers' background is JPEG white, which is seldom exactly 255
+WHITE_IF_SHADED = 252  # some figures have areas shaded in a grey as light as 230
 INK = 225
 
 
@@ -69,12 +70,14 @@ def _drop_specks(image):
 
 
 def cut_out(image, cut):
-    """The picture inside the box, on clean white with an even margin. Without a box, the whole image."""
+    """The picture inside the box, on clean white with an even margin. Without a box, the whole image. `clear` lists
+    areas to blank out first, and `shaded` keeps light grey areas."""
     image = image.convert("RGB")
     for area in cut.get("clear", []): ImageDraw.Draw(image).rectangle(area, fill="white")
     if "box" in cut: image = image.crop(cut["box"])
     if not _is_coloured(image): image = image.convert("L")
-    image = image.point([255 if v >= WHITE else round(v * 255 / WHITE) for v in range(256)] * len(image.getbands()))
+    white = WHITE_IF_SHADED if cut.get("shaded") else WHITE
+    image = image.point([255 if v >= white else round(v * 255 / white) for v in range(256)] * len(image.getbands()))
     image = _drop_specks(image)
     image = image.crop(_ink(image).getbbox())
     framed = Image.new(image.mode, (image.width + 2 * MARGIN, image.height + 2 * MARGIN), "white")
