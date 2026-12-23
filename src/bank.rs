@@ -60,7 +60,8 @@ fn missing(ids: &[i64], found: &[Question]) -> Vec<i64> {
     ids.iter().copied().filter(|id| !found.contains(id)).collect()
 }
 
-async fn held<'e>(db: impl SqliteExecutor<'e>, ids: &[i64]) -> Result<Vec<Question>, Error> {
+/// Loads the questions the bank holds, in the order of `ids`.
+pub(crate) async fn held<'e>(db: impl SqliteExecutor<'e>, ids: &[i64]) -> Result<Vec<Question>, Error> {
     Ok(sqlx::query_as(
         "SELECT q.id, u.id AS unit_id, u.name AS unit, u.subject, q.kind, q.stem, q.options, q.answer, q.solution, q.difficulty, q.year
          FROM json_each(?) want
@@ -74,7 +75,46 @@ async fn held<'e>(db: impl SqliteExecutor<'e>, ids: &[i64]) -> Result<Vec<Questi
     .await?)
 }
 
-/// A whole-number answer needs the exact value. Other numbers may be off by 0.1%, plus a hair for float error.
+/// A unit with something to ask.
+#[derive(sqlx::FromRow)]
+pub struct Unit {
+    pub id: i64,
+    pub name: String,
+    pub subject: String,
+    /// The class it is taught in, 11 or 12.
+    pub grade: i64,
+    pub questions: i64,
+}
+
+/// Units in teaching order. Those on topics NTA has removed have no usable question, so they are left out.
+pub async fn units<'e>(db: impl SqliteExecutor<'e>) -> Result<Vec<Unit>, Error> {
+    Ok(sqlx::query_as(
+        "SELECT u.id, u.name, u.subject, u.grade, count(*) AS questions
+         FROM bank.units u JOIN bank.topics t ON t.unit_id=u.id JOIN bank.questions q ON q.topic_id=t.id
+         WHERE q.in_syllabus=1 AND q.answer IS NOT NULL
+         GROUP BY u.id ORDER BY CASE u.subject WHEN 'Physics' THEN 0 WHEN 'Chemistry' THEN 1 ELSE 2 END, u.ord",
+    )
+    .fetch_all(db)
+    .await?)
+}
+
+/// Whether a student could have given this as an answer. A blank is possible.
+pub(crate) fn is_possible(kind: Kind, value: &str) -> bool {
+    value.is_empty()
+        || match kind {
+            Kind::Mcq => matches!(value, "A" | "B" | "C" | "D"),
+            Kind::Num => value.len() <= 20 && is_decimal(value.strip_prefix('-').unwrap_or(value)),
+        }
+}
+
+fn is_decimal(s: &str) -> bool {
+    let (whole, part) = s.split_once('.').unwrap_or((s, "0"));
+    let digits = |s: &str| s.bytes().all(|b| b.is_ascii_digit());
+    digits(whole) && digits(part) && !part.is_empty() && !s.is_empty()
+}
+
+/// A whole-number answer needs the exact value. Others may be rounded to two decimals, as NTA accepts,
+/// or be off by 0.1%, plus a hair for float error.
 pub fn is_right(kind: Kind, answer: &str, given: &str) -> bool {
     let (answer, given) = (answer.trim(), given.trim());
     if given.is_empty() {
@@ -84,7 +124,7 @@ pub fn is_right(kind: Kind, answer: &str, given: &str) -> bool {
         Kind::Mcq => given.eq_ignore_ascii_case(answer),
         Kind::Num => match (answer.parse::<f64>(), given.parse::<f64>()) {
             (Ok(answer), Ok(given)) if answer.fract() == 0.0 => given == answer,
-            (Ok(answer), Ok(given)) => (given - answer).abs() <= answer.abs() * 1e-3 + 1e-6,
+            (Ok(answer), Ok(given)) => (given - answer).abs() <= (answer.abs() * 1e-3).max(0.005) + 1e-6,
             _ => false,
         },
     }
@@ -234,11 +274,17 @@ mod tests {
     }
 
     #[test]
-    fn other_numbers_may_be_off_by_a_tenth_of_a_percent() {
-        for (answer, near) in [("20.5", "20.52"), ("20.5", "20.48"), ("0.25", ".25"), ("-0.25", "-.2502"), ("1234.5", "1235.7")] {
+    fn other_numbers_may_be_rounded_to_two_decimals_or_off_by_a_tenth_of_a_percent() {
+        for (answer, near) in [
+            ("0.3675", "0.37"), ("0.3675", "0.3675"), ("0.3675", ".3625"), ("-0.3675", "-0.37"), ("0.25", "0.255"),
+            ("20.5", "20.52"), ("20.5", "20.48"), ("1234.5", "1235.7"),
+        ] {
             assert!(is_right(Kind::Num, answer, near), "{answer} {near}");
         }
-        for (answer, far) in [("20.5", "20.53"), ("0.25", "0.2503"), ("-0.25", "0.25"), ("-0.25", "-.2503"), ("1234.5", "1235.8")] {
+        for (answer, far) in [
+            ("0.3675", "0.38"), ("0.3675", "0.36"), ("0.3675", "0.4"), ("-0.3675", "0.37"), ("0.25", "0.256"),
+            ("20.5", "20.53"), ("20.5", "21"), ("1234.5", "1235.8"),
+        ] {
             assert!(!is_right(Kind::Num, answer, far), "{answer} {far}");
         }
     }

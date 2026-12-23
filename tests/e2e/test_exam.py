@@ -1,5 +1,6 @@
-"""The exam screen. The first twelve tests are the plan's."""
+"""The exam screen. The first twelve tests are the plan's. With WHALEPREP_BIN set they run on the real server."""
 from playwright.sync_api import expect
+from real import BINARY
 
 
 def test_reload_keeps_clock(exam): exam.wait(3); before = exam.seconds_left(); exam.page.reload(); assert exam.seconds_left() <= before
@@ -42,7 +43,7 @@ def test_both_tabs_show_the_later_answer(exam):
 
 
 def test_newer_answer_from_another_device_is_shown(exam):
-    exam.server.rows["100"] = {"value": "D", "marked": False, "ms": 0, "seq": exam.server.now() + 3_600_000}
+    exam.server.put(1, "D", exam.server.now() + 3_600_000)
     exam.pick("A")
     expect(exam.page.locator(".opt[data-value=D]")).to_have_attribute("aria-pressed", "true")
     exam.expect_status("Saved")
@@ -102,7 +103,7 @@ def test_typing_a_number_goes_to_the_box(exam):
 
 
 def test_a_sixth_number_is_stopped_with_a_reason(exam):
-    exam.server.num_max = 2
+    exam.server.limit_numbers(2)
     exam.page.reload()
     exam.page.wait_for_selector(".q")
     for n in (21, 22):
@@ -133,7 +134,7 @@ def test_submit_lists_what_is_left(exam, width):
     exam.click("Submit paper")
     exam.page.locator("#submit-dialog [data-do=send]").click()
     exam.page.wait_for_url("**/result/**")
-    assert exam.server.rows["100"]["value"] == "A" and exam.dialogs == []
+    assert exam.server.value(1) == "A" and exam.dialogs == []
 
 
 def test_submit_offline_keeps_the_paper_open(exam):
@@ -153,7 +154,7 @@ def test_last_answer_before_the_deadline_is_sent(exam):
     exam.pick("B")
     exam.jump_to_deadline()
     exam.page.wait_for_url("**/result/**")
-    assert exam.server.rows["100"]["value"] == "B"
+    assert exam.server.value(1) == "B"
 
 
 def test_changed_device_clock_does_not_end_the_paper(exam):
@@ -166,7 +167,7 @@ def test_changed_device_clock_does_not_end_the_paper(exam):
 def test_going_back_after_the_end_does_not_reopen_it(exam):
     exam.jump_to_deadline()
     exam.page.wait_for_url("**/result/**")
-    exam.page.goto(f"{exam.server.origin}/exam/a1")
+    exam.page.goto(f"{exam.server.origin}/exam/{exam.server.attempt}")
     assert "/result/" in exam.page.url
 
 
@@ -206,7 +207,7 @@ def test_time_up_offline_waits_for_the_connection(exam):
     expect(exam.page.get_by_role("dialog", name="Time is up")).to_be_visible()
     exam.offline(False)
     exam.page.wait_for_url("**/result/**")
-    assert exam.server.rows["100"]["value"] == "C"
+    assert exam.server.value(1) == "C"
 
 
 def test_time_up_signed_out_offers_sign_in(exam):
@@ -223,10 +224,116 @@ def test_answers_that_came_too_late_are_counted_for_the_result_page(exam):
     exam.server.advance(exam.server.deadline - exam.server.now() + 60_000)
     exam.offline(False)
     exam.page.wait_for_url("**/result/**")
-    assert exam.page.evaluate("JSON.parse(sessionStorage.getItem('wp-exam-late'))") == {"attempt": "a1", "late": 1}
+    if BINARY:
+        exam.expect_text("1 answer did not reach us in time, so it does not count.")
+    else:
+        assert exam.page.evaluate("JSON.parse(sessionStorage.getItem('wp-exam-late'))") == {"attempt": exam.server.attempt, "late": 1}
 
 
 def test_time_is_spoken_once(exam):
     exam.server.advance(exam.server.deadline - exam.server.now() - 5 * 60_000 - 1500)
     exam.wake()
     expect(exam.page.locator("[data-say]")).to_have_text("5 minutes left", timeout=5000)
+
+
+def test_phone_buttons_take_two_rows(exam):
+    exam.page.set_viewport_size({"width": 390, "height": 844})
+    assert exam.page.locator(".exam-buttons").bounding_box()["height"] <= 140
+    exam.pick("A")
+    exam.click("Clear answer")
+    exam.expect_status("Saved")
+    exam.wait(0.6)
+    assert exam.stored() == ""
+
+
+def test_unscored_numbers_do_not_use_up_the_five(exam):
+    exam.server.limit_numbers(2)
+    exam.page.reload()
+    exam.page.wait_for_selector(".q")
+    box = exam.page.locator(".q-number input")
+    for n in (25, 21):  # question 25 is not scored
+        exam.go(n)
+        box.fill("7")
+    exam.go(22)
+    assert box.is_editable()
+    box.fill("7")
+    exam.go(23)
+    assert not box.is_editable()
+    exam.go(25)
+    box.fill("8")
+    exam.go(22); exam.go(25)
+    assert box.is_editable() and exam.stored(25) == "8"
+
+
+def test_options_are_lettered_and_take_both_keys(exam):
+    assert exam.page.locator(".opt > i").all_inner_texts() == ["A", "B", "C", "D"]
+    exam.expect_text("Keyboard: A to D picks an answer, arrow keys move.")
+    for key, want in [("b", "B"), ("D", "D"), ("1", "A")]:
+        exam.press(key)
+        expect(exam.page.locator(f".opt[data-value={want}]")).to_have_attribute("aria-pressed", "true")
+    exam.press("e")
+    exam.wait(0.5)
+    assert exam.stored() == "A"
+
+
+def test_letters_do_nothing_in_a_number_question(exam):
+    exam.go(21)
+    exam.press("a")
+    assert exam.page.evaluate("document.activeElement.tagName") != "INPUT"
+    box = exam.page.locator(".q-number input")
+    box.press_sequentially("1a2b")
+    assert box.input_value() == "12" and exam.stored(21) == "12"
+
+
+def test_waking_shows_what_was_answered_elsewhere(exam):
+    exam.pick("A")
+    exam.expect_status("Saved")
+    exam.server.put(1, "C", exam.server.now() + 60_000)
+    exam.wake()
+    expect(exam.page.locator(".opt[data-value=C]")).to_have_attribute("aria-pressed", "true")
+    exam.click("Mark for review")
+    exam.wait(0.8)
+    assert exam.stored() == "C" and exam.palette(1) == "marked-answered"
+
+
+def test_marking_an_out_of_date_question_keeps_the_newer_answer(exam):
+    exam.pick("A")
+    exam.expect_status("Saved")
+    exam.server.put(1, "C", exam.server.now() + 60_000)
+    exam.click("Mark for review")
+    expect(exam.page.locator(".opt[data-value=C]")).to_have_attribute("aria-pressed", "true")
+    assert exam.stored() == "C"
+
+
+def test_thousands_comma_is_not_guessed_at(exam):
+    exam.go(21)
+    box = exam.page.locator(".q-number input")
+    box.press_sequentially("1,234")
+    exam.expect_text("Type the number without commas.")
+    exam.wait(0.6)
+    assert exam.stored(21) == ""
+    exam.go(22); exam.go(21)
+    assert box.input_value() == "1,234"
+    box.fill("1234")
+    exam.wait(0.6)
+    assert exam.stored(21) == "1234"
+
+
+def test_short_screens_leave_room_for_the_question(exam):
+    for width, height in [(320, 256), (640, 360)]:
+        exam.page.set_viewport_size({"width": width, "height": height})
+        exam.page.evaluate("scrollTo(0, 200)")
+        taken = exam.page.evaluate("[...document.querySelectorAll('.exam-bar, .exam-buttons')].filter(e => ['sticky', 'fixed'].includes(getComputedStyle(e).position)).reduce((n, e) => n + e.offsetHeight, 0)")
+        assert taken <= 48, (width, height)
+        assert sideways(exam.page) <= 0
+
+
+def test_key_pick_is_spoken(exam):
+    exam.press("b")
+    expect(exam.page.locator("[data-say]")).to_have_text("Option B picked")
+
+
+def test_wrong_account_is_named(exam):
+    exam.fail_saves(404)
+    exam.pick("A")
+    exam.expect_text("This paper belongs to another account.")

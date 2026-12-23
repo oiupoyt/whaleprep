@@ -13,6 +13,9 @@ pub struct Rules {
     pub num_max: Option<usize>,
 }
 
+/// How the current exam is marked, used for custom papers and practice.
+pub const CURRENT: Rules = Rules { right: 4, wrong: -1, num_wrong: -1, num_max: None };
+
 pub struct Given<'a> {
     pub subject: &'a str,
     pub kind: Kind,

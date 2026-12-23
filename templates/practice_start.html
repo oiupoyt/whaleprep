@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Practice | WhalePrep{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/learn.css">{% endblock %}
+{% block main %}
+<div class="page">
+  <h1>Practice</h1>
+  <div class="starts">
+    <form class="panel" method="post" action="/practice">
+      <h2>Next stop: {{ next.unit }}</h2>
+      <p class="mute">{{ next.reason }}</p>
+      <button class="btn btn-main" name="unit" value="{{ next.unit_id }}">Start 10 questions</button>
+    </form>
+    <form class="panel" method="post" action="/practice">
+      <h2>Mistakes</h2>
+      {% if due > 0 %}
+      <p class="mute">Right twice clears each one.</p>
+      <button class="btn btn-solid" name="source" value="retry">Retry {{ due }} {% if due == 1 %}mistake{% else %}mistakes{% endif %}</button>
+      {% else %}
+      <p class="mute">Nothing to retry today. Questions you get wrong come back here the next day.</p>
+      {% endif %}
+    </form>
+  </div>
+  <h2 class="gap">Or pick a chapter</h2>
+  <p class="mute">Each one starts 10 questions, marked as you go. No clock unless you want one.</p>
+  <nav class="jumps" aria-label="Subjects">{% for subject in subjects %}<a class="btn" href="#{{ subject.name }}">{{ subject.name }}</a>{% endfor %}</nav>
+  <form class="subjects" method="post" action="/practice">
+    {% for subject in subjects %}
+    <section id="{{ subject.name }}">
+      <h3>{{ subject.name }}</h3>
+      {% for unit in subject.units %}<button class="row" name="unit" value="{{ unit.unit_id }}"><b>{{ unit.name }}</b><span>{{ unit.stage_name }}{% if let Some(accuracy) = unit.accuracy %}, {{ accuracy }}% right lately{% endif %}</span></button>
+      {% endfor %}
+    </section>
+    {% endfor %}
+  </form>
+</div>
+{% endblock %}

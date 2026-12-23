@@ -90,6 +90,21 @@ async fn an_empty_save_reports_the_time() {
     assert_eq!(r.json::<Value>().await.unwrap()["saved"], json!([]));
 }
 
+/// The exam can be open on two devices. The one that wakes up asks, and takes what is newer.
+#[tokio::test]
+async fn an_empty_save_brings_back_the_stored_answers() {
+    let (_, c, a, _) = exam().await;
+    let ask = async || c.send(&a, "answers", &[]).await.json::<Value>().await.unwrap()["answers"].clone();
+    assert_eq!(ask().await, json!([]));
+    c.save(&a, 21, 4, "2.5").await;
+    c.send(&a, "answers", &[json!({ "qid": 1, "seq": 9, "value": "", "marked": true, "ms": 70 })]).await;
+    assert_eq!(
+        ask().await,
+        json!([{ "qid": 1, "seq": 9, "value": "", "marked": true, "ms": 70 }, { "qid": 21, "seq": 4, "value": "2.5", "marked": false, "ms": 1000 }])
+    );
+    assert!(c.save(&a, 1, 10, "A").await.get("answers").is_none(), "a normal save stays small");
+}
+
 #[tokio::test]
 async fn reload_keeps_the_deadline() {
     let (t, c, a, _) = exam().await;

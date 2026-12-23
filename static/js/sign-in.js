@@ -1,4 +1,7 @@
 // Google's button opens a window and hands back a signed token, which the form sends to our server.
+// The home page compares the map with what this tab last showed, which may have been another student's.
+try { sessionStorage.removeItem('wp-sea'); } catch { /* nothing kept */ }
+
 const button = document.getElementById('google-button');
 const form = document.getElementById('google-form');
 

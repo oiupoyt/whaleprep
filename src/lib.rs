@@ -7,6 +7,7 @@ pub mod error;
 pub mod google;
 pub mod marking;
 pub mod papers;
+pub mod practice;
 pub mod progress;
 pub mod time;
 pub mod web;
@@ -14,6 +15,7 @@ pub mod web;
 use std::sync::Arc;
 
 use sqlx::SqlitePool;
+use tokio::sync::OnceCell;
 
 pub use web::app;
 
@@ -26,6 +28,7 @@ pub struct App {
     pub cfg: Config,
     pub google: Option<Google>,
     pub clock: Clock,
+    pub(crate) front: OnceCell<web::front::Front>,
 }
 
 pub type Ctx = Arc<App>;
@@ -43,6 +46,6 @@ impl App {
         if google.is_none() {
             tracing::warn!("GOOGLE_CLIENT_ID is unset: nobody can sign in with Google");
         }
-        Ok(Self { db, cfg, google, clock })
+        Ok(Self { db, cfg, google, clock, front: OnceCell::new() })
     }
 }
