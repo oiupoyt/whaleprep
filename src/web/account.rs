@@ -15,6 +15,7 @@ pub(super) fn routes() -> Router<Ctx> {
         .route("/you", get(you))
         .route("/account/goal", post(set_goal))
         .route("/api/theme", post(set_theme))
+        .route("/api/keys", post(set_keys))
         .route("/privacy", get(privacy))
         .route("/terms", get(terms))
 }
@@ -54,6 +55,16 @@ struct Theme {
 async fn set_theme(State(ctx): State<Ctx>, user: User, Checked(Json(body)): Checked<Json<Theme>>) -> Result<Json<serde_json::Value>, Error> {
     let theme = known_theme(&body.theme).ok_or_else(|| Error::BadInput("Choose auto, light or dark.".into()))?;
     sqlx::query("UPDATE users SET theme=? WHERE id=?").bind(theme).bind(&user.id).execute(&ctx.db).await?;
+    Ok(Json(serde_json::json!({})))
+}
+
+#[derive(Deserialize)]
+struct Keys {
+    on: bool,
+}
+
+async fn set_keys(State(ctx): State<Ctx>, user: User, Checked(Json(body)): Checked<Json<Keys>>) -> Result<Json<serde_json::Value>, Error> {
+    sqlx::query("UPDATE users SET letter_keys=? WHERE id=?").bind(body.on).bind(&user.id).execute(&ctx.db).await?;
     Ok(Json(serde_json::json!({})))
 }
 
