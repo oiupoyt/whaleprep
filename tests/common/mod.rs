@@ -3,6 +3,8 @@
 
 pub mod exam;
 pub mod google;
+pub mod learn;
+pub mod papers;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -22,7 +24,7 @@ pub struct TestApp {
     /// Sends no cookies and does not follow redirects.
     pub http: reqwest::Client,
     base: String,
-    dir: TempDir,
+    dir: Arc<TempDir>,
 }
 
 pub async fn spawn() -> TestApp {
@@ -54,7 +56,7 @@ pub async fn start(change: impl FnOnce(&mut Config), change_app: impl FnOnce(&mu
     tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
 
     let http = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).build().unwrap();
-    TestApp { ctx, clock, http, base: format!("http://{addr}"), dir }
+    TestApp { ctx, clock, http, base: format!("http://{addr}"), dir: Arc::new(dir) }
 }
 
 impl TestApp {
@@ -84,7 +86,7 @@ impl TestApp {
 
     /// A browser that sends exactly this Cookie header.
     pub fn with_cookie(&self, cookie: &str) -> Client {
-        Client { ctx: self.ctx.clone(), http: self.http.clone(), base: self.base.clone(), cookie: cookie.into() }
+        Client { ctx: self.ctx.clone(), http: self.http.clone(), base: self.base.clone(), cookie: cookie.into(), dir: self.dir.clone() }
     }
 
     pub async fn count(&self, table: &str) -> i64 {
@@ -103,6 +105,8 @@ pub struct Client {
     http: reqwest::Client,
     base: String,
     cookie: String,
+    /// Keeps the databases in place for a test that lets go of its `TestApp`.
+    dir: Arc<TempDir>,
 }
 
 impl Client {

@@ -89,7 +89,7 @@ impl FromRequestParts<Ctx> for User {
     }
 }
 
-fn known_theme(name: &str) -> Option<&'static str> {
+pub(crate) fn known_theme(name: &str) -> Option<&'static str> {
     ["auto", "light", "dark"].into_iter().find(|known| *known == name)
 }
 

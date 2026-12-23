@@ -90,6 +90,21 @@ async fn an_empty_save_reports_the_time() {
     assert_eq!(r.json::<Value>().await.unwrap()["saved"], json!([]));
 }
 
+/// The exam can be open on two devices. The one that wakes up asks, and takes what is newer.
+#[tokio::test]
+async fn an_empty_save_brings_back_the_stored_answers() {
+    let (_, c, a, _) = exam().await;
+    let ask = async || c.send(&a, "answers", &[]).await.json::<Value>().await.unwrap()["answers"].clone();
+    assert_eq!(ask().await, json!([]));
+    c.save(&a, 21, 4, "2.5").await;
+    c.send(&a, "answers", &[json!({ "qid": 1, "seq": 9, "value": "", "marked": true, "ms": 70 })]).await;
+    assert_eq!(
+        ask().await,
+        json!([{ "qid": 1, "seq": 9, "value": "", "marked": true, "ms": 70 }, { "qid": 21, "seq": 4, "value": "2.5", "marked": false, "ms": 1000 }])
+    );
+    assert!(c.save(&a, 1, 10, "A").await.get("answers").is_none(), "a normal save stays small");
+}
+
 #[tokio::test]
 async fn reload_keeps_the_deadline() {
     let (t, c, a, _) = exam().await;
@@ -171,12 +186,114 @@ async fn opening_an_overdue_exam_closes_it() {
 #[tokio::test]
 async fn one_broken_attempt_does_not_keep_others_open() {
     let (t, c, a, _) = exam().await;
-    let broken = c.start(&t.paper(RULES, &[1, 9999]).await).await;
+    let paper = t.paper(RULES, &[1, 2]).await;
+    let broken = c.start(&paper).await;
+    sqlx::query("UPDATE papers SET rules='unreadable' WHERE id=?").bind(&paper).execute(&t.ctx.db).await.unwrap();
     sqlx::query("UPDATE attempts SET deadline_at=deadline_at-1000 WHERE id=?").bind(&broken).execute(&t.ctx.db).await.unwrap();
     t.clock.advance(4 * HOUR);
     assert!(close_overdue(&t.ctx).await.is_err(), "the failure is reported");
     assert!(t.submitted_at(&a).await.is_some());
     assert!(t.submitted_at(&broken).await.is_none());
+}
+
+/// A new bank may have dropped a question that an open paper holds.
+#[tokio::test]
+async fn a_question_gone_from_the_bank_does_not_stop_the_paper() {
+    let (t, c, a, _) = exam().await;
+    c.save(&a, 1, 1, "A").await;
+    c.save(&a, 2, 1, "B").await;
+    t.edit_bank("DELETE FROM questions WHERE id=2").await;
+
+    let data = c.exam_data(&a).await;
+    let gone = &data["questions"][1];
+    assert_eq!((&gone["id"], &gone["subject"], &gone["scored"], &gone["options"]), (&json!(2), &json!("Physics"), &json!(false), &json!([])));
+    assert!(gone["stem"].as_str().unwrap().contains("no longer available"), "{gone}");
+    assert_eq!((data["questions"].as_array().unwrap().len(), &data["answers"]["2"]["value"]), (75, &json!("B")));
+
+    let r = c.send(&a, "answers", &[item(2, 2, "C"), item(3, 1, "C")]).await;
+    assert_eq!(r.status(), 200, "an answer kept on the device must not hold up the others");
+    assert_eq!(r.json::<Value>().await.unwrap()["saved"], json!([{ "qid": 2, "seq": 2 }, { "qid": 3, "seq": 1 }]));
+    assert_eq!(c.save_status(&a, 2, 3, "nonsense").await, 422);
+
+    assert_eq!(c.send(&a, "submit", &[item(1, 1, "A"), item(2, 2, "C")]).await.status(), 200);
+    assert_eq!((t.score(&a).await, t.max_score(&a).await), (8, 72 * 4));
+    assert_eq!((t.count("tries").await, t.retries().await), (2, vec![]));
+    let paper = t.paper_of(&a).await;
+    let shared = c.page(&t.share_url(&paper).await).await;
+    assert!(shared.contains("75 questions") && shared.contains("3 questions are not marked"), "{shared}");
+}
+
+#[tokio::test]
+async fn a_paper_that_begins_with_a_lost_question_still_opens() {
+    let t = common::spawn().await;
+    let c = t.login("Asha").await;
+    let a = c.start(&t.paper(MAX_FIVE, &[9998, 26, 9999]).await).await;
+    let data = c.exam_data(&a).await;
+    let subjects: Vec<_> = data["questions"].as_array().unwrap().iter().map(|q| q["subject"].clone()).collect();
+    assert_eq!(subjects, ["Physics"; 3], "a lost question sits with its neighbours");
+    t.clock.advance(4 * HOUR);
+    assert_eq!(close_overdue(&t.ctx).await.unwrap(), 1);
+    assert_eq!(t.max_score(&a).await, 4);
+}
+
+/// Then the bank itself is wrong, and marking would close every open paper at nothing.
+#[tokio::test]
+async fn a_bank_with_none_of_the_questions_does_not_close_papers() {
+    let (t, c, a, q) = exam().await;
+    c.save(&a, q, 1, "A").await;
+    t.edit_bank("UPDATE questions SET id=id+1000").await;
+    assert_eq!(c.submit(&a).await.status(), 500);
+    t.clock.advance(4 * HOUR);
+    assert!(close_overdue(&t.ctx).await.is_err());
+    assert!(t.submitted_at(&a).await.is_none());
+    t.edit_bank("UPDATE questions SET id=id-1000").await;
+    assert_eq!(close_overdue(&t.ctx).await.unwrap(), 1);
+    assert_eq!(t.score(&a).await, 4);
+}
+
+#[tokio::test]
+async fn five_numericals_count_in_each_subject() {
+    let t = common::spawn().await;
+    let c = t.login("Asha").await;
+    let fifteen = [21, 22, 23, 24, 25, 71, 72, 73, 74, 75, 121, 122, 123, 124, 146];
+    let a = c.start(&t.paper(MAX_FIVE, &fifteen).await).await;
+    for q in fifteen {
+        assert_eq!(c.save_status(&a, q, 1, &t.correct(q).await).await, 200, "{q}");
+    }
+    c.submit(&a).await;
+    assert_eq!((t.score(&a).await, t.max_score(&a).await), (60, 60));
+}
+
+#[tokio::test]
+async fn a_submit_after_the_grace_period_stores_nothing() {
+    let (t, c, a, q) = exam().await;
+    t.clock.set(t.deadline(&a).await + 30_000);
+    assert_eq!(c.save_status(&a, 2, 1, "B").await, 200, "the last moment still counts");
+    t.clock.advance(1);
+    assert_eq!(c.send(&a, "submit", &[item(q, 1, "A")]).await.status(), 409);
+    assert_eq!((t.value(&a, q).await.as_str(), t.score(&a).await), ("", 4));
+}
+
+/// A phone that slept past the deadline finds out from the save it sends on waking.
+#[tokio::test]
+async fn an_empty_save_on_an_overdue_paper_says_it_is_closed() {
+    let (t, c, a, _) = exam().await;
+    t.clock.set(t.deadline(&a).await + 30_001);
+    let r = c.send(&a, "answers", &[]).await;
+    assert_eq!(r.status(), 409);
+    assert_eq!(r.json::<Value>().await.unwrap()["result_url"], format!("/result/{a}"));
+    assert!(t.submitted_at(&a).await.is_some());
+}
+
+#[tokio::test]
+async fn a_mistake_is_due_the_day_after_the_deadline_however_late_it_is_marked() {
+    let (t, c, a, q) = exam().await;
+    c.save(&a, q, 1, "B").await;
+    let deadline = t.deadline(&a).await;
+    t.clock.set(deadline + 5 * 24 * HOUR);
+    close_overdue(&t.ctx).await.unwrap();
+    let due: i64 = sqlx::query_scalar("SELECT due_day FROM retries").fetch_one(&t.ctx.db).await.unwrap();
+    assert_eq!(due, whaleprep::time::ist_day(deadline) + 1);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
