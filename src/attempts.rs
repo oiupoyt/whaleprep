@@ -14,7 +14,7 @@ use sqlx::sqlite::{Sqlite, SqliteConnection, SqliteExecutor};
 use sqlx::Transaction;
 
 use crate::auth::User;
-use crate::bank::{Kind, questions, rich};
+use crate::bank::{Kind, Question, paper_questions, rich};
 use crate::error::{CLOSED, Checked, Error};
 use crate::marking::{Given, Outcome, Rules, mark};
 use crate::progress::record;
@@ -200,15 +200,16 @@ struct Slot {
     qid: i64,
     seq: i64,
     value: String,
-    kind: Kind,
-    subject: String,
+    /// `None` when a newer bank has dropped the question.
+    kind: Option<Kind>,
+    subject: Option<String>,
     scored: bool,
 }
 
 async fn store(tx: &mut SqliteConnection, attempt: &Attempt, items: &[Item]) -> Result<Vec<(i64, i64)>, Error> {
     let slots: Vec<Slot> = sqlx::query_as(
         "SELECT a.qid, a.seq, a.value, q.kind, u.subject, q.answer IS NOT NULL AS scored FROM answers a
-         JOIN bank.questions q ON q.id=a.qid JOIN bank.topics t ON t.id=q.topic_id JOIN bank.units u ON u.id=t.unit_id
+         LEFT JOIN bank.questions q ON q.id=a.qid LEFT JOIN bank.topics t ON t.id=q.topic_id LEFT JOIN bank.units u ON u.id=t.unit_id
          WHERE a.attempt_id=?",
     )
     .bind(&attempt.id)
@@ -219,10 +220,14 @@ async fn store(tx: &mut SqliteConnection, attempt: &Attempt, items: &[Item]) -> 
     let mut saved = Vec::with_capacity(items.len());
     for item in items {
         let slot = slots.get_mut(&item.qid).ok_or_else(|| Error::BadInput("That question is not in this paper.".into()))?;
-        if !is_possible(slot.kind, &item.value) {
+        let possible = match slot.kind {
+            Some(kind) => is_possible(kind, &item.value),
+            None => is_possible(Kind::Mcq, &item.value) || is_possible(Kind::Num, &item.value),
+        };
+        if !possible {
             return Err(Error::BadInput(match slot.kind {
-                Kind::Mcq => "Pick one of the four answers.".into(),
-                Kind::Num => "Enter a number of at most 20 characters, such as 12 or -3.5.".into(),
+                Some(Kind::Num) => "Enter a number of at most 20 characters, such as 12 or -3.5.".into(),
+                _ => "Pick one of the four answers.".into(),
             }));
         }
         if item.seq > slot.seq {
@@ -244,8 +249,8 @@ async fn store(tx: &mut SqliteConnection, attempt: &Attempt, items: &[Item]) -> 
     // Checked after every change, so one save can clear a numerical and answer another.
     if let Some(limit) = attempt.rules.num_max {
         let mut answered: HashMap<&str, usize> = HashMap::new();
-        for slot in slots.values().filter(|slot| slot.kind == Kind::Num && slot.scored && !slot.value.is_empty()) {
-            let count = answered.entry(&slot.subject).or_default();
+        for slot in slots.values().filter(|slot| slot.kind == Some(Kind::Num) && slot.scored && !slot.value.is_empty()) {
+            let count = answered.entry(slot.subject.as_deref().unwrap_or_default()).or_default();
             *count += 1;
             if *count > limit {
                 return Err(Error::BadInput(format!("You have answered {limit}. Clear one first.")));
@@ -283,20 +288,23 @@ async fn close(tx: &mut SqliteConnection, attempt: &Attempt, now: i64) -> Result
     .fetch_all(&mut *tx)
     .await?;
     let ids: Vec<i64> = rows.iter().map(|(qid, ..)| *qid).collect();
-    let questions = questions(&mut *tx, &ids).await?;
+    let questions = paper_questions(&mut *tx, &ids).await?;
     let given: Vec<Given> = questions
         .iter()
         .zip(&rows)
-        .map(|(q, (_, value, _))| Given { subject: &q.subject, kind: q.kind, answer: q.answer.as_deref(), value })
+        .map(|(q, (_, value, _))| match q {
+            Some(q) => Given { subject: &q.subject, kind: q.kind, answer: q.answer.as_deref(), value },
+            None => Given { subject: "", kind: Kind::Mcq, answer: None, value },
+        })
         .collect();
     let (outcomes, score, max) = mark(&attempt.rules, &given);
 
     let (mut right_n, mut wrong_n) = (0, 0);
     for ((q, (_, value, ms)), (outcome, marks)) in questions.iter().zip(&rows).zip(&outcomes) {
-        let right = match outcome {
-            Outcome::Right => true,
-            Outcome::Wrong => false,
-            Outcome::Blank | Outcome::NotMarked => continue,
+        let (q, right) = match (q, outcome) {
+            (Some(q), Outcome::Right) => (q, true),
+            (Some(q), Outcome::Wrong) => (q, false),
+            _ => continue,
         };
         *(if right { &mut right_n } else { &mut wrong_n }) += 1;
         sqlx::query("INSERT INTO tries(user_id,qid,unit_id,value,is_right,marks,ms,at,attempt_id) VALUES(?,?,?,?,?,?,?,?,?)")
@@ -420,6 +428,29 @@ struct Stored {
     seq: i64,
 }
 
+/// A question the bank no longer has keeps its place, next to the subject before it.
+fn exam_questions<'a>(ids: &[i64], questions: &'a [Option<Question>]) -> Vec<ExamQuestion<'a>> {
+    let mut subject = questions.iter().flatten().next().map_or("", |q| &q.subject);
+    ids.iter()
+        .zip(questions)
+        .map(|(id, q)| {
+            let Some(q) = q else {
+                let stem = "<p>This question is no longer available.</p>".into();
+                return ExamQuestion { id: *id, subject, kind: Kind::Mcq, scored: false, stem, options: Vec::new() };
+            };
+            subject = &q.subject;
+            ExamQuestion {
+                id: q.id,
+                subject,
+                kind: q.kind,
+                scored: q.answer.is_some(),
+                stem: rich(&q.stem),
+                options: q.options.iter().map(|option| rich(option)).collect(),
+            }
+        })
+        .collect()
+}
+
 async fn exam_page(State(ctx): State<Ctx>, user: User, Path(id): Path<String>) -> Result<Response, Error> {
     let now = ctx.clock.now();
     let attempt = Attempt::of(&ctx.db, &user.id, &id).await?;
@@ -428,24 +459,14 @@ async fn exam_page(State(ctx): State<Ctx>, user: User, Path(id): Path<String>) -
         return Ok(Redirect::to(&result_url(&id)).into_response());
     }
     let ids: Vec<i64> = sqlx::query_scalar("SELECT qid FROM paper_questions WHERE paper_id=? ORDER BY ord").bind(&attempt.paper_id).fetch_all(&ctx.db).await?;
-    let questions = questions(&ctx.db, &ids).await?;
+    let questions = paper_questions(&ctx.db, &ids).await?;
     let answers: Vec<Stored> = sqlx::query_as("SELECT qid, value, marked, ms, seq FROM answers WHERE attempt_id=?").bind(&id).fetch_all(&ctx.db).await?;
     let data = ExamData {
         attempt: &id,
         now: ctx.clock.now(),
         deadline_at: attempt.deadline_at,
         num_max: attempt.rules.num_max,
-        questions: questions
-            .iter()
-            .map(|q| ExamQuestion {
-                id: q.id,
-                subject: &q.subject,
-                kind: q.kind,
-                scored: q.answer.is_some(),
-                stem: rich(&q.stem),
-                options: q.options.iter().map(|option| rich(option)).collect(),
-            })
-            .collect(),
+        questions: exam_questions(&ids, &questions),
         answers: answers.into_iter().map(|answer| (answer.qid, answer)).collect(),
     };
     let html = ExamPage { page: user.page(&ctx, "papers"), title: &attempt.title, data }.render()?;

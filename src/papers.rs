@@ -340,7 +340,7 @@ struct SharedPage<'a> {
 async fn shared_page(State(ctx): State<Ctx>, viewer: Viewer, uri: Uri, Path(share): Path<String>) -> Result<Html<String>, Error> {
     let paper: SharedPaper = sqlx::query_as(
         "SELECT p.id, p.title, p.minutes, count(*) AS questions, count(*)-count(q.answer) AS unmarked
-         FROM papers p JOIN paper_questions pq ON pq.paper_id=p.id JOIN bank.questions q ON q.id=pq.qid
+         FROM papers p JOIN paper_questions pq ON pq.paper_id=p.id LEFT JOIN bank.questions q ON q.id=pq.qid
          WHERE p.share=? GROUP BY p.id",
     )
     .bind(share)

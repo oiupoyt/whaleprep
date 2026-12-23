@@ -1,3 +1,5 @@
+use std::collections::{HashMap, HashSet};
+
 use serde::Serialize;
 use sqlx::sqlite::SqliteExecutor;
 
@@ -30,7 +32,36 @@ pub struct Question {
 
 /// Loads questions in the order of `ids`. An id missing from the bank is an error.
 pub async fn questions<'e>(db: impl SqliteExecutor<'e>, ids: &[i64]) -> Result<Vec<Question>, Error> {
-    let found: Vec<Question> = sqlx::query_as(
+    let found = held(db, ids).await?;
+    let missing = missing(ids, &found);
+    if !missing.is_empty() {
+        return Err(anyhow::anyhow!("questions not in the bank: {missing:?}").into());
+    }
+    Ok(found)
+}
+
+/// Loads the questions of an existing paper, with `None` for any a newer bank has dropped. A bank
+/// with none of them is taken to be the wrong bank, which is an error.
+pub async fn paper_questions<'e>(db: impl SqliteExecutor<'e>, ids: &[i64]) -> Result<Vec<Option<Question>>, Error> {
+    let found = held(db, ids).await?;
+    let missing = missing(ids, &found);
+    if found.is_empty() && !ids.is_empty() {
+        return Err(anyhow::anyhow!("none of the paper's questions are in the bank: {missing:?}").into());
+    }
+    if !missing.is_empty() {
+        tracing::warn!("a paper has questions that are not in the bank: {missing:?}");
+    }
+    let mut found: HashMap<i64, Question> = found.into_iter().map(|q| (q.id, q)).collect();
+    Ok(ids.iter().map(|id| found.remove(id)).collect())
+}
+
+fn missing(ids: &[i64], found: &[Question]) -> Vec<i64> {
+    let found: HashSet<i64> = found.iter().map(|q| q.id).collect();
+    ids.iter().copied().filter(|id| !found.contains(id)).collect()
+}
+
+async fn held<'e>(db: impl SqliteExecutor<'e>, ids: &[i64]) -> Result<Vec<Question>, Error> {
+    Ok(sqlx::query_as(
         "SELECT q.id, u.id AS unit_id, u.name AS unit, u.subject, q.kind, q.stem, q.options, q.answer, q.solution, q.difficulty, q.year
          FROM json_each(?) want
          JOIN bank.questions q ON q.id=want.value
@@ -40,12 +71,7 @@ pub async fn questions<'e>(db: impl SqliteExecutor<'e>, ids: &[i64]) -> Result<V
     )
     .bind(sqlx::types::Json(ids))
     .fetch_all(db)
-    .await?;
-    if found.len() != ids.len() {
-        let missing: Vec<_> = ids.iter().filter(|id| !found.iter().any(|q| q.id == **id)).collect();
-        return Err(anyhow::anyhow!("questions not in the bank: {missing:?}").into());
-    }
-    Ok(found)
+    .await?)
 }
 
 /// A whole-number answer needs the exact value. Other numbers may be off by 0.1%, plus a hair for float error.
