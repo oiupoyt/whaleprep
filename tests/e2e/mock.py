@@ -3,6 +3,7 @@ import json, re, threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
+from urllib.parse import parse_qs
 
 import jinja2
 
@@ -12,7 +13,8 @@ POLICY = "default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'se
 
 def as_jinja(source):
     """The few bits of Askama our templates use that Jinja writes differently."""
-    source = re.sub(r"{% if let Some\((\w+)\) = ([\w.]+) %}", r"{% if \2 %}{% set \1 = \2 %}", source)
+    source = source.replace(".as_ref()", "")
+    source = re.sub(r"{% if let Some\((\w+)\) = ([\w.]+) %}", r"{% if \2 is not none %}{% set \1 = \2 %}", source)
     return re.sub(r"([\w.]+)\.is_none\(\)", r"not \1", source).replace(".is_some()", "")
 
 
@@ -48,7 +50,9 @@ class Site:
 
             def do_POST(self):
                 size = int(self.headers.get("content-length") or 0)
-                site.post(self, self.path.split("?")[0], json.loads(self.rfile.read(size) or b"{}"))
+                text = self.rfile.read(size).decode()
+                is_form = "urlencoded" in (self.headers.get("content-type") or "")
+                site.post(self, self.path.split("?")[0], parse_qs(text) if is_form else json.loads(text or "{}"))
 
         self.http = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.http.daemon_threads = True
@@ -70,8 +74,14 @@ class Site:
     def render(self, source, **context):
         env = jinja2.Environment(autoescape=True, loader=jinja2.FunctionLoader(lambda name: as_jinja((ROOT / "templates" / name).read_text())))
         env.filters["json"] = to_json
-        page = SimpleNamespace(theme="auto", active="voyage", user=SimpleNamespace(name="Asha"), stats_origin=None)
+        page = SimpleNamespace(theme="auto", active=context.pop("active", "voyage"), user=SimpleNamespace(name="Asha") if context.pop("member", True) else None, stats_origin=None)
         return env.from_string(as_jinja(source)).render(**{"page": page, "title": "WhalePrep", **context})
+
+    def show(self, handler, template, status=200, **context):
+        self.reply(handler, self.render((ROOT / "templates" / template).read_text(), **context), status=status)
+
+    def go(self, handler, path):
+        self.reply(handler, "", status=303, headers=[("Location", path)])
 
     def get(self, handler, path):
         if path in self.files:

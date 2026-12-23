@@ -1,0 +1,252 @@
+"""Home, practice, mistakes and the front page. The first seven tests are the plan's."""
+import pytest
+from playwright.sync_api import expect
+
+
+@pytest.fixture
+def page(learner):
+    s = learner()
+    s.server.signed_in = False
+    s.page.goto_text = lambda path: (s.open(path), s.page.locator("body").inner_text())[1]
+    s.page.student = s
+    return s.page
+
+
+def test_first_visit(new_student): new_student.choose_class("12"); new_student.choose_units(3); new_student.expect_text("Start 10 questions")
+def test_practice_loop(student): student.start(); student.pick_wrong(); student.expect_text("Not quite"); student.expect_solution(); student.finish(); student.expect_text("back tomorrow")
+def test_island_grows(student): before = student.stage("Unit 1"); student.practise("Unit 1", right=10); assert student.stage("Unit 1") > before
+def test_list_view_matches_map(student): assert student.list_names() == student.map_names()
+def test_pick_island_by_keyboard(student): student.focus_island("Unit 2"); student.press("Enter"); student.expect_heading("Unit 2")
+def test_empty_mistakes(new_student): new_student.open("/mistakes"); new_student.expect_text("No mistakes to retry")
+def test_landing_has_no_fake_numbers(page): assert "students" not in page.goto_text("/")
+
+
+def sideways(page): return page.evaluate("document.documentElement.scrollWidth - innerWidth")
+
+
+# ---- First visit ----
+
+def test_class_11_sees_only_its_chapters(new_student):
+    page = new_student.page
+    assert page.locator("[data-unit]:visible").count() == 6
+    new_student.choose_class("11")
+    assert page.locator("[data-unit]:visible").count() == 3
+    new_student.choose_class("12")
+    assert page.locator("[data-unit]:visible").count() == 6
+
+
+def test_a_hidden_chapter_is_not_sent(new_student):
+    page = new_student.page
+    new_student.choose_class("12")
+    page.locator("[data-unit]").nth(1).click()
+    new_student.choose_class("11")
+    page.locator("[data-unit]:visible").nth(0).click()
+    page.get_by_role("button", name="Continue").click()
+    page.wait_for_selector("#sea")
+    assert new_student.server.posts[-1][1]["unit"] == ["1"]
+
+
+def test_three_chapters_at_most(new_student):
+    page = new_student.page
+    for i in range(3): page.locator("[data-unit]").nth(i).click()
+    new_student.expect_text("3 of 3 picked")
+    assert page.locator("[data-unit] input").nth(3).is_disabled()
+    page.locator("[data-unit]").nth(0).click()
+    assert page.locator("[data-unit] input").nth(3).is_enabled()
+
+
+def test_continue_with_nothing_picked_explains(new_student):
+    new_student.page.get_by_role("button", name="Continue").click()
+    new_student.expect_text("Pick one to three chapters.")
+
+
+# ---- Home ----
+
+def test_other_subjects(student):
+    student.home()
+    student.page.get_by_role("button", name="Chemistry", exact=True).click()
+    student.expect_heading("Chemistry")
+    assert [b.get_attribute("aria-label") for b in student.page.locator(".sea-stop").all()] == ["Unit 3, not started", "Unit 4, not started"]
+    assert student.page.locator(".whale").count() == 0
+    student.stop("Unit 4").click()
+    student.page.get_by_role("button", name="Start 10 questions").click()
+    student.page.wait_for_selector(".q")
+    assert student.server.posts[-1] == ("/practice", {"unit": ["4"]})
+
+
+def test_growth_is_shown_on_return(student):
+    student.stage("Unit 2")
+    student.practise("Unit 2", right=10)
+    student.page.get_by_role("link", name="Back to the map").click()
+    student.expect_text("Unit 2 has grown: lighthouse lit.")
+    expect(student.page.locator(".sea-stop[data-unit='2']")).to_have_attribute("aria-label", "Unit 2, lighthouse lit, 100% right lately, 10 questions tried, you are here")
+    student.page.reload()
+    student.page.wait_for_selector(".sea-stop")
+    student.page.wait_for_timeout(900)
+    assert not student.page.get_by_text("has grown").is_visible()
+
+
+def test_mistakes_row(student):
+    student.home(); student.expect_text("Nothing to retry today")
+    student.server.due = [1, 2]
+    student.home(); student.expect_text("2 mistakes to retry")
+
+
+# ---- Practice ----
+
+def test_choosing_a_chapter_from_the_practice_page(student):
+    student.open("/practice")
+    student.page.get_by_role("button", name="Unit 5").click()
+    student.page.wait_for_selector(".q")
+    assert student.server.posts[-1] == ("/practice", {"unit": ["5"]})
+
+
+def test_retrying_from_practice_and_mistakes(student):
+    student.server.due = [1, 2, 3]
+    for path in ("/practice", "/mistakes"):
+        student.open(path)
+        student.page.get_by_role("button", name="Retry 3 mistakes").click()
+        student.page.wait_for_selector(".q")
+        assert student.server.posts[-1] == ("/practice", {"source": ["retry"]})
+        expect(student.page.locator("[data-at]")).to_have_text("1 of 3")
+
+
+def test_solution_is_not_on_the_page_before_answering(student):
+    student.start()
+    assert "FIXTURE-SOLUTION" not in student.page.content()
+
+
+def test_answer_is_marked_in_words(student):
+    student.start(); student.pick_wrong()
+    expect(student.page.locator(".opt.good b")).to_have_text("Correct")
+    expect(student.page.locator(".opt.bad b")).to_have_text("Your answer")
+    student.expect_text("Not quite. The answer is B.")
+    student.expect_text("This one is back tomorrow.")
+    student.page.locator(".opt[data-value=C]").click(force=True)
+    assert len([p for p in student.server.posts if "/answer" in p[0]]) == 1
+
+
+def test_reason_is_one_tap(student):
+    student.start(); student.pick_wrong()
+    b = student.page.get_by_role("button", name="Misread it")
+    b.click()
+    expect(b).to_have_attribute("aria-pressed", "true")
+    assert list(student.server.reasons.values()) == ["misread"]
+    student.next(); student.pick()
+    assert student.page.get_by_role("button", name="Misread it").count() == 0
+
+
+def test_reason_that_fails_is_not_shown_as_kept(student):
+    student.start(); student.pick_wrong()
+    student.server.fail = 500
+    b = student.page.get_by_role("button", name="Guessed")
+    b.click()
+    student.expect_text("That did not save. Tap it again.")
+    expect(b).to_have_attribute("aria-pressed", "false")
+
+
+def test_reload_carries_on(student):
+    student.start(); student.pick_wrong(); student.next(); student.pick()
+    student.page.reload()
+    student.page.wait_for_selector(".q")
+    expect(student.page.locator("[data-at]")).to_have_text("3 of 10")
+
+
+def test_lost_connection_does_not_lose_the_answer(student):
+    student.start()
+    student.page.context.set_offline(True)
+    student.page.click(".opt[data-value=B]")
+    student.expect_text("Could not reach WhalePrep, so this is not marked yet.")
+    student.page.context.set_offline(False)
+    student.page.locator("[data-trouble] button").click()
+    student.expect_text("Correct.")
+
+
+def test_answer_saved_but_reply_lost(student):
+    student.start()
+    student.page.route("**/api/practice/**", lambda r: (r.fetch(), r.abort()))
+    student.page.click(".opt[data-value=A]")
+    student.expect_text("not marked yet")
+    student.page.unroute("**/api/practice/**")
+    student.page.locator("[data-trouble] button").click()
+    student.expect_text("Not quite. The answer is B.")
+
+
+def test_signed_out_during_practice(student):
+    student.start(); student.server.fail = 401
+    student.page.click(".opt[data-value=B]")
+    expect(student.page.get_by_role("link", name="Sign in again")).to_have_attribute("href", "/sign-in?next=%2Fpractice%2Fp1")
+
+
+def test_keyboard_practice(student):
+    student.start(); student.press("2"); student.expect_text("Correct.")
+    student.press("Enter")
+    expect(student.page.locator("[data-at]")).to_have_text("2 of 10")
+
+
+def test_practice_keys_take_letters_too(student):
+    student.start()
+    assert student.page.locator(".opt > i").all_inner_texts() == ["A", "B", "C", "D"]
+    student.press("b"); student.expect_text("Correct.")
+
+
+def test_number_question(student):
+    student.start()
+    for _ in range(9): student.next()
+    student.page.locator(".q-number input").fill("abc")
+    student.page.get_by_role("button", name="Check answer").click()
+    student.expect_text("Enter a number, such as 12 or 3.5")
+    student.pick(right=False)
+    student.expect_text("Not quite. The answer is 2.48.")
+
+
+def test_skipped_questions_can_be_picked_up(student):
+    student.start(); student.next(); student.next()
+    for _ in range(8): student.pick(); student.next()
+    student.expect_text("8 of 8 right")
+    student.page.get_by_role("button", name="Do the 2 you skipped").click()
+    expect(student.page.locator("[data-at]")).to_have_text("1 of 10")
+
+
+def test_clock_is_off_until_asked(student):
+    student.start()
+    clock = student.page.locator("[data-clock]")
+    assert not clock.is_visible()
+    student.page.get_by_role("button", name="Show clock").click()
+    expect(clock).to_be_visible()
+    student.page.reload(); student.page.wait_for_selector(".q")
+    expect(clock).to_be_visible()
+
+
+# ---- Front page and sign-in ----
+
+def test_sample_question_without_an_account(page):
+    page.goto_text("/")
+    page.click(".opt[data-value=A]")
+    page.student.expect_text("Not quite. The answer is B.")
+    page.student.expect_solution()
+    assert page.student.server.posts == []
+    assert page.get_by_role("link", name="Sign in with Google").first.get_attribute("href") == "/sign-in"
+
+
+def test_front_page_counts_come_from_the_server(page):
+    text = page.goto_text("/")
+    for word in ("COUNT-QUESTIONS", "COUNT-PAPERS", "COUNT-SAMPLE-PAPER", "FIRST-YEAR to LAST-YEAR"): assert word in text
+
+
+def test_sign_in_not_set_up(page):
+    page.student.server.sign_in_ready = False
+    text = page.goto_text("/sign-in")
+    assert "Sign-in is not set up yet" in text and page.locator("#google-button").count() == 0
+
+
+@pytest.mark.parametrize("path", ["/", "/practice", "/mistakes", "/practice/p1"])
+def test_pages_fit(learner, width, path):
+    s = learner(width)
+    s.server.begin(3)
+    s.server.due = [1, 2]; s.server.later = [("tomorrow", 4)]
+    s.open(path); s.page.wait_for_timeout(300)
+    assert sideways(s.page) <= 0
+    s.server.signed_in = False
+    s.open("/"); s.page.wait_for_timeout(300)
+    assert sideways(s.page) <= 0

@@ -2,7 +2,9 @@ import pytest
 from playwright.sync_api import expect, sync_playwright
 
 from mock import ROOT, Site
-from mock_exam import ATTEMPT, ExamSite
+from mock_exam import ExamSite
+from mock_learn import LearnSite
+from real import BINARY, RealExamSite
 
 
 @pytest.fixture(scope="session")
@@ -31,7 +33,7 @@ def tab(browser, site):
         page = context.new_page()
         page.on("pageerror", lambda e: problems.append(str(e)))
         page.on("console", lambda m: problems.append(m.text) if m.type == "error" and "Failed to load resource" not in m.text else None)
-        page.goto(site.origin + path)
+        page.goto(path if path.startswith("http") else site.origin + path)
         return page
 
     open_tab.problems = problems
@@ -62,7 +64,7 @@ class Exam:
         page.on("dialog", lambda d: (self.dialogs.append(d.message), d.accept()))
         page.on("pageerror", lambda e: self.problems.append(str(e)))
         page.on("console", lambda m: self.problems.append(m.text) if m.type == "error" and "Failed to load resource" not in m.text else None)
-        page.goto(f"{self.server.origin}/exam/{ATTEMPT}")
+        page.goto(f"{self.server.origin}/exam/{self.server.attempt}")
         page.wait_for_selector(".q")
         self.tabs.append(page)
         return page
@@ -95,8 +97,8 @@ class Exam:
     def open_question_with_figure(self): self.go(3)
     def jump_to_deadline(self): self.server.advance(self.server.deadline - self.server.now() + 500); self.wake()
     def sleep_past_deadline(self): self.server.advance(self.server.deadline - self.server.now() + 600_000); self.wake()
-    def drop_session(self): self.server.signed_in = False
-    def sign_in_again(self): self.server.signed_in = True
+    def drop_session(self): self.server.sign_out()
+    def sign_in_again(self): self.server.sign_in()
 
     # Looking
     def seconds_left(self):
@@ -108,18 +110,94 @@ class Exam:
     def palette(self, number): return self.page.locator(".exam-map .pal button").nth(number - 1).get_attribute("data-state")
     def stored(self, number=1):
         for t in self.tabs: expect(t.locator("[data-status]")).to_have_text("Saved", timeout=8000)
-        return self.server.rows[str(self.server.questions[number - 1]["id"])]["value"]
-    def stored_count(self): return sum(r["value"] != "" for r in self.server.rows.values())
+        return self.server.value(number)
+    def stored_count(self): return self.server.answered()
 
 
 @pytest.fixture
 def exam(browser, request):
-    server = ExamSite()
+    server = RealExamSite() if BINARY else ExamSite()
     width = request.getfixturevalue("width") if "width" in request.fixturenames else 1440
     context = browser.new_context(viewport={"width": width, "height": 844 if width < 900 else 900})
     context.route("**/static/qimg/**", lambda r: r.fulfill(path=str(ROOT / "static/whale.webp")))
+    server.enter(context)
     e = Exam(server, context)
     yield e
     context.close()
     server.close()
     assert e.problems == []
+
+
+class Student:
+    """A student moving between the home page, practice and mistakes."""
+
+    def __init__(self, server, page):
+        self.server, self.page = server, page
+
+    def open(self, path):
+        self.page.goto(self.server.origin + path)
+        return self
+    def home(self): self.open("/"); self.page.wait_for_selector("#sea[data-settled]")
+    def choose_class(self, name): self.page.get_by_text({"11": "Class 11", "12": "Class 12"}[name], exact=True).click()
+    def choose_units(self, n):
+        for i in range(n): self.page.locator("[data-unit]:visible").nth(i).click()
+        self.page.get_by_role("button", name="Continue").click()
+    def start(self): self.home(); self.page.get_by_role("button", name="Start 10 questions").click(); self.page.wait_for_selector(".q")
+    def pick(self, right=True):
+        box = self.page.locator(".q-number input")
+        if box.count():
+            box.fill("2.48" if right else "7")
+            self.page.get_by_role("button", name="Check answer").click()
+        else:
+            self.page.click(f".opt[data-value={'B' if right else 'A'}]")
+        self.page.wait_for_selector("[data-feedback]")
+    def pick_wrong(self): self.pick(right=False)
+    def next(self): self.page.locator("[data-do=next]").click()
+    def finish(self):
+        self.next()
+        while self.page.locator("[data-summary]").count() == 0:
+            self.pick(); self.next()
+    def practise(self, unit, right=10):
+        self.pick_island(unit)
+        self.page.get_by_role("button", name="Start 10 questions").click()
+        self.page.wait_for_selector(".q")
+        for i in range(10): self.pick(i < right); self.next()
+        self.page.wait_for_selector("[data-summary]")
+    def stop(self, unit): return self.page.locator(".sea-stop").filter(has=self.page.locator("xpath=self::*[starts-with(@aria-label, '%s,')]" % unit))
+    def pick_island(self, unit): self.home(); self.stop(unit).click()
+    def focus_island(self, unit): self.home(); self.stop(unit).focus()
+    def press(self, key): self.page.keyboard.press(key)
+    def stage(self, unit):
+        self.home()
+        label = self.stop(unit).get_attribute("aria-label").lower()
+        return next(i for i, s in enumerate(["not started", "sandbar", "greenery", "hills", "lighthouse lit"]) if s in label)
+    def map_names(self): self.home(); return [b.get_attribute("aria-label").split(",")[0] for b in self.page.locator(".sea-stop").all()]
+    def list_names(self): self.home(); self.page.click("text=Show as list"); names = self.page.locator(".sea-table .link").all_inner_texts(); self.page.click("text=Show as map"); return names
+    def expect_text(self, text): expect(self.page.get_by_text(text).first).to_be_visible(timeout=5000)
+    def expect_heading(self, text): expect(self.page.get_by_role("heading", name=text, exact=True)).to_be_visible()
+    def expect_solution(self): self.expect_text("FIXTURE-SOLUTION")
+
+
+@pytest.fixture
+def learner(tab, request):
+    """learner(new=True) gives a student on a page of the width the test asks for."""
+    servers = []
+
+    def go(width=None, **options):
+        server = LearnSite(**options)
+        servers.append(server)
+        width = width or (request.getfixturevalue("width") if "width" in request.fixturenames else 1440)
+        page = tab(server.origin + "/healthz", width, 844 if width < 900 else 900)
+        page.context.route("**/static/qimg/**", lambda r: r.fulfill(path=str(ROOT / "static/whale.webp")))
+        return Student(server, page)
+    yield go
+    for s in servers:
+        s.close()
+
+
+@pytest.fixture
+def student(learner): return learner()
+
+
+@pytest.fixture
+def new_student(learner): return learner(new=True).open("/")

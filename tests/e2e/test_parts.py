@@ -115,3 +115,21 @@ def test_tab_order_matches_the_side_column(voyage):
         page.keyboard.press("Tab")
         seen.append(page.evaluate("document.activeElement.innerText.split(',')[0].trim()"))
     assert seen == ["Skip to content", "WhalePrep", "Voyage", "Practice", "Papers", "Mistakes", "You", "Dark theme"]
+
+
+def test_list_opens_at_the_marked_chapter(voyage):
+    page = voyage()
+    page.evaluate("kit.update({ current: 15, next: 16 })")
+    page.click("text=Show as list")
+    shown = """() => { const b = document.querySelector('.sea-table [aria-pressed=true]').getBoundingClientRect(), s = document.querySelector('.sea-list').getBoundingClientRect(); return b.top >= s.top && b.bottom <= s.bottom; }"""
+    assert page.evaluate(shown)
+    page.reload()
+    page.wait_for_selector("body[data-ready]")
+    page.evaluate("kit.update({ current: 18, next: 19 })")
+    assert page.evaluate(shown)
+
+
+def test_no_whale_where_the_student_has_not_been(voyage):
+    page = voyage()
+    page.evaluate("kit.update({ current: 900, next: 901 })")
+    assert page.locator(".whale").count() == 0 and page.locator(".sea-stop").count() == 20
