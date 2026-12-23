@@ -156,6 +156,9 @@ class PaperSite(LearnSite):
         if path == "/account/goal":
             self.goal = int(body["days"][0])
             return self.go(handler, "/you")
+        if path == "/api/keys":
+            self.letter_keys = body["on"]
+            return say(200, {})
         if path == "/api/theme":
             self.theme = body["theme"]
             return say(200, {})

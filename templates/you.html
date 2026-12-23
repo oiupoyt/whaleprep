@@ -21,12 +21,18 @@
     <label class="pickbox"><input type="radio" name="theme" value="light"{% if page.theme == "light" %} checked{% endif %}>Light</label>
     <label class="pickbox"><input type="radio" name="theme" value="dark"{% if page.theme == "dark" %} checked{% endif %}>Dark</label>
   </fieldset>
+  {% if let Some(user) = page.user %}<div class="panel">
+    <h2>Keyboard</h2>
+    <label class="pickbox"><input type="checkbox" data-keys{% if user.letter_keys %} checked{% endif %}>Answer with letter and number keys</label>
+    <p class="mute">A to D or 1 to 4 picks an answer. Turn this off if you use speech input, or keep picking answers by accident.</p>
+    <p class="keys-said" role="status" data-keys-said></p>
+  </div>{% endif %}
   <nav class="panel rows" aria-label="More"><a class="row" href="/mistakes"><b>Mistakes</b><span>Questions coming back to you</span></a><a class="row" href="/privacy"><b>Privacy</b><span>What is stored and why</span></a><a class="row" href="/terms"><b>Terms</b></a></nav>
   <form method="post" action="/sign-out"><button class="btn btn-wide">Sign out</button></form>
   <button type="button" class="btn danger btn-wide" data-delete>Delete my account</button>
   <dialog class="ask-dialog" id="delete-dialog" aria-labelledby="delete-title">
     <h2 id="delete-title">Delete your account?</h2>
-    <p>This removes your name, email address, answers, results, mistakes and progress straight away. It cannot be undone.</p>
+    <p>This removes your name, email address, answers, results, mistakes and progress straight away, and from the backups within 30 days. It cannot be undone.</p>
     <p>Papers you made stay open to friends who have the link, without your name.</p>
     <form method="post" action="/account/delete" data-delete-form><div class="btns"><button type="button" class="btn" data-keep>Keep my account</button><button class="btn danger">Delete everything</button></div></form>
   </dialog>

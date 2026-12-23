@@ -1,5 +1,5 @@
 // A practice session: one question at a time, marked at once.
-import { make, readNumber, optionButtons, optionForKey, numberBox, rich, drawMaths } from './question.js';
+import { make, readNumber, optionButtons, optionForKey, singleKeys, numberBox, rich, drawMaths } from './question.js';
 import { reveal } from './feedback.js';
 import { postJson as post } from './post.js';
 
@@ -101,7 +101,7 @@ async function feedback(q, fresh) {
 function build(q, i) {
   const name = `name-${q.id}`;
   const c = make('article', { className: 'q', 'data-card': '' }, make('h1', { className: 'q-name', id: name, tabIndex: -1 }, `Question ${i + 1}, ${q.unit}`), rich(q.stem, 'q-stem', `question ${i + 1}`));
-  if (q.kind === 'mcq') { c.append(optionButtons(q.options, name, answer), make('p', { className: 'q-keys' }, 'Keyboard: A to D picks an answer, Enter moves on.')); return c; }
+  if (q.kind === 'mcq') { c.append(optionButtons(q.options, name, answer), make('p', { className: 'q-keys' }, singleKeys() ? 'Keyboard: A to D picks an answer, Enter moves on.' : 'Keyboard: Enter moves on once you have answered.')); return c; }
   const box = numberBox(q.id, () => { help.textContent = ''; help.classList.remove('wrong'); }), input = $('input', box), help = $('small', box);
   const check = make('button', { type: 'button', className: 'btn btn-solid', 'data-check': '' }, 'Check answer');
   const go = () => {

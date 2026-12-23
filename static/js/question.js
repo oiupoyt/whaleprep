@@ -2,8 +2,10 @@
 import { renderMath } from './math.js';
 
 export const LETTERS = ['A', 'B', 'C', 'D'];
+// Single keys can be turned off on the account page: speech input and stray presses can set them off.
+export const singleKeys = () => !document.querySelector('.app[data-no-keys]');
 // The worked solutions name options by letter; the exam itself numbers them. Either key picks.
-export const optionForKey = key => (key.length === 1 ? Math.max(LETTERS.indexOf(key.toUpperCase()), '1234'.indexOf(key)) : -1);
+export const optionForKey = key => (key.length === 1 && singleKeys() ? Math.max(LETTERS.indexOf(key.toUpperCase()), '1234'.indexOf(key)) : -1);
 
 export function make(tag, props = {}, ...children) {
   const e = document.createElement(tag);
