@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Sign in | WhalePrep{% endblock %}
 {% block main %}
+<div class="page">
 <h1>Sign in</h1>
 {% if let Some(problem) = problem %}<p role="alert">{{ problem }}</p>{% endif %}
 {% if let Some(google) = google %}
@@ -10,10 +11,11 @@
 <input type="hidden" name="next" value="{{ next }}">
 </form>
 <div id="google-button" data-client-id="{{ google.client_id }}"></div>
-<p><a href="{{ google.full_page }}">Sign in on Google's page</a> if no button appears or its window does not open.</p>
+{% if let Some(link) = google.full_page.as_ref() %}<p><a href="{{ link }}">Sign in on Google's page</a> if no button appears or its window does not open.</p>{% endif %}
 {% else %}
 <p>Sign-in is not set up yet. Please come back later.</p>
 {% endif %}
+</div>
 {% endblock %}
 {% block scripts %}
 {% if google.is_some() %}

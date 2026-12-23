@@ -91,7 +91,7 @@ impl Google {
         Self {
             token_url: token_url.to_string(),
             keys: Arc::new(RwLock::new(Cached { fetched: Instant::now(), keys })),
-            ..Self::new(client_id, "")
+            ..Self::new(client_id, "fixture-secret")
         }
     }
 
@@ -99,8 +99,11 @@ impl Google {
         &self.client_id
     }
 
-    /// Where the full-page flow starts.
-    pub fn sign_in_url(&self, state: &str, verifier: &str, redirect_uri: &str) -> String {
+    /// Where the full-page flow starts, or `None` without the client secret that finishes it.
+    pub fn sign_in_url(&self, state: &str, verifier: &str, redirect_uri: &str) -> Option<String> {
+        if self.client_secret.is_empty() {
+            return None;
+        }
         let query = serde_urlencoded::to_string([
             ("client_id", self.client_id.as_str()),
             ("redirect_uri", redirect_uri),
@@ -112,7 +115,7 @@ impl Google {
             ("state", state),
         ])
         .expect("pairs of strings always encode");
-        format!("{SIGN_IN_URL}?{query}")
+        Some(format!("{SIGN_IN_URL}?{query}"))
     }
 
     async fn jwks(&self) -> anyhow::Result<Vec<(String, DecodingKey)>> {
@@ -185,7 +188,10 @@ impl Google {
             .await
             .map_err(|e| Fault::Unreachable(e.to_string()))?
             .error_for_status()
-            .map_err(|e| Fault::Refused(format!("code exchange: {e}")))?
+            .map_err(|e| match e.status() {
+                Some(status) if status.is_server_error() => Fault::Unreachable(e.to_string()),
+                _ => Fault::Refused(format!("code exchange: {e}")),
+            })?
             .json()
             .await
             .map_err(|e| Fault::Refused(format!("unexpected reply: {e}")))?;
@@ -206,6 +212,8 @@ fn decode_claims(token: &str, key: &DecodingKey, client_id: &str) -> Result<Clai
     v.set_issuer(ISSUERS);
     v.leeway = CLOCK_SKEW;
     v.validate_exp = true;
+    // Without this the library accepts a token that leaves aud or iss out.
+    v.set_required_spec_claims(&["exp", "aud", "iss", "sub"]);
 
     jsonwebtoken::decode::<Claims>(token, key, &v)
         .map(|d| d.claims)
@@ -290,7 +298,9 @@ mod tests {
         #[serde(skip_serializing_if = "Option::is_none")]
         name: Option<String>,
         exp: usize,
+        #[serde(skip_serializing_if = "String::is_empty")]
         aud: String,
+        #[serde(skip_serializing_if = "String::is_empty")]
         iss: String,
     }
 
@@ -369,6 +379,14 @@ mod tests {
         let f = fixture();
         let t = token(&f, |c| c.iss = "https://evil.example".into());
         assert!(decode_claims(&t, &f.verifying, APP).is_err());
+    }
+
+    #[test]
+    fn rejects_a_token_that_does_not_say_who_it_is_from_or_for() {
+        let f = fixture();
+        for t in [token(&f, |c| c.aud.clear()), token(&f, |c| c.iss.clear())] {
+            assert!(decode_claims(&t, &f.verifying, APP).is_err());
+        }
     }
 
     #[test]

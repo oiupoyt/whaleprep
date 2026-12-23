@@ -1,6 +1,6 @@
 use askama::Template;
 use axum::Json;
-use axum::extract::{Request, State};
+use axum::extract::{FromRequest, Request, State};
 use axum::http::{Method, StatusCode, Uri};
 use axum::middleware::Next;
 use axum::response::{Html, IntoResponse, Redirect, Response};
@@ -24,6 +24,20 @@ pub enum Error {
 impl<E: Into<anyhow::Error>> From<E> for Error {
     fn from(e: E) -> Self {
         Self::Internal(e.into())
+    }
+}
+
+/// Reads a body with `E`, such as `Json<T>`, and reports an unreadable one as `BadInput`.
+pub(crate) struct Checked<E>(pub E);
+
+impl<S: Send + Sync, E: FromRequest<S>> FromRequest<S> for Checked<E> {
+    type Rejection = Error;
+
+    async fn from_request(request: Request, state: &S) -> Result<Self, Error> {
+        match E::from_request(request, state).await {
+            Ok(body) => Ok(Self(body)),
+            Err(_) => Err(Error::BadInput("That request could not be read. Reload the page and try again.".into())),
+        }
     }
 }
 

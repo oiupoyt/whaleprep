@@ -1,9 +1,12 @@
 mod common;
 
+use std::sync::{Arc, Mutex};
+
 use common::google::{fixture, forged_token, token};
 use common::{TestApp, set_cookie};
 use serde_json::{Value, json};
 use whaleprep::auth::safe_next;
+use whaleprep::google::Google;
 
 const DAY: i64 = 86_400_000;
 
@@ -105,7 +108,18 @@ async fn the_cookie_is_secure_on_a_public_site() {
     )
     .await;
     let r = google_sign_in(&t, "g1", "asha@example.com", "/").await;
-    assert!(r.headers()["set-cookie"].to_str().unwrap().contains("; Secure"));
+    // The __Host- prefix stops a sibling site from planting these. It needs Secure and Path=/.
+    let session = set_cookie(&r, "__Host-wp").expect("a prefixed session cookie");
+    assert_eq!(t.with_cookie(&session).get("/api/me").await.status(), 200);
+    let unprefixed = session.strip_prefix("__Host-").unwrap();
+    assert_eq!(t.with_cookie(unprefixed).get("/api/me").await.status(), 401, "a planted cookie is ignored");
+
+    let page = t.get("/sign-in").await;
+    assert!(set_cookie(&page, "__Host-wp_google").is_some());
+    for cookie in r.headers().get_all("set-cookie").iter().chain(page.headers().get_all("set-cookie")) {
+        let cookie = cookie.to_str().unwrap();
+        assert!(cookie.starts_with("__Host-") && cookie.contains("; Secure") && cookie.contains("; Path=/;"), "{cookie}");
+    }
 }
 
 #[tokio::test]
@@ -175,14 +189,22 @@ async fn signed_in_students_skip_the_sign_in_page() {
     assert_eq!((r.status().as_u16(), location(&r)), (303, "/papers"));
 }
 
+fn field(link: &str, name: &str) -> String {
+    link.split(&format!("{name}=")).nth(1).unwrap().split(['&', '"']).next().unwrap().to_string()
+}
+
 /// Opens the sign-in page and gives its flow cookie and the state in its Google link.
 async fn begin(t: &TestApp, next: &str) -> (String, String) {
+    let (cookie, page) = open_sign_in(t, next).await;
+    (cookie, field(&page, "state"))
+}
+
+async fn open_sign_in(t: &TestApp, next: &str) -> (String, String) {
     let r = t.get(&format!("/sign-in?next={next}")).await;
     let cookie = set_cookie(&r, "wp_google").expect("a flow cookie");
     let page = r.text().await.unwrap();
     assert!(page.contains(common::google::CLIENT_ID), "{page}");
-    let state = page.split("state=").nth(1).unwrap().split(['&', '"']).next().unwrap().to_string();
-    (cookie, state)
+    (cookie, page)
 }
 
 #[tokio::test]
@@ -198,24 +220,35 @@ async fn full_page_sign_in_needs_the_state_from_this_browser() {
     assert_eq!(t.count("sessions").await, 0);
 }
 
-#[tokio::test]
-async fn full_page_sign_in_works() {
+/// The app with a stand-in for Google's token address, and what was posted there.
+async fn with_token_server(status: u16) -> (TestApp, Arc<Mutex<String>>) {
+    let posted = Arc::new(Mutex::new(String::new()));
+    let seen = posted.clone();
     let google = axum::Router::new().route(
         "/token",
-        axum::routing::post(async |body: String| {
-            assert!(body.contains("code=good") && body.contains("code_verifier=") && body.contains("sign-in%2Fgoogle%2Fcallback"), "{body}");
-            axum::Json(json!({ "id_token": token("g1", "asha@example.com", "Asha") }))
+        axum::routing::post(async move |body: String| {
+            *seen.lock().unwrap() = body;
+            let reply = json!({ "id_token": token("g1", "asha@example.com", "Asha") });
+            (axum::http::StatusCode::from_u16(status).unwrap(), axum::Json(reply))
         }),
     );
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let token_url = format!("http://{}/token", listener.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(listener, google).await.unwrap() });
+    (common::start(|_| {}, |app| app.google = Some(fixture(&token_url))).await, posted)
+}
 
-    let t = common::start(|_| {}, |app| app.google = Some(fixture(&token_url))).await;
-    let (cookie, state) = begin(&t, "/papers%3Fy=2024").await;
+#[tokio::test]
+async fn full_page_sign_in_works() {
+    let (t, posted) = with_token_server(200).await;
+    let (cookie, page) = open_sign_in(&t, "/papers%3Fy=2024").await;
+    let state = field(&page, "state");
     let r = t.with_cookie(&cookie).get(&format!("/sign-in/google/callback?code=good&state={state}")).await;
     assert_eq!((r.status().as_u16(), location(&r)), (303, "/papers?y=2024"));
     assert_eq!(set_cookie(&r, "wp_google").as_deref(), Some("wp_google="), "the state is spent");
+    let sent = posted.lock().unwrap().clone();
+    assert!(sent.contains("code=good") && sent.contains("sign-in%2Fgoogle%2Fcallback"), "{sent}");
+    assert_eq!(whaleprep::google::challenge(&field(&sent, "code_verifier")), field(&page, "code_challenge"));
     let c = t.with_cookie(&set_cookie(&r, "wp").unwrap());
     assert_eq!(c.get("/api/me").await.status(), 200);
 }
@@ -231,11 +264,22 @@ async fn googles_error_text_is_not_shown() {
 
 #[tokio::test]
 async fn google_being_down_is_said_plainly() {
-    let t = common::spawn_with_google().await;
-    let (cookie, state) = begin(&t, "/").await;
-    let r = t.with_cookie(&cookie).get(&format!("/sign-in/google/callback?code=x&state={state}")).await;
-    assert_eq!(r.status(), 503);
-    assert!(r.text().await.unwrap().contains("Google cannot be reached"));
+    let (failing, _) = with_token_server(500).await;
+    for t in [common::spawn_with_google().await, failing] {
+        let (cookie, state) = begin(&t, "/").await;
+        let r = t.with_cookie(&cookie).get(&format!("/sign-in/google/callback?code=x&state={state}")).await;
+        assert_eq!(r.status(), 503);
+        assert!(r.text().await.unwrap().contains("Google cannot be reached"));
+    }
+}
+
+#[tokio::test]
+async fn the_full_page_link_needs_a_client_secret() {
+    let t = common::start(|_| {}, |app| app.google = Some(Google::new(common::google::CLIENT_ID, ""))).await;
+    let r = t.get("/sign-in").await;
+    assert!(set_cookie(&r, "wp_google").is_none());
+    let page = r.text().await.unwrap();
+    assert!(page.contains("google-button") && !page.contains("oauth2"), "{page}");
 }
 
 #[tokio::test]
@@ -244,6 +288,42 @@ async fn test_routes_exist_only_with_test_login() {
     assert_eq!(t.post_json("/test-login", json!({ "name": "Asha" })).await.status(), 404);
     assert_eq!(t.post_json("/test-clock", json!({ "advance": 1 })).await.status(), 404);
     assert_eq!(t.count("sessions").await, 0);
+}
+
+/// A tunnel to a test server passes the public name on, and anyone can type an Origin header.
+#[tokio::test]
+async fn test_routes_answer_only_to_a_loopback_host() {
+    let t = common::spawn().await;
+    let post = async |path: &str, host: &str, body: Value| {
+        t.http.post(t.url(path)).header("origin", &t.ctx.cfg.origin).header("host", host).json(&body).send().await.unwrap()
+    };
+    for host in ["whaleprep.oiupoyt.space", "127.0.0.1.evil.example", "localhost.evil.example:8080", "evil.example:80"] {
+        let r = post("/test-login", host, json!({ "name": "Asha" })).await;
+        assert_eq!(r.status(), 404, "{host}");
+        assert!(r.text().await.unwrap().contains("Nothing at this address"));
+        assert_eq!(post("/test-clock", host, json!({ "set": 1 })).await.status(), 404, "{host}");
+    }
+    assert_eq!(t.count("sessions").await, 0);
+    assert_ne!(t.clock.now(), 1);
+    for host in ["localhost:8080", "127.0.0.1", "[::1]:8080"] {
+        assert_eq!(post("/test-login", host, json!({ "name": "Asha" })).await.status(), 204, "{host}");
+    }
+}
+
+#[tokio::test]
+async fn unreadable_requests_get_our_own_errors() {
+    let t = common::spawn_with_google().await;
+    let send = async |path: &str, kind: &str, body: &'static str| {
+        t.http.post(t.url(path)).header("origin", &t.ctx.cfg.origin).header("content-type", kind).body(body).send().await.unwrap()
+    };
+    for (kind, body) in [("application/json", "{"), ("application/json", "{\"name\":1}"), ("text/plain", "{}")] {
+        let r = send("/test-login", kind, body).await;
+        assert_eq!(r.status(), 422, "{kind} {body}");
+        assert!(r.text().await.unwrap().contains("could not be read"));
+    }
+    let r = send("/sign-in/google", "text/plain", "x").await;
+    assert_eq!(r.status(), 422);
+    assert!(r.text().await.unwrap().contains("<h1>"));
 }
 
 #[tokio::test]

@@ -32,7 +32,7 @@ impl App {
         let db = db::open(&cfg).await?;
         let google = cfg.google_id.as_deref().map(|id| {
             if cfg.google_secret.is_none() {
-                tracing::warn!("GOOGLE_CLIENT_SECRET is unset: the popup works, the full-page fallback does not");
+                tracing::warn!("GOOGLE_CLIENT_SECRET is unset: only the popup can sign students in");
             }
             Google::new(id, cfg.google_secret.as_deref().unwrap_or_default())
         });

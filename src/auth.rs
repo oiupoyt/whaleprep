@@ -1,7 +1,8 @@
-use axum::extract::{Form, FromRequestParts, Query, State};
-use axum::http::header::{COOKIE, SET_COOKIE};
+use axum::extract::{Form, FromRequestParts, Query, Request, State};
+use axum::http::header::{COOKIE, HOST, SET_COOKIE};
 use axum::http::request::Parts;
 use axum::http::{HeaderMap, HeaderName, StatusCode};
+use axum::middleware::{Next, from_fn};
 use axum::response::{AppendHeaders, Html, IntoResponse, Redirect, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -10,7 +11,8 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD as B64;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
-use crate::error::Error;
+use crate::config::{host, is_loopback};
+use crate::error::{Checked, Error};
 use crate::google::{self, Fault};
 use crate::web::Page;
 use crate::{App, Ctx};
@@ -45,7 +47,7 @@ impl Default for Viewer {
 
 impl Viewer {
     pub async fn read(app: &App, headers: &HeaderMap) -> Result<Self, Error> {
-        let mut user = match cookie(headers, SESSION) {
+        let mut user = match own_cookie(app, headers, SESSION) {
             Some(token) => find_user(app, token).await?,
             None => None,
         };
@@ -107,7 +109,14 @@ pub fn routes(app: &App) -> Router<Ctx> {
     if !app.cfg.test_login {
         return routes;
     }
-    routes.route("/test-login", post(test_login)).route("/test-clock", post(test_clock))
+    let test_routes = Router::new().route("/test-login", post(test_login)).route("/test-clock", post(test_clock));
+    routes.merge(test_routes.route_layer(from_fn(loopback_only)))
+}
+
+/// Settings cannot tell that a tunnel leads here, but the name a visitor used can.
+async fn loopback_only(request: Request, next: Next) -> Result<Response, Error> {
+    let name = request.headers().get(HOST).and_then(|name| name.to_str().ok()).unwrap_or_default();
+    if is_loopback(host(name)) { Ok(next.run(request).await) } else { Err(Error::NotFound) }
 }
 
 #[derive(askama::Template)]
@@ -121,7 +130,7 @@ struct SignInPage<'a> {
 
 struct GoogleButton<'a> {
     client_id: &'a str,
-    full_page: String,
+    full_page: Option<String>,
 }
 
 /// Shows the page and begins a full-page flow, whose state and verifier stay in a cookie.
@@ -130,7 +139,9 @@ fn sign_in_page(ctx: &App, viewer: &Viewer, next: &str, status: StatusCode, prob
     let google = ctx.google.as_ref().map(|google| {
         let (state, verifier) = (google::random_token(), google::random_token());
         let full_page = google.sign_in_url(&state, &verifier, &callback_url(ctx));
-        flow = Some(set_cookie(ctx, FLOW, &format!("{state}.{verifier}.{}", B64.encode(next)), "/sign-in", FLOW_SECONDS));
+        if full_page.is_some() {
+            flow = Some(set_cookie(ctx, FLOW, &format!("{state}.{verifier}.{}", B64.encode(next)), FLOW_SECONDS));
+        }
         GoogleButton { client_id: google.client_id(), full_page }
     });
     let status = if google.is_none() && status != StatusCode::OK { StatusCode::SERVICE_UNAVAILABLE } else { status };
@@ -143,11 +154,11 @@ fn callback_url(app: &App) -> String {
 }
 
 #[derive(Deserialize)]
-struct Next {
+struct SignInQuery {
     next: Option<String>,
 }
 
-async fn sign_in(State(ctx): State<Ctx>, viewer: Viewer, Query(query): Query<Next>) -> Result<Response, Error> {
+async fn sign_in(State(ctx): State<Ctx>, viewer: Viewer, Query(query): Query<SignInQuery>) -> Result<Response, Error> {
     let next = safe_next(query.next.as_deref());
     if viewer.user.is_some() {
         return Ok(Redirect::to(next).into_response());
@@ -162,7 +173,7 @@ struct Credential {
     next: Option<String>,
 }
 
-async fn from_popup(State(ctx): State<Ctx>, viewer: Viewer, Form(form): Form<Credential>) -> Result<Response, Error> {
+async fn from_popup(State(ctx): State<Ctx>, viewer: Viewer, Checked(Form(form)): Checked<Form<Credential>>) -> Result<Response, Error> {
     let next = safe_next(form.next.as_deref());
     let Some(google) = &ctx.google else {
         return sign_in_page(&ctx, &viewer, next, StatusCode::SERVICE_UNAVAILABLE, None);
@@ -177,7 +188,7 @@ struct Callback {
 }
 
 async fn from_full_page(State(ctx): State<Ctx>, viewer: Viewer, headers: HeaderMap, Query(query): Query<Callback>) -> Result<Response, Error> {
-    let mut flow = cookie(&headers, FLOW).unwrap_or_default().splitn(3, '.');
+    let mut flow = own_cookie(&ctx, &headers, FLOW).unwrap_or_default().splitn(3, '.');
     let (state, verifier) = (flow.next().unwrap_or_default(), flow.next().unwrap_or_default());
     let next = flow.next().and_then(|next| B64.decode(next).ok()).and_then(|next| String::from_utf8(next).ok());
     let next = safe_next(next.as_deref());
@@ -199,7 +210,7 @@ async fn finish(ctx: &App, viewer: &Viewer, next: &str, checked: Result<google::
     let (status, problem) = match checked {
         Ok(claims) => {
             let session = start_session(ctx, &claims.sub, &claims.display_name(), Some(&claims.email)).await?;
-            let cookies = AppendHeaders([session, set_cookie(ctx, FLOW, "", "/sign-in", 0)]);
+            let cookies = AppendHeaders([session, set_cookie(ctx, FLOW, "", 0)]);
             return Ok((cookies, Redirect::to(next)).into_response());
         }
         Err(Fault::Unreachable(why)) => {
@@ -215,7 +226,7 @@ async fn finish(ctx: &App, viewer: &Viewer, next: &str, checked: Result<google::
 }
 
 async fn sign_out(State(ctx): State<Ctx>, headers: HeaderMap) -> Result<Response, Error> {
-    if let Some(token) = cookie(&headers, SESSION) {
+    if let Some(token) = own_cookie(&ctx, &headers, SESSION) {
         sqlx::query("DELETE FROM sessions WHERE token_hash=?").bind(hash(token)).execute(&ctx.db).await?;
     }
     Ok(leave(&ctx))
@@ -228,7 +239,7 @@ async fn delete_account(State(ctx): State<Ctx>, user: User) -> Result<Response, 
 }
 
 fn leave(app: &App) -> Response {
-    (AppendHeaders([set_cookie(app, SESSION, "", "/", 0)]), Redirect::to("/")).into_response()
+    (AppendHeaders([set_cookie(app, SESSION, "", 0)]), Redirect::to("/")).into_response()
 }
 
 #[derive(Deserialize)]
@@ -236,7 +247,7 @@ struct TestLogin {
     name: String,
 }
 
-async fn test_login(State(ctx): State<Ctx>, Json(body): Json<TestLogin>) -> Result<Response, Error> {
+async fn test_login(State(ctx): State<Ctx>, Checked(Json(body)): Checked<Json<TestLogin>>) -> Result<Response, Error> {
     // Google ids are digits, so a test student can never be a real one.
     let session = start_session(&ctx, &format!("test:{}", body.name), &body.name, None).await?;
     Ok((StatusCode::NO_CONTENT, AppendHeaders([session])).into_response())
@@ -250,7 +261,7 @@ enum TestClock {
     Advance(i64),
 }
 
-async fn test_clock(State(ctx): State<Ctx>, Json(body): Json<TestClock>) -> Json<serde_json::Value> {
+async fn test_clock(State(ctx): State<Ctx>, Checked(Json(body)): Checked<Json<TestClock>>) -> Json<serde_json::Value> {
     match body {
         TestClock::Set(ms) => ctx.clock.set(ms),
         TestClock::Advance(ms) => ctx.clock.advance(ms),
@@ -282,7 +293,7 @@ async fn start_session(app: &App, google_sub: &str, name: &str, email: Option<&s
         .execute(&mut *tx)
         .await?;
     tx.commit().await?;
-    Ok(set_cookie(app, SESSION, &token, "/", SESSION_SECONDS))
+    Ok(set_cookie(app, SESSION, &token, SESSION_SECONDS))
 }
 
 async fn find_user(app: &App, token: &str) -> Result<Option<User>, Error> {
@@ -310,7 +321,17 @@ fn cookie<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
         .find_map(|pair| pair.trim().strip_prefix(name)?.strip_prefix('='))
 }
 
-fn set_cookie(app: &App, name: &str, value: &str, path: &str, seconds: i64) -> (HeaderName, String) {
-    let secure = if app.cfg.is_local() { "" } else { "; Secure" };
-    (SET_COOKIE, format!("{name}={value}; Path={path}; Max-Age={seconds}; HttpOnly; SameSite=Lax{secure}"))
+fn own_cookie<'a>(app: &App, headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
+    cookie(headers, &format!("{}{name}", prefix(app)))
+}
+
+/// Browsers let only this exact host set a cookie with this prefix, so a sibling site cannot plant
+/// one. It needs https, which a loopback site does not have.
+fn prefix(app: &App) -> &'static str {
+    if app.cfg.is_local() { "" } else { "__Host-" }
+}
+
+fn set_cookie(app: &App, name: &str, value: &str, seconds: i64) -> (HeaderName, String) {
+    let (prefix, secure) = (prefix(app), if app.cfg.is_local() { "" } else { "; Secure" });
+    (SET_COOKIE, format!("{prefix}{name}={value}; Path=/; Max-Age={seconds}; HttpOnly; SameSite=Lax{secure}"))
 }
