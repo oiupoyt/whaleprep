@@ -92,15 +92,11 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST -H 'origin: https://whaleprep.o
 
 In a browser at <https://whaleprep.oiupoyt.space>, sign in with Google using the button, sign out, and sign in again using the link under it. Then make a 5-question paper, answer it, submit it and open the result. If any of this fails, go back.
 
-### 6. Backups, on the same day
+### 6. Backups
 
-The nightly backup still copies the old `whaleprep.db`. **Until this changes, students' data is not backed up.** In `status-website/infra/whale/`:
+`svc-backup.sh` in `status-website/infra/whale/` copies `app.db` every night to the other server and to Google Drive, and deletes Drive copies at 30 days, as the privacy page promises. After changing it, run it once and open the archive.
 
-- `svc-backup.sh`: back up `whaleprep/app.db` as well as `whaleprep.db`. Add `whaleprep/whaleprep.env`. Keep `whaleprep/content` in the list only while that folder exists, or the backup stops.
-- `svc-health.map`: use `http://127.0.0.1:8222/healthz`. It also checks the databases.
-- Replace `svc-whaleprep.service` with the one here, or the next `install.sh` brings the old one back.
-
-`static/qimg` is not in git and is not in the nightly backup. Keep a copy somewhere else. The site those figures came from may no longer serve them.
+`bank.db` and `assets/qimg/nta/` are not in the nightly backup. `bank.db` can be built again, and the figures are also on the laptop in `static/qimg/nta/`. They are not in git, so keep a copy somewhere else too.
 
 ### 7. Cloudflare settings
 

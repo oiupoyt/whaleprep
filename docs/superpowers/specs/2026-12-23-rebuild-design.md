@@ -1,6 +1,6 @@
 # WhalePrep rebuild: design
 
-Status: look accepted for now, small refinements expected during the build. Kept local for now: the repo is public and the current site, with email-only sign-in, is reachable.
+Status: built, and live since 24 December 2026.
 
 ## Goal
 
