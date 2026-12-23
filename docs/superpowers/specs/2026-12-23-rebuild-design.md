@@ -9,7 +9,7 @@ A JEE Main student opens WhalePrep, knows what to do next, practises real questi
 ## Decided with the owner
 
 - Rebuild every screen, the exam flow and sign-in. Keep Rust, Axum, SQLite, the question bank and the marking rules.
-- Launch with Google sign-in. A phone number is the wanted second option, but there is no spare number for WhatsApp, so it is a later step (see Sign-in).
+- Launch with Google sign-in. Phone sign-in is dropped for this version: no spare number for WhatsApp, and Telegram is too inconvenient (see Sign-in).
 - No paid services. The owner has servers but no budget.
 - Existing accounts, papers and results are not carried over.
 - Previous-year papers are built from the original source.
@@ -85,9 +85,7 @@ Dials: ENERGY 3, RHYTHM 2, MOTION 2. The exam screen is 1, 1, 1.
 
 **Google, at launch.** Keep the existing Google Identity code and its server-side token checks. It is free and needs an OAuth client ID from the owner.
 
-**Phone through Telegram, optional and later.** Free, and needs no phone number from the owner, only a Telegram account to create the bot. The student opens our bot from the sign-in page and taps "Share my phone number". The server accepts it only when the shared contact's user id matches the sender, then the bot gives a 6-digit code that works once, only in the browser that started sign-in, for 5 minutes and 5 tries. Students without Telegram use Google.
-
-**Not used.** WhatsApp needs a spare number. Text messages cost money. Sending texts from a personal SIM risks the number being blocked.
+**No phone sign-in in this version.** The owner ruled out Telegram as inconvenient. WhatsApp needs a spare number. Text messages cost money. Sending texts from a personal SIM risks the number being blocked.
 
 The server sets its own HttpOnly, Secure session cookie after sign-in. No other route creates a session. Sign-out deletes the session on the server. The return address after sign-in must be a path on this site. The email-only form is removed.
 
