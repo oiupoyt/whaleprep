@@ -170,7 +170,9 @@ async fn text_is_compressed_the_best_way_the_browser_knows() {
     for path in [t.ctx.assets.address("katex/katex.min.js"), t.ctx.assets.address("css/base.css"), "/privacy".into()] {
         let (encoding, vary, plain) = get(&path, "identity").await;
         assert!(encoding.is_empty() && vary.contains("accept-encoding"), "{path}: {encoding} {vary}");
-        for (accept, want) in [("gzip, deflate, br, zstd", "br"), ("gzip", "gzip"), ("br;q=0, gzip", "gzip")] {
+        // Brotli made afresh for each page takes megabytes of memory and saves nothing over gzip.
+        let best = if path.starts_with("/static/") { "br" } else { "gzip" };
+        for (accept, want) in [("gzip, deflate, br, zstd", best), ("gzip", "gzip"), ("br;q=0, gzip", "gzip")] {
             let (encoding, vary, bytes) = get(&path, accept).await;
             assert_eq!((encoding.as_str(), vary.contains("accept-encoding")), (want, true), "{path} {accept}");
             assert!(bytes.len() * 2 < plain.len(), "{path} {accept}: {} of {}", bytes.len(), plain.len());
