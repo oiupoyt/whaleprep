@@ -1,30 +1,25 @@
-# WhalePrep — single static binary + SQLite file, no other services.
-# Build:  docker build -f deploy/Dockerfile -t whaleprep .
-# Run:    docker run -p 8080:8080 -v whaleprep-data:/data \
-#           -e PYQ_DB=/data/whaleprep.db whaleprep
-# Google: add -e GOOGLE_CLIENT_ID=... -e GOOGLE_CLIENT_SECRET=...
-FROM rust:1.99-slim-bookworm AS build
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    pkg-config libsqlite3-dev && rm -rf /var/lib/apt/lists/*
+# Build from the repo root:  docker build -f deploy/Dockerfile -t whaleprep .
+# Run, with bank.db already in /srv/whaleprep and that folder writable by user 10001:
+#   docker run -p 127.0.0.1:8222:8080 -v /srv/whaleprep:/data --env-file whaleprep.env whaleprep
+# static/qimg is not in git. Put it in place before building, or mount it at /app/static/qimg.
+FROM rust:1-slim-bookworm AS build
+RUN apt-get update && apt-get install -y --no-install-recommends cmake make && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-COPY Cargo.toml Cargo.lock ./
+COPY Cargo.toml Cargo.lock build.rs ./
 COPY src ./src
-COPY static ./static
-COPY content ./content
-RUN cargo build --release
+COPY templates ./templates
+COPY migrations ./migrations
+RUN cargo build --release --locked
 
 FROM debian:bookworm-slim
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    libsqlite3-0 ca-certificates curl && rm -rf /var/lib/apt/lists/* \
-    && useradd -m -u 10001 app
-USER app
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl && rm -rf /var/lib/apt/lists/* \
+    && useradd -u 10001 app
 WORKDIR /app
-COPY --from=build /app/target/release/whaleprep ./whaleprep
-COPY --from=build /app/static ./static
-COPY --from=build /app/content ./content
+COPY --from=build /app/target/release/whaleprep ./
+COPY static ./static
+USER app
 VOLUME /data
-ENV PYQ_DB=/data/whaleprep.db PYQ_ADDR=0.0.0.0:8080 RUST_LOG=info
+ENV WHALEPREP_ADDR=0.0.0.0:8080 WHALEPREP_DB=/data/app.db WHALEPREP_BANK=/data/bank.db WHALEPREP_STATIC=/app/static
 EXPOSE 8080
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
-  CMD curl -fsS http://127.0.0.1:8080/ || exit 1
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s CMD curl -fsS http://127.0.0.1:8080/healthz || exit 1
 CMD ["./whaleprep"]

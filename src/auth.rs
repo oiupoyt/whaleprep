@@ -229,14 +229,18 @@ async fn finish(ctx: &App, viewer: &Viewer, next: &str, checked: Result<google::
 
 async fn sign_out(State(ctx): State<Ctx>, headers: HeaderMap) -> Result<Response, Error> {
     if let Some(token) = own_cookie(&ctx, &headers, SESSION) {
-        sqlx::query("DELETE FROM sessions WHERE token_hash=?").bind(hash(token)).execute(&ctx.db).await?;
+        let mut tx = ctx.write().await?;
+        sqlx::query("DELETE FROM sessions WHERE token_hash=?").bind(hash(token)).execute(&mut *tx).await?;
+        tx.commit().await?;
     }
     Ok(leave(&ctx))
 }
 
 /// Everything about the student goes with the account. Papers they shared stay, without an owner.
 async fn delete_account(State(ctx): State<Ctx>, user: User) -> Result<Response, Error> {
-    sqlx::query("DELETE FROM users WHERE id=?").bind(&user.id).execute(&ctx.db).await?;
+    let mut tx = ctx.write().await?;
+    sqlx::query("DELETE FROM users WHERE id=?").bind(&user.id).execute(&mut *tx).await?;
+    tx.commit().await?;
     Ok(leave(&ctx))
 }
 
@@ -275,7 +279,7 @@ async fn test_clock(State(ctx): State<Ctx>, Checked(Json(body)): Checked<Json<Te
 async fn start_session(app: &App, google_sub: &str, name: &str, email: Option<&str>) -> Result<(HeaderName, String), Error> {
     let now = app.clock.now();
     let token = google::random_token();
-    let mut tx = app.db.begin().await?;
+    let mut tx = app.write().await?;
     let user: String = sqlx::query_scalar(
         "INSERT INTO users(id,google_sub,name,email,created_at) VALUES(?,?,?,?,?)
          ON CONFLICT(google_sub) DO UPDATE SET name=excluded.name, email=excluded.email RETURNING id",
