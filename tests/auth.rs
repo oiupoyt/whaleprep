@@ -1,14 +1,11 @@
 mod common;
 
-use std::sync::{Arc, Mutex};
-
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD as B64;
 use common::google::{fixture, forged_token, token};
 use common::{TestApp, set_cookie};
 use serde_json::{Value, json};
 use whaleprep::auth::safe_next;
-use whaleprep::google::Google;
 
 const DAY: i64 = 86_400_000;
 
@@ -17,7 +14,7 @@ fn location(r: &reqwest::Response) -> &str {
 }
 
 async fn google_sign_in(t: &TestApp, sub: &str, email: &str, next: &str) -> reqwest::Response {
-    t.post_form("/sign-in/google", &[("credential", &token(sub, email, "Asha")), ("next", next)]).await
+    t.sign_in(&token(sub, email, "Asha"), next).await
 }
 
 #[test]
@@ -76,13 +73,12 @@ async fn the_database_never_holds_the_token() {
 #[tokio::test]
 async fn forged_token_makes_no_session() {
     let t = common::spawn_with_google().await;
-    let r = t.post_form("/sign-in/google", &[("credential", &forged_token())]).await;
+    let r = t.sign_in(&forged_token(), "/").await;
     assert_eq!(r.status(), 401);
     assert!(set_cookie(&r, "wp").is_none());
     let page = r.text().await.unwrap();
     assert!(page.contains("Google could not confirm that account") && !page.contains("InvalidSignature"), "{page}");
     assert_eq!((t.count("sessions").await, t.count("users").await), (0, 0));
-    assert_eq!(t.post_form("/sign-in/google", &[]).await.status(), 401);
 }
 
 #[tokio::test]
@@ -90,7 +86,11 @@ async fn a_good_token_signs_in_and_goes_on() {
     let t = common::spawn_with_google().await;
     let r = google_sign_in(&t, "g1", "asha@example.com", "/papers?y=2024").await;
     assert_eq!((r.status().as_u16(), location(&r)), (303, "/papers?y=2024"));
-    let cookie = r.headers()["set-cookie"].to_str().unwrap();
+    let all = r.headers().get_all("set-cookie").iter().map(|cookie| cookie.to_str().unwrap());
+    let cookie = {
+        let mut all = all;
+        all.find(|cookie| cookie.starts_with("wp=")).unwrap()
+    };
     for part in ["HttpOnly", "SameSite=Lax", "Path=/", "Max-Age=7776000"] {
         assert!(cookie.split("; ").any(|p| p == part), "{part}: {cookie}");
     }
@@ -101,24 +101,27 @@ async fn a_good_token_signs_in_and_goes_on() {
 
 #[tokio::test]
 async fn the_cookie_is_secure_on_a_public_site() {
+    let token_url = common::google::stand_in().await;
     let t = common::start(
         |cfg| {
             cfg.origin = "https://prep.example".into();
             cfg.test_login = false;
         },
-        |app| app.google = Some(fixture("http://127.0.0.1:1")),
+        |app| app.google = Some(fixture(&token_url)),
     )
     .await;
-    let r = google_sign_in(&t, "g1", "asha@example.com", "/").await;
+    let going = t.go_to_google("/").await;
+    assert_eq!(going.part("redirect_uri"), "https://prep.example/sign-in/google/callback");
+    let r = t.come_back(&going, &format!("code={}", token("g1", "asha@example.com", "Asha"))).await;
     // The __Host- prefix stops a sibling site from planting these. It needs Secure and Path=/.
     let session = set_cookie(&r, "__Host-wp").expect("a prefixed session cookie");
     assert_eq!(t.with_cookie(&session).get("/api/me").await.status(), 200);
     let unprefixed = session.strip_prefix("__Host-").unwrap();
     assert_eq!(t.with_cookie(unprefixed).get("/api/me").await.status(), 401, "a planted cookie is ignored");
 
-    let page = t.get("/sign-in").await;
-    assert!(set_cookie(&page, "__Host-wp_google").is_some());
-    for cookie in r.headers().get_all("set-cookie").iter().chain(page.headers().get_all("set-cookie")) {
+    let gone = t.get("/sign-in/google").await;
+    assert!(going.cookie.starts_with("__Host-wp_google_"));
+    for cookie in r.headers().get_all("set-cookie").iter().chain(gone.headers().get_all("set-cookie")) {
         let cookie = cookie.to_str().unwrap();
         assert!(cookie.starts_with("__Host-") && cookie.contains("; Secure") && cookie.contains("; Path=/;"), "{cookie}");
     }
@@ -127,7 +130,11 @@ async fn the_cookie_is_secure_on_a_public_site() {
 #[tokio::test]
 async fn next_cannot_leave_the_site() {
     let t = common::spawn_with_google().await;
-    assert_eq!(location(&google_sign_in(&t, "g1", "a@example.com", "//evil.example").await), "/");
+    for next in ["//evil.example", "https://evil.example", &format!("/{}", "x".repeat(5_000))] {
+        assert_eq!(location(&google_sign_in(&t, "g1", "a@example.com", next).await), "/", "{next:.40}");
+    }
+    let page = t.get("/sign-in?next=//evil.example").await.text().await.unwrap();
+    assert!(page.contains(r#"href="/sign-in/google?next=%2F""#), "{page}");
 }
 
 #[tokio::test]
@@ -196,7 +203,7 @@ async fn sign_in_page_says_when_google_is_not_set_up() {
     let page = r.text().await.unwrap();
     assert!(page.contains("Sign-in is not set up yet"), "{page}");
     assert!(!page.contains("accounts.google.com") && !page.contains("email"), "{page}");
-    assert_eq!(t.post_form("/sign-in/google", &[("credential", "x")]).await.status(), 503);
+    assert_eq!(t.get("/sign-in/google").await.status(), 503);
     assert_eq!(t.get("/sign-in/google/callback?code=x&state=y").await.status(), 503);
 }
 
@@ -207,97 +214,121 @@ async fn signed_in_students_skip_the_sign_in_page() {
     assert_eq!((r.status().as_u16(), location(&r)), (303, "/papers"));
 }
 
-fn field(link: &str, name: &str) -> String {
-    link.split(&format!("{name}=")).nth(1).unwrap().split(['&', '"']).next().unwrap().to_string()
-}
-
-/// Opens the sign-in page and gives its flow cookie and the state in its Google link.
-async fn begin(t: &TestApp, next: &str) -> (String, String) {
-    let (cookie, page) = open_sign_in(t, next).await;
-    (cookie, field(&page, "state"))
-}
-
-async fn open_sign_in(t: &TestApp, next: &str) -> (String, String) {
-    let r = t.get(&format!("/sign-in?next={next}")).await;
-    let cookie = set_cookie(&r, "wp_google").expect("a flow cookie");
-    let page = r.text().await.unwrap();
-    assert!(page.contains(common::google::CLIENT_ID), "{page}");
-    (cookie, page)
-}
-
 #[tokio::test]
-async fn full_page_sign_in_needs_the_state_from_this_browser() {
+async fn the_sign_in_page_is_only_a_link() {
     let t = common::spawn_with_google().await;
-    let (cookie, state) = begin(&t, "/").await;
-    let path = format!("/sign-in/google/callback?code=x&state={state}");
-    assert_eq!(t.get(&path).await.status(), 400, "no cookie");
-    let (other, _) = begin(&t, "/").await;
-    assert_eq!(t.with_cookie(&other).get(&path).await.status(), 400, "another browser");
-    assert_eq!(t.with_cookie(&cookie).get("/sign-in/google/callback?code=x").await.status(), 400, "no state");
-    assert_eq!(t.with_cookie("wp_google=..").get("/sign-in/google/callback?code=x&state=").await.status(), 400, "blank state");
+    let r = t.get("/sign-in?next=/papers%3Fy=2024%26s=1").await;
+    assert!(r.headers().get("set-cookie").is_none(), "nothing can expire while the page is open");
+    let page = r.text().await.unwrap();
+    assert!(page.contains(r#"href="/sign-in/google?next=%2Fpapers%3Fy%3D2024%26s%3D1""#), "{page}");
+    assert!(!page.contains("accounts.google.com") && !page.contains(common::google::CLIENT_ID), "{page}");
+    // The popup used to post here.
+    assert_eq!(t.post_form("/sign-in/google", &[("credential", &token("g1", "a@b.c", "A"))]).await.status(), 404);
     assert_eq!(t.count("sessions").await, 0);
 }
 
-/// The app with a stand-in for Google's token address, and what was posted there.
-async fn with_token_server(status: u16) -> (TestApp, Arc<Mutex<String>>) {
-    let posted = Arc::new(Mutex::new(String::new()));
-    let seen = posted.clone();
-    let google = axum::Router::new().route(
-        "/token",
-        axum::routing::post(async move |body: String| {
-            *seen.lock().unwrap() = body;
-            let reply = json!({ "id_token": token("g1", "asha@example.com", "Asha") });
-            (axum::http::StatusCode::from_u16(status).unwrap(), axum::Json(reply))
-        }),
-    );
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let token_url = format!("http://{}/token", listener.local_addr().unwrap());
-    tokio::spawn(async move { axum::serve(listener, google).await.unwrap() });
-    (common::start(|_| {}, |app| app.google = Some(fixture(&token_url))).await, posted)
-}
-
 #[tokio::test]
-async fn full_page_sign_in_works() {
-    let (t, posted) = with_token_server(200).await;
-    let (cookie, page) = open_sign_in(&t, "/papers%3Fy=2024").await;
-    let state = field(&page, "state");
-    let r = t.with_cookie(&cookie).get(&format!("/sign-in/google/callback?code=good&state={state}")).await;
+async fn the_click_goes_to_google_and_back() {
+    let t = common::spawn_with_google().await;
+    let going = t.go_to_google("/papers?y=2024").await;
+    assert_eq!(going.url.as_str().split('?').next().unwrap(), "https://accounts.google.com/o/oauth2/v2/auth");
+    assert_eq!((going.part("client_id").as_str(), going.part("code_challenge_method").as_str()), (common::google::CLIENT_ID, "S256"));
+    let token = token("g-pkce", "asha@example.com", "Asha");
+    let r = t.come_back(&going, &format!("code={token}")).await;
     assert_eq!((r.status().as_u16(), location(&r)), (303, "/papers?y=2024"));
-    assert_eq!(set_cookie(&r, "wp_google").as_deref(), Some("wp_google="), "the state is spent");
-    let sent = posted.lock().unwrap().clone();
-    assert!(sent.contains("code=good") && sent.contains("sign-in%2Fgoogle%2Fcallback"), "{sent}");
-    assert_eq!(whaleprep::google::challenge(&field(&sent, "code_verifier")), field(&page, "code_challenge"));
+    let verifier = common::google::VERIFIERS.lock().unwrap()[&token].clone();
+    assert_eq!(whaleprep::google::challenge(&verifier), going.part("code_challenge"));
+    let name = going.cookie.split('=').next().unwrap();
+    assert_eq!(set_cookie(&r, name), Some(format!("{name}=")), "the state is spent");
     let c = t.with_cookie(&set_cookie(&r, "wp").unwrap());
     assert_eq!(c.get("/api/me").await.status(), 200);
+    // Reloading the last address, or clicking again, is no reason for an error.
+    assert_eq!(location(&c.get(&format!("/sign-in/google/callback?code=x&state={}", going.part("state"))).await), "/");
+    assert_eq!(location(&c.get("/sign-in/google?next=/you").await), "/you");
 }
 
 #[tokio::test]
-async fn googles_error_text_is_not_shown() {
+async fn two_tabs_can_sign_in_at_once() {
     let t = common::spawn_with_google().await;
-    let (cookie, state) = begin(&t, "/").await;
-    let r = t.with_cookie(&cookie).get(&format!("/sign-in/google/callback?error=call-0800-scam&state={state}")).await;
-    assert_eq!(r.status(), 400);
-    assert!(!r.text().await.unwrap().contains("0800"));
-}
-
-#[tokio::test]
-async fn google_being_down_is_said_plainly() {
-    let (failing, _) = with_token_server(500).await;
-    for t in [common::spawn_with_google().await, failing] {
-        let (cookie, state) = begin(&t, "/").await;
-        let r = t.with_cookie(&cookie).get(&format!("/sign-in/google/callback?code=x&state={state}")).await;
-        assert_eq!(r.status(), 503);
-        assert!(r.text().await.unwrap().contains("Google cannot be reached"));
+    let (one, two) = (t.go_to_google("/papers").await, t.go_to_google("/mistakes").await);
+    let both = format!("{}; {}", one.cookie, two.cookie);
+    for (tab, next) in [(&one, "/papers"), (&two, "/mistakes")] {
+        let path = format!("/sign-in/google/callback?state={}&code={}", tab.part("state"), token("g1", "asha@example.com", "Asha"));
+        let r = t.with_cookie(&both).get(&path).await;
+        assert_eq!((r.status().as_u16(), location(&r)), (303, next));
     }
 }
 
 #[tokio::test]
-async fn the_full_page_link_needs_a_client_secret() {
-    let t = common::start(|_| {}, |app| app.google = Some(Google::new(common::google::CLIENT_ID, ""))).await;
-    let r = t.get("/sign-in").await;
-    assert!(set_cookie(&r, "wp_google").is_none());
-    let page = r.text().await.unwrap();
-    assert!(page.contains("google-button") && !page.contains("oauth2"), "{page}");
+async fn clicks_that_never_came_back_do_not_pile_up() {
+    let t = common::spawn_with_google().await;
+    let click = async |cookies: &str| t.with_cookie(cookies).get("/sign-in/google").await.headers().get_all("set-cookie").iter().filter(|cookie| cookie.to_str().unwrap().contains("Max-Age=0")).count();
+    let waiting = |n: usize| (0..n).map(|i| format!("wp_google_{i}=x")).collect::<Vec<_>>().join("; ");
+    assert_eq!((click(&waiting(4)).await, click(&format!("theme=dark; {}", waiting(5))).await), (0, 5));
+}
+
+#[tokio::test]
+async fn coming_back_needs_the_state_from_this_browser() {
+    let t = common::spawn_with_google().await;
+    let (going, other) = (t.go_to_google("/").await, t.go_to_google("/").await);
+    let code = format!("code={}", token("g1", "asha@example.com", "Asha"));
+    let state = going.part("state");
+    let twisted = format!("{}{}", &state[..8], "A".repeat(state.len() - 8));
+    for (cookie, query) in [
+        ("", format!("{code}&state={state}")),
+        (other.cookie.as_str(), format!("{code}&state={state}")),
+        (going.cookie.as_str(), format!("{code}&state={twisted}")),
+        (going.cookie.as_str(), code.clone()),
+        (going.cookie.as_str(), format!("{code}&state=")),
+        (going.cookie.as_str(), format!("{code}&state=%C3%A9%C3%A9%C3%A9%C3%A9%C3%A9")),
+        ("wp_google_=..", format!("{code}&state=")),
+    ] {
+        let r = t.with_cookie(cookie).get(&format!("/sign-in/google/callback?{query}")).await;
+        assert_eq!(r.status(), 400, "{cookie} {query}");
+        assert!(r.text().await.unwrap().contains("This sign-in took too long, or it began in another browser."));
+    }
+    assert_eq!(t.count("sessions").await, 0);
+}
+
+#[tokio::test]
+async fn every_way_to_fail_has_its_own_words() {
+    let t = common::spawn_with_google().await;
+    let cases = [
+        ("error=access_denied", 200, "You did not finish signing in with Google. Nothing has changed."),
+        ("error=call-0800-scam", 400, "Google could not finish signing you in."),
+        ("", 400, "Google could not finish signing you in."),
+        ("code=status+400+invalid_grant", 400, "This sign-in took too long, or it began in another browser."),
+        ("code=status+401+invalid_client", 503, "Signing in is broken at the moment. That is our fault, not yours."),
+        ("code=status+400+redirect_uri_mismatch", 503, "Signing in is broken at the moment. That is our fault, not yours."),
+        ("code=status+500+x", 503, "Google cannot be reached right now."),
+        ("code=status+429+x", 503, "Google cannot be reached right now."),
+        ("code=not-a-token", 401, "Google could not confirm that account."),
+    ];
+    for (fields, status, words) in cases {
+        let going = t.go_to_google("/papers").await;
+        let r = t.come_back(&going, fields).await;
+        assert_eq!(r.status(), status, "{fields}");
+        let page = r.text().await.unwrap();
+        assert!(page.contains(words), "{fields}: {page}");
+        assert!(page.contains(r#"href="/sign-in/google?next=%2Fpapers""#), "{fields}: trying again still leads to the page asked for");
+        assert!(!page.contains("0800") && !page.contains("own words") && !page.contains("invalid"), "{fields}: {page}");
+    }
+    let r = t.sign_in(&common::google::unverified_token(), "/").await;
+    assert_eq!(r.status(), 401);
+    assert!(r.text().await.unwrap().contains("That Google account has no confirmed email address."));
+    assert_eq!((t.count("sessions").await, t.count("users").await), (0, 0));
+
+    let unreachable = common::start(|_| {}, |app| app.google = Some(fixture("http://127.0.0.1:1"))).await;
+    let r = unreachable.sign_in("x", "/").await;
+    assert_eq!(r.status(), 503);
+    assert!(r.text().await.unwrap().contains("Google cannot be reached right now."));
+}
+
+#[tokio::test]
+async fn sign_in_needs_the_client_secret() {
+    let t = common::spawn_with(|cfg| cfg.google_id = Some(common::google::CLIENT_ID.into())).await;
+    assert!(t.get("/sign-in").await.text().await.unwrap().contains("Sign-in is not set up yet"));
+    assert_eq!(t.get("/sign-in/google").await.status(), 503);
 }
 
 #[tokio::test]
@@ -339,7 +370,8 @@ async fn unreadable_requests_get_our_own_errors() {
         assert_eq!(r.status(), 422, "{kind} {body}");
         assert!(r.text().await.unwrap().contains("could not be read"));
     }
-    let r = send("/sign-in/google", "text/plain", "x").await;
+    // A form this time, on a page.
+    let r = t.login("Asha").await.post_text("/account/goal", "x").await;
     assert_eq!(r.status(), 422);
     assert!(r.text().await.unwrap().contains("<h1>"));
 }
@@ -365,7 +397,7 @@ async fn a_nested_token_header_does_not_stop_the_server() {
             assert!(layers > 5, "only {layers} layers fit");
             break;
         }
-        let r = t.post_form("/sign-in/google", &[("credential", &token)]).await;
+        let r = t.sign_in(&token, "/").await;
         assert_eq!(r.status(), 401, "{layers} layers, {} characters", token.len());
     }
     assert_eq!(t.get("/healthz").await.status(), 200);
@@ -407,7 +439,7 @@ async fn google_tokens_have_a_size_limit() {
     let t = common::spawn_with_google().await;
     let sign_in = async |name: usize| {
         let token = token("g1", "asha@example.com", &"a".repeat(name));
-        (token.len(), t.post_form("/sign-in/google", &[("credential", &token)]).await.status().as_u16())
+        (token.len(), t.sign_in(&token, "/").await.status().as_u16())
     };
     // Google's are normally under 2,000 characters.
     let (size, status) = sign_in(2_000).await;

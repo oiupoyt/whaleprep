@@ -73,25 +73,14 @@ async fn post_from_this_site_reaches_the_router() {
 }
 
 #[tokio::test]
-async fn only_sign_in_pages_may_load_google() {
+async fn no_page_may_load_anything_from_google() {
     let t = common::spawn_with_google().await;
-    for path in ["/", "/healthz", "/nope", "/static/favicon.png", "/api/nope", "/sign-in-later"] {
-        let policy = csp(&t.get(path).await);
-        assert!(policy.contains("default-src 'self'"), "{path}: {policy}");
-        assert!(!policy.contains("google") && !policy.contains("unsafe") && !policy.contains("data:"), "{path}: {policy}");
+    let strict = csp(&t.get("/").await);
+    assert!(strict.contains("default-src 'self'"), "{strict}");
+    assert!(!strict.contains("google") && !strict.contains("unsafe") && !strict.contains("data:"), "{strict}");
+    for path in ["/sign-in", "/sign-in/google", "/sign-in/google/callback", "/healthz", "/nope", "/static/favicon.png", "/api/nope"] {
+        assert_eq!(csp(&t.get(path).await), strict, "{path}");
     }
-    for path in ["/sign-in", "/sign-in/google/callback"] {
-        let policy = csp(&t.get(path).await);
-        assert_eq!(sources(&policy, "script-src"), " 'self' https://accounts.google.com/gsi/client", "{path}");
-        // Google's button puts a style element and a data: logo into the page.
-        assert!(sources(&policy, "style-src").contains("'unsafe-inline'") && sources(&policy, "img-src").contains("data:"), "{path}: {policy}");
-    }
-}
-
-#[tokio::test]
-async fn sign_in_page_stays_strict_without_google() {
-    let t = common::spawn().await;
-    assert_eq!(csp(&t.get("/sign-in").await), csp(&t.get("/").await));
 }
 
 /// On a shared computer, Back after signing out must not bring up the last student's pages.
@@ -158,7 +147,6 @@ async fn stats_site_is_allowed_and_loaded_when_set() {
         }
         assert!(r.text().await.unwrap().contains(r#"src="https://stats.example/count.js""#), "{path}");
     }
-    assert!(csp(&t.get("/sign-in").await).contains("https://accounts.google.com/gsi/client"));
 }
 
 #[tokio::test]

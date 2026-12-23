@@ -1,14 +1,8 @@
-// Google Identity Services.
+// Sign-in with Google, by the authorization-code flow with PKCE.
 //
-// Two paths end at the same place:
-//   1. The button popup hands the browser an ID token, posted to /sign-in/google.
-//   2. Where a popup is blocked (in-app browsers, hardened settings) the page falls back
-//      to the authorization-code + PKCE redirect, which returns the same ID token.
-//
-// Both carry a token this module verifies before anything is trusted. The signature is
-// checked against Google's published keys and the audience, issuer and expiry must all
-// match this deployment. A token that fails any of that is rejected here, not in the
-// browser.
+// The browser goes to Google's page and comes back with a code. The server swaps the code for an ID
+// token and verifies it before trusting anything in it: the signature against Google's published keys,
+// and the audience, issuer and expiry against this deployment.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -52,7 +46,15 @@ impl Claims {
 /// Why a sign-in failed. The text is for the log only.
 #[derive(Debug)]
 pub enum Fault {
+    /// Google did not answer, or was too busy.
     Unreachable(String),
+    /// The code was too old, or used before.
+    Expired(String),
+    /// Google does not accept this site's id, secret or address.
+    Misconfigured(String),
+    /// The account has no email address that Google has confirmed.
+    Unconfirmed(String),
+    /// The token is not one to trust.
     Refused(String),
 }
 
@@ -97,15 +99,8 @@ impl Google {
         }
     }
 
-    pub fn client_id(&self) -> &str {
-        &self.client_id
-    }
-
-    /// Where the full-page flow starts, or `None` without the client secret that finishes it.
-    pub fn sign_in_url(&self, state: &str, verifier: &str, redirect_uri: &str) -> Option<String> {
-        if self.client_secret.is_empty() {
-            return None;
-        }
+    /// Google's page for signing in.
+    pub fn sign_in_url(&self, state: &str, verifier: &str, redirect_uri: &str) -> String {
         let query = serde_urlencoded::to_string([
             ("client_id", self.client_id.as_str()),
             ("redirect_uri", redirect_uri),
@@ -117,7 +112,7 @@ impl Google {
             ("state", state),
         ])
         .expect("pairs of strings always encode");
-        Some(format!("{SIGN_IN_URL}?{query}"))
+        format!("{SIGN_IN_URL}?{query}")
     }
 
     async fn jwks(&self) -> anyhow::Result<Vec<(String, DecodingKey)>> {
@@ -166,39 +161,34 @@ impl Google {
             .map(|(_, key)| key)
             .ok_or_else(|| refused("no published key has the id in that token"))?;
         let claims = decode_claims(id_token, key, &self.client_id).map_err(Fault::Refused)?;
-        usable_account(&claims).map_err(Fault::Refused)?;
+        usable_account(&claims).map_err(Fault::Unconfirmed)?;
         Ok(claims)
     }
 
     /// Authorization-code redemption, used by the redirect fallback.
     pub async fn exchange_code(&self, code: &str, verifier: &str, redirect_uri: &str) -> Result<Claims, Fault> {
-        let mut form = vec![
-            ("code", code.to_string()),
-            ("client_id", self.client_id.clone()),
-            ("code_verifier", verifier.to_string()),
-            ("redirect_uri", redirect_uri.to_string()),
-            ("grant_type", "authorization_code".to_string()),
+        let form = [
+            ("code", code),
+            ("client_id", &self.client_id),
+            ("client_secret", &self.client_secret),
+            ("code_verifier", verifier),
+            ("redirect_uri", redirect_uri),
+            ("grant_type", "authorization_code"),
         ];
-        if !self.client_secret.is_empty() {
-            form.push(("client_secret", self.client_secret.clone()));
+        let unreachable = |e: reqwest::Error| Fault::Unreachable(e.to_string());
+        let reply = self.http.post(&self.token_url).form(&form).send().await.map_err(unreachable)?;
+        let status = reply.status();
+        let body = reply.bytes().await.map_err(unreachable)?;
+        if status.is_server_error() || status.as_u16() == 429 {
+            return Err(Fault::Unreachable(format!("the token address answered {status}")));
         }
-        let res: TokenResponse = self
-            .http
-            .post(&self.token_url)
-            .form(&form)
-            .send()
-            .await
-            .map_err(|e| Fault::Unreachable(e.to_string()))?
-            .error_for_status()
-            .map_err(|e| match e.status() {
-                Some(status) if status.is_server_error() => Fault::Unreachable(e.to_string()),
-                _ => Fault::Refused(format!("code exchange: {e}")),
-            })?
-            .json()
-            .await
-            .map_err(|e| Fault::Refused(format!("unexpected reply: {e}")))?;
-        if let Some(err) = res.error {
-            return Err(Fault::Refused(err.error_description.unwrap_or(err.error)));
+        let res: TokenResponse = serde_json::from_slice(&body).map_err(|e| Fault::Refused(format!("unexpected reply, {status}: {e}")))?;
+        if let Some(error) = res.error {
+            let why = format!("{error}: {}", res.error_description.unwrap_or_default());
+            return Err(match error.as_str() {
+                "invalid_grant" => Fault::Expired(why),
+                _ => Fault::Misconfigured(why),
+            });
         }
         self.verify(&res.id_token).await
     }
@@ -269,14 +259,7 @@ struct Jwk {
 struct TokenResponse {
     #[serde(default)]
     id_token: String,
-    #[serde(default)]
-    error: Option<TokenError>,
-}
-
-#[derive(Deserialize)]
-struct TokenError {
-    error: String,
-    #[serde(default)]
+    error: Option<String>,
     error_description: Option<String>,
 }
 
