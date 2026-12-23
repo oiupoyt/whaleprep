@@ -50,7 +50,8 @@ LETTERS = "ABCD"
 
 
 def pytest_generate_tests(metafunc):
-    if "width" in metafunc.fixturenames:
+    chosen = any("width" in m.args[0] for m in metafunc.definition.iter_markers("parametrize"))
+    if "width" in metafunc.fixturenames and not chosen:
         metafunc.parametrize("width", WIDTHS)
 
 

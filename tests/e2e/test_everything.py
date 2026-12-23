@@ -10,7 +10,7 @@ from playwright.sync_api import expect
 from real import BINARY, RealSite
 
 pytestmark = pytest.mark.skipif(not BINARY, reason="needs the real server: set WHALEPREP_BIN")
-CHECKS = (Path(__file__).parent / "checks.js").read_text()
+CHECKS = (Path(__file__).parent / "checks.js").read_text().split("\n", 1)[1]  # past its opening comment
 WIDTHS, THEMES = [390, 820, 1440], ["light", "dark"]
 
 
@@ -52,7 +52,7 @@ class Visitor:
         self.page.wait_for_timeout(250)
         self.problems += [f"{what}: {p}" for p in self.page.evaluate(CHECKS)]
         self.problems += [f"{what}: {p}" for p in self.unnamed()]
-        self.links |= set(self.page.evaluate("[...document.querySelectorAll('a[href]')].map(a => a.href.split('#')[0])"))
+        self.links |= set(self.page.evaluate("[...document.querySelectorAll('a[href]')].filter(a => !a.getAttribute('href').startsWith('#')).map(a => a.href.split('#')[0])"))
 
     def unnamed(self):
         """What a screen reader would call each control, from the browser's own accessibility tree."""
@@ -106,7 +106,7 @@ def test_visitor_pages(site, browser, width, theme):
     v.go("/no-such-page"); v.check("missing page")
     v.expected = "\0"
     follow(v)
-    assert v.problems == []
+    report(v)
 
 
 @pytest.mark.parametrize("theme", THEMES)
@@ -115,7 +115,9 @@ def test_student_pages(site, browser, width, theme):
     v = Visitor(site, browser, width, theme, name=f"Student {width} {theme}")
     page = v.page
     v.go("/", "#welcome"); v.check("first visit")
+    v.expected = "422"
     page.click("text=Continue"); page.wait_for_selector("[role=alert]"); v.check("first visit, nothing picked")
+    v.expected = "\0"
     welcome(v)
     v.go("/mistakes"); v.check("mistakes, none yet")
     v.go("/papers"); v.check("papers, none taken")
@@ -146,6 +148,12 @@ def test_student_pages(site, browser, width, theme):
         page.click("[data-do=map]"); v.check("exam, all questions"); page.click("[data-do=close-map]")
     page.locator(".exam-map .pal button").last.dispatch_event("click"); v.check("exam, last question")
     page.click("[data-do=next]"); page.wait_for_selector("#submit-dialog[open]"); v.check("exam, submitting")
+    page.click("[data-do=stay]")
+    for key in ("mark", "back"): page.locator(f"[data-do={key}]").click()
+    page.locator(".opt").first.click() if page.locator(".opt").count() else page.locator(".q-number input").fill("7")
+    page.locator("[data-do=mark]").click()
+    if page.locator("[data-do=map]").is_visible(): page.click("[data-do=map]")
+    v.check("exam, marked questions")
     result = v.finish_exam(path)
     v.go(result, "[data-questions] details"); v.check("result")
     for i in range(4): page.locator("[data-questions] summary").nth(i).click()
@@ -156,7 +164,11 @@ def test_student_pages(site, browser, width, theme):
     v.go("/you"); v.check("you")
     page.click("text=Delete my account"); v.check("you, deleting")
     follow(v)
-    assert still_open and v.problems == []
+    assert still_open
+    report(v)
+
+
+def report(v): assert not v.problems, "\n" + "\n".join(dict.fromkeys(v.problems))
 
 
 def follow(v):
@@ -204,13 +216,20 @@ def test_every_control_does_something(site, browser, width):
             before, asked = page.url, []
             listen = lambda r: asked.append(r.url)
             page.on("request", listen)
-            page.locator(f"[data-try='{i}']").click()
+            control = page.locator(f"[data-try='{i}']")
+            kind = control.evaluate("e => e.type")
+            # A box to type in or a list has to be used, not only clicked.
+            if kind == "select-one": control.select_option(index=0); control.press("Tab")
+            elif kind in ("number", "text") and control.is_editable(): control.fill("7"); control.press("Tab")
+            else: control.click()
             page.wait_for_timeout(250)
             page.remove_listener("request", listen)
             tried += 1
             if not (asked or page.url != before or page.evaluate("(window.happened || ['left']).length")): dead.append(f"{path}: {name}")
     print(f"{tried} controls tried at {width} px")
-    assert dead == [] and tried > 60 and v.problems == []
+    assert not dead, "\n".join(dead)
+    assert tried > 60
+    report(v)
 
 
 @pytest.mark.parametrize("width", [390, 1440])

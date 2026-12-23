@@ -6,11 +6,29 @@
   const lum = c => { const [r, g, b] = c.slice(0, 3).map(v => v / 255).map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
-  // Every colour that can be behind an element: one, or each stop of a gradient.
+  // The colours of a linear gradient behind a box, taken at its four corners.
+  const gradient = (host, image, box) => {
+    const [, inner] = image.match(/^linear-gradient\((.*)\)$/s) || [], area = host.getBoundingClientRect();
+    if (!inner) throw new Error(`cannot read ${image}`);
+    const parts = inner.split(/,(?![^(]*\))/).map(x => x.trim()), named = { 'to top': 0, 'to right': 90, 'to bottom': 180, 'to left': 270 };
+    const turned = /deg|^to /.test(parts[0]) ? parts.shift() : 'to bottom', angle = (named[turned] ?? parseFloat(turned)) * Math.PI / 180;
+    const dx = Math.sin(angle), dy = -Math.cos(angle), length = Math.abs(area.width * dx) + Math.abs(area.height * dy);
+    const stops = parts.map((x, i) => { const at = x.replace(/rgba?\([^)]*\)/, '').trim(); return { c: parse(x.match(/rgba?\([^)]*\)/)[0]), t: at.endsWith('px') ? parseFloat(at) / length : at ? parseFloat(at) / 100 : i / (parts.length - 1) }; });
+    const at = (x, y) => {
+      const t = ((x - area.left - area.width / 2) * dx + (y - area.top - area.height / 2) * dy) / length + 0.5, i = stops.findIndex(s => s.t > t);
+      if (i <= 0) return stops.at(i).c;
+      const a = stops[i - 1], b = stops[i], f = (t - a.t) / (b.t - a.t);
+      return a.c.map((v, k) => v + (b.c[k] - v) * f);
+    };
+    return [[box.left, box.top], [box.right, box.top], [box.left, box.bottom], [box.right, box.bottom]].map(p => at(...p));
+  };
+  const textBox = el => { const r = document.createRange(); r.selectNodeContents(el); const b = r.getBoundingClientRect(); return b.width ? b : el.getBoundingClientRect(); };
+
+  // Every colour behind an element's text: one, or several where there is a gradient.
   const behind = el => {
     const layers = [];
     for (let e = el; e; e = e.parentElement) {
-      const s = getComputedStyle(e), stops = s.backgroundImage.includes('gradient') ? s.backgroundImage.match(/rgba?\([^)]+\)/g).map(parse) : null;
+      const s = getComputedStyle(e), stops = s.backgroundImage.includes('gradient') ? gradient(e, s.backgroundImage, textBox(el)) : null;
       if (stops) { layers.push(stops); if (stops.every(c => c[3] === 1)) break; }
       const c = parse(s.backgroundColor);
       if (c[3] > 0) { layers.push([c]); if (c[3] === 1) break; }
