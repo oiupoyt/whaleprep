@@ -1,0 +1,232 @@
+"""The exam screen. The first twelve tests are the plan's."""
+from playwright.sync_api import expect
+
+
+def test_reload_keeps_clock(exam): exam.wait(3); before = exam.seconds_left(); exam.page.reload(); assert exam.seconds_left() <= before
+def test_slow_link_keeps_last_choice(exam): exam.slow(800); exam.pick("A"); exam.pick("C"); exam.expect_status("Saved"); assert exam.stored() == "C"
+def test_rejected_save_is_honest(exam): exam.fail_saves(429); exam.pick("B"); exam.expect_status("Kept on this device")
+def test_offline_then_back(exam):
+    exam.offline(True); [exam.answer_and_next("A") for _ in range(5)]; exam.offline(False); exam.expect_status("Saved"); assert exam.stored_count() == 5
+def test_time_up_submits_without_asking(exam): exam.jump_to_deadline(); exam.page.wait_for_url("**/result/**"); assert exam.dialogs == []
+def test_wake_after_deadline(exam): exam.sleep_past_deadline(); exam.page.wait_for_url("**/result/**")
+def test_expired_session_keeps_answers(exam): exam.drop_session(); exam.pick("D"); exam.expect_status("Sign in again"); exam.sign_in_again(); exam.expect_status("Saved"); assert exam.stored() == "D"
+def test_two_tabs(exam): other = exam.second_tab(); exam.pick("A"); other.pick("C"); assert exam.stored() == "C"
+def test_missing_figure(exam): exam.break_figures(); exam.open_question_with_figure(); exam.expect_text("Figure did not load")
+def test_keyboard(exam): exam.press("3"); exam.press("ArrowRight"); assert exam.question_number() == 2 and exam.stored(1) == "C"
+def test_mark_and_next(exam): exam.click("Mark for review"); assert exam.palette(1) == "marked"
+def test_no_sideways_scroll(exam, width): assert exam.page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def sideways(page): return page.evaluate("document.documentElement.scrollWidth - innerWidth")
+
+
+def test_every_question_fits(exam, width):
+    for n in [2, 3, 4, 5, 21, 25, 75]:
+        exam.go(n)
+        exam.page.wait_for_timeout(60)
+        assert sideways(exam.page) <= 0, n
+    assert exam.page.evaluate("Math.min(...[...document.querySelectorAll('.exam-buttons .btn')].map(b => b.offsetHeight).filter(Boolean))") >= 44
+
+
+def test_options_are_big_targets(exam, width):
+    assert min(b["height"] for b in [o.bounding_box() for o in exam.page.locator(".opt").all()]) >= 48
+
+
+def test_both_tabs_show_the_later_answer(exam):
+    other = exam.second_tab()
+    exam.pick("A")
+    expect(other.page.locator(".opt[data-value=A]")).to_have_attribute("aria-pressed", "true")
+    other.pick("C")
+    expect(exam.page.locator(".opt[data-value=C]")).to_have_attribute("aria-pressed", "true")
+    assert exam.stored() == "C"
+
+
+def test_newer_answer_from_another_device_is_shown(exam):
+    exam.server.rows["100"] = {"value": "D", "marked": False, "ms": 0, "seq": exam.server.now() + 3_600_000}
+    exam.pick("A")
+    expect(exam.page.locator(".opt[data-value=D]")).to_have_attribute("aria-pressed", "true")
+    exam.expect_status("Saved")
+    exam.pick("B")
+    assert exam.stored() == "B"
+
+
+def test_answers_survive_closing_the_page_offline(exam):
+    exam.fail_saves(500)
+    exam.pick("B")
+    exam.expect_status("Kept on this device")
+    exam.tabs.remove(exam.page)
+    exam.page.close()
+    exam.page = exam.new_page()
+    expect(exam.page.locator(".opt[data-value=B]")).to_have_attribute("aria-pressed", "true")
+    assert exam.stored() == "B"
+
+
+def test_figure_can_be_loaded_again(exam):
+    exam.break_figures()
+    exam.open_question_with_figure()
+    exam.expect_text("Figure did not load")
+    exam.mend_figures()
+    exam.click("Try again")
+    expect(exam.page.locator(".figure-gone")).to_have_count(0)
+    assert exam.page.evaluate("[...document.querySelectorAll('.q img')].every(i => !i.hidden)")
+
+
+def test_reload_returns_to_the_same_question(exam):
+    exam.go(30)
+    exam.page.reload()
+    exam.page.wait_for_selector(".q")
+    assert exam.question_number() == 30
+
+
+def test_number_answers(exam):
+    exam.go(21)
+    box = exam.page.locator(".q-number input")
+    assert box.get_attribute("inputmode") == "decimal"
+    box.type("-")
+    exam.expect_text("Not a number yet")
+    box.type("3,5")
+    assert exam.stored(21) == "-3.5"
+    exam.click("Change sign")
+    exam.expect_status("Saved")
+    exam.wait(0.6)
+    assert exam.stored(21) == "3.5"
+    exam.click("Clear answer")
+    exam.wait(0.6)
+    assert exam.stored(21) == "" and box.input_value() == ""
+
+
+def test_typing_a_number_goes_to_the_box(exam):
+    exam.go(21)
+    exam.press("4"); exam.press("2")
+    assert exam.stored(21) == "42"
+
+
+def test_a_sixth_number_is_stopped_with_a_reason(exam):
+    exam.server.num_max = 2
+    exam.page.reload()
+    exam.page.wait_for_selector(".q")
+    for n in (21, 22):
+        exam.go(n)
+        exam.page.locator(".q-number input").fill("7")
+    exam.go(23)
+    exam.expect_text("You have answered 2 of these in Physics. Clear one first.")
+    assert not exam.page.locator(".q-number input").is_editable()
+    exam.go(46)
+    assert exam.page.locator(".q-number input").is_editable()
+
+
+def test_unscored_question_says_so(exam):
+    exam.go(25)
+    exam.expect_text("Not marked")
+
+
+def test_submit_lists_what_is_left(exam, width):
+    exam.pick("A")
+    exam.click("Mark for review")
+    if width < 1440: exam.click("All questions")
+    exam.click("Submit paper")
+    exam.expect_text("74 not answered")
+    exam.expect_text("1 marked for review")
+    exam.page.get_by_role("button", name="Go to question 7", exact=True).click()
+    assert exam.question_number() == 7
+    if width < 1440: exam.click("All questions")
+    exam.click("Submit paper")
+    exam.page.locator("#submit-dialog [data-do=send]").click()
+    exam.page.wait_for_url("**/result/**")
+    assert exam.server.rows["100"]["value"] == "A" and exam.dialogs == []
+
+
+def test_submit_offline_keeps_the_paper_open(exam):
+    exam.pick("A")
+    exam.expect_status("Saved")
+    exam.offline(True)
+    exam.click("Submit paper")
+    send = exam.page.locator("#submit-dialog [data-do=send]")
+    send.click()
+    exam.expect_text("Could not reach WhalePrep")
+    exam.offline(False)
+    send.click()
+    exam.page.wait_for_url("**/result/**")
+
+
+def test_last_answer_before_the_deadline_is_sent(exam):
+    exam.pick("B")
+    exam.jump_to_deadline()
+    exam.page.wait_for_url("**/result/**")
+    assert exam.server.rows["100"]["value"] == "B"
+
+
+def test_changed_device_clock_does_not_end_the_paper(exam):
+    exam.page.evaluate("const real = Date.now; Date.now = () => real() + 4 * 3600e3")
+    exam.wait(1.5)
+    assert "/exam/" in exam.page.url and exam.seconds_left() > 10_000
+    assert not exam.server.submitted
+
+
+def test_going_back_after_the_end_does_not_reopen_it(exam):
+    exam.jump_to_deadline()
+    exam.page.wait_for_url("**/result/**")
+    exam.page.goto(f"{exam.server.origin}/exam/a1")
+    assert "/result/" in exam.page.url
+
+
+def test_map_on_a_phone_closes_with_escape(browser, exam):
+    exam.page.set_viewport_size({"width": 390, "height": 844})
+    exam.click("All questions")
+    expect(exam.page.get_by_role("dialog", name="All questions")).to_be_visible()
+    exam.press("Escape")
+    expect(exam.page.locator("#exam-map")).to_be_hidden()
+    assert exam.page.evaluate("document.activeElement.dataset.do") == "map"
+
+
+def test_palette_groups(exam):
+    assert exam.page.locator(".exam-groups h3").all_inner_texts() == ["Physics", "Chemistry", "Maths"]
+
+
+def test_submit_buttons_stay_in_view(exam, width):
+    if width < 1440: exam.click("All questions")
+    exam.click("Submit paper")
+    box = exam.page.locator("#submit-dialog [data-do=send]").bounding_box()
+    assert box["y"] + box["height"] <= exam.page.viewport_size["height"]
+
+
+def almost_over(exam):
+    exam.server.advance(exam.server.deadline - exam.server.now() - 2500)
+    exam.wake()
+    exam.wait(0.5)
+
+
+def test_time_up_offline_waits_for_the_connection(exam):
+    almost_over(exam)
+    exam.offline(True)
+    exam.pick("C")
+    expect(exam.page.get_by_role("dialog", name="Time is up")).to_be_visible(timeout=6000)
+    exam.expect_text("Could not reach WhalePrep")
+    exam.press("Escape")
+    expect(exam.page.get_by_role("dialog", name="Time is up")).to_be_visible()
+    exam.offline(False)
+    exam.page.wait_for_url("**/result/**")
+    assert exam.server.rows["100"]["value"] == "C"
+
+
+def test_time_up_signed_out_offers_sign_in(exam):
+    almost_over(exam)
+    exam.drop_session()
+    expect(exam.page.get_by_role("dialog", name="Time is up").get_by_role("link", name="Sign in again")).to_be_visible(timeout=8000)
+    exam.sign_in_again()
+    exam.page.wait_for_url("**/result/**")
+
+
+def test_answers_that_came_too_late_are_counted_for_the_result_page(exam):
+    exam.offline(True)
+    exam.pick("A")
+    exam.server.advance(exam.server.deadline - exam.server.now() + 60_000)
+    exam.offline(False)
+    exam.page.wait_for_url("**/result/**")
+    assert exam.page.evaluate("JSON.parse(sessionStorage.getItem('wp-exam-late'))") == {"attempt": "a1", "late": 1}
+
+
+def test_time_is_spoken_once(exam):
+    exam.server.advance(exam.server.deadline - exam.server.now() - 5 * 60_000 - 1500)
+    exam.wake()
+    expect(exam.page.locator("[data-say]")).to_have_text("5 minutes left", timeout=5000)

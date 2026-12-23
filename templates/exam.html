@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/exam.css">{% endblock %}
+{% block shell %}{% endblock %}
+{% block main %}
+<script type="application/json" id="exam-data">{{ data|json|safe }}</script>
+<noscript><p class="notice bad"><b>This paper needs JavaScript.</b> Turn it on in your browser settings and reload the page. The clock is running.</p></noscript>
+<div class="exam" id="exam">
+  <header class="exam-bar">
+    <p class="exam-name"><strong class="exam-title">{{ title }}</strong><strong class="exam-at" data-at></strong><span class="exam-status" data-status></span></p>
+    <p class="exam-clock"><span class="hidden">Time left</span> <span role="timer" data-clock></span></p>
+  </header>
+  <div class="exam-body">
+    <div class="exam-alert" role="alert" data-alert></div>
+    <div data-question></div>
+  </div>
+  <div class="exam-buttons">
+    <button type="button" class="btn" data-do="mark" aria-pressed="false">Mark for review</button>
+    <button type="button" class="btn exam-open" data-do="map">All questions</button>
+    <button type="button" class="btn exam-clear" data-do="clear">Clear answer</button>
+    <button type="button" class="btn exam-back" data-do="back">Back</button>
+    <button type="button" class="btn btn-solid exam-next" data-do="next">Save and next</button>
+  </div>
+  <aside class="exam-map" id="exam-map" aria-label="All questions" tabindex="-1">
+    <div class="exam-map-head"><h2>All questions</h2><button type="button" class="btn" data-do="close-map">Close</button></div>
+    <div class="exam-groups" data-groups></div>
+    <div class="exam-map-foot">
+      <ul class="exam-key"><li><i class="answered"></i>Answered</li><li><i></i>Not answered</li><li><i class="marked"></i>Marked</li><li><i class="marked answered"></i>Marked and answered</li></ul>
+      <button type="button" class="btn btn-wide" data-do="submit">Submit paper</button>
+    </div>
+  </aside>
+  <p class="hidden" aria-live="polite" data-say></p>
+</div>
+<dialog class="exam-dialog" id="submit-dialog" aria-labelledby="submit-title">
+  <h2 id="submit-title">Submit this paper?</h2>
+  <p>You cannot change answers after this.</p>
+  <div data-review></div>
+  <p class="notice bad" role="alert" data-submit-error hidden></p>
+  <div class="btns"><button type="button" class="btn" data-do="stay">Keep working</button><button type="button" class="btn btn-main" data-do="send">Submit paper</button></div>
+</dialog>
+<dialog class="exam-dialog" id="over-dialog" aria-labelledby="over-title">
+  <h2 id="over-title" tabindex="-1">Time is up</h2>
+  <p role="status" data-over></p>
+  <p data-over-sign-in hidden><a class="btn btn-main" data-sign-in>Sign in again</a></p>
+</dialog>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/exam.js"></script>{% endblock %}
