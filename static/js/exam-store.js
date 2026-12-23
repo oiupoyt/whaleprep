@@ -2,7 +2,7 @@
 // The rule everything here serves: status() is 'saved' only when the server has confirmed what is on screen.
 
 const RETRY = [1000, 2000, 4000, 8000, 15000];
-const timers = { set: (f, ms) => { const t = setTimeout(f, ms); t.unref?.(); return t; }, clear: clearTimeout };
+const timers = { set: (f, ms) => { const t = setTimeout(f, ms); t.unref?.(); return t; }, clear: t => clearTimeout(t) };
 
 // send(items, { final }) -> { status, body }; a throw counts as offline.
 // load() -> the server's answers, read only when it holds a newer one than ours.

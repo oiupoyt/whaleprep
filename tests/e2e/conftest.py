@@ -1,7 +1,8 @@
 import pytest
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
-from mock import Site
+from mock import ROOT, Site
+from mock_exam import ATTEMPT, ExamSite
 
 
 @pytest.fixture(scope="session")
@@ -38,3 +39,87 @@ def tab(browser, site):
     for c in contexts:
         c.close()
     assert problems == []
+
+
+WIDTHS = [390, 820, 1440]
+LETTERS = "ABCD"
+
+
+def pytest_generate_tests(metafunc):
+    if "width" in metafunc.fixturenames:
+        metafunc.parametrize("width", WIDTHS)
+
+
+class Exam:
+    """What a student does in the exam, so the tests read as steps."""
+
+    def __init__(self, server, context):
+        self.server, self.context, self.tabs, self.dialogs, self.problems = server, context, [], [], []
+        self.page = self.new_page()
+
+    def new_page(self):
+        page = self.context.new_page()
+        page.on("dialog", lambda d: (self.dialogs.append(d.message), d.accept()))
+        page.on("pageerror", lambda e: self.problems.append(str(e)))
+        page.on("console", lambda m: self.problems.append(m.text) if m.type == "error" and "Failed to load resource" not in m.text else None)
+        page.goto(f"{self.server.origin}/exam/{ATTEMPT}")
+        page.wait_for_selector(".q")
+        self.tabs.append(page)
+        return page
+
+    def second_tab(self):
+        other = object.__new__(Exam)
+        other.__dict__ = {**self.__dict__}
+        other.page = self.new_page()
+        return other
+
+    # Doing
+    def wait(self, seconds): self.page.wait_for_timeout(seconds * 1000)
+    def pick(self, letter): self.page.click(f".opt[data-value={letter}]")
+    def press(self, key): self.page.keyboard.press(key)
+    def click(self, name): self.page.get_by_role("button", name=name, exact=True).first.click()
+    def answer_and_next(self, letter): self.pick(letter); self.click("Save and next")
+    def go(self, number):
+        if self.page.locator("[data-do=map]").is_visible(): self.click("All questions")
+        self.page.locator(".exam-map .pal button").nth(number - 1).click()
+    def wake(self): self.page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+
+    # Things going wrong
+    def slow(self, ms): self.page.route("**/api/**", lambda r: (self.page.wait_for_timeout(ms), r.continue_()))
+    def fail_saves(self, status): self.page.route("**/api/**", lambda r: r.fulfill(status=status, json={}))
+    def offline(self, on): self.context.set_offline(on)
+    def break_figures(self): self.page.route("**/static/qimg/**", lambda r: r.abort()); self.page.reload(); self.page.wait_for_selector(".q")
+    def mend_figures(self):
+        self.page.unroute("**/static/qimg/**")
+        self.page.route("**/static/qimg/**", lambda r: r.fulfill(path=str(ROOT / "static/whale.webp")))
+    def open_question_with_figure(self): self.go(3)
+    def jump_to_deadline(self): self.server.advance(self.server.deadline - self.server.now() + 500); self.wake()
+    def sleep_past_deadline(self): self.server.advance(self.server.deadline - self.server.now() + 600_000); self.wake()
+    def drop_session(self): self.server.signed_in = False
+    def sign_in_again(self): self.server.signed_in = True
+
+    # Looking
+    def seconds_left(self):
+        h, m, s = self.page.locator("[data-clock]").inner_text().split(":")
+        return int(h) * 3600 + int(m) * 60 + int(s)
+    def expect_status(self, text): expect(self.page.locator("[data-status]")).to_have_text(text, timeout=8000)
+    def expect_text(self, text): expect(self.page.get_by_text(text).first).to_be_visible(timeout=8000)
+    def question_number(self): return int(self.page.locator(".q-name").inner_text().split(",")[0].split()[1])
+    def palette(self, number): return self.page.locator(".exam-map .pal button").nth(number - 1).get_attribute("data-state")
+    def stored(self, number=1):
+        for t in self.tabs: expect(t.locator("[data-status]")).to_have_text("Saved", timeout=8000)
+        return self.server.rows[str(self.server.questions[number - 1]["id"])]["value"]
+    def stored_count(self): return sum(r["value"] != "" for r in self.server.rows.values())
+
+
+@pytest.fixture
+def exam(browser, request):
+    server = ExamSite()
+    width = request.getfixturevalue("width") if "width" in request.fixturenames else 1440
+    context = browser.new_context(viewport={"width": width, "height": 844 if width < 900 else 900})
+    context.route("**/static/qimg/**", lambda r: r.fulfill(path=str(ROOT / "static/whale.webp")))
+    e = Exam(server, context)
+    yield e
+    context.close()
+    server.close()
+    assert e.problems == []
