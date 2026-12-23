@@ -1,5 +1,6 @@
 """The exam screen. The first twelve tests are the plan's. With WHALEPREP_BIN set they run on the real server."""
 from playwright.sync_api import expect
+from real import BINARY
 
 
 def test_reload_keeps_clock(exam): exam.wait(3); before = exam.seconds_left(); exam.page.reload(); assert exam.seconds_left() <= before
@@ -223,7 +224,10 @@ def test_answers_that_came_too_late_are_counted_for_the_result_page(exam):
     exam.server.advance(exam.server.deadline - exam.server.now() + 60_000)
     exam.offline(False)
     exam.page.wait_for_url("**/result/**")
-    assert exam.page.evaluate("JSON.parse(sessionStorage.getItem('wp-exam-late'))") == {"attempt": exam.server.attempt, "late": 1}
+    if BINARY:
+        exam.expect_text("1 answer did not reach us in time, so it does not count.")
+    else:
+        assert exam.page.evaluate("JSON.parse(sessionStorage.getItem('wp-exam-late'))") == {"attempt": exam.server.attempt, "late": 1}
 
 
 def test_time_is_spoken_once(exam):

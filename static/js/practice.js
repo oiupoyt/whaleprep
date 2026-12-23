@@ -86,12 +86,14 @@ async function feedback(q, fresh) {
   if (back) extra.push(make('p', {}, back));
   const drawn = reveal(card, a, ...extra);
   if (!a.right && a.try_id) card.append(reasons(a));
-  const verdict = await drawn;
-  if (!fresh || mine !== card) return;
-  // The picked option is now disabled, so the keyboard would otherwise be left nowhere. Moving here also reads the result out.
+  if (!fresh) return;
+  // The picked option is now disabled, so the keyboard would otherwise be left nowhere. Moving here also reads the
+  // result out. It happens before the maths is drawn, which can take a moment.
   const box = $('[data-feedback]', card);
-  box.setAttribute('role', 'group'); box.setAttribute('aria-label', `${verdict} ${back}`.trim()); box.tabIndex = -1;
-  box.focus({ preventScroll: true }); box.scrollIntoView({ block: 'nearest' });
+  box.setAttribute('role', 'group'); box.setAttribute('aria-label', `${$('b', box).textContent} ${back}`.trim()); box.tabIndex = -1;
+  box.focus({ preventScroll: true });
+  await drawn;
+  if (mine === card) box.scrollIntoView({ block: 'nearest' });
 }
 
 // ---- Moving through ----

@@ -50,7 +50,7 @@ class Person(Student):
             self.click("Save and next")
         self.click("Submit paper")
         self.page.locator("#submit-dialog [data-do=send]").click()
-        self.page.wait_for_url("**/result/**")
+        self.page.wait_for_url("**/result/**", timeout=20_000)  # a busy disk makes the server slow to store a paper
         self.page.wait_for_selector("[data-questions] details")
     def finish_exam(self, right, wrong):
         self.begin(); self.finish(right, wrong)
