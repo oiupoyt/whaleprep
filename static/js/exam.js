@@ -1,20 +1,12 @@
 // The exam page. Answers live in exam-store.js, time in exam-clock.js; this file draws and listens.
 import { createStore } from './exam-store.js';
 import { createClock, show, notice } from './exam-clock.js';
-import { renderMath } from './math.js';
+import { make, tidy, rich, optionButtons, numberBox, drawMaths } from './question.js';
 
 const $ = (sel, from = document) => from.querySelector(sel);
 const readData = doc => JSON.parse($('#exam-data', doc).textContent);
 const data = readData(document), { questions } = data, api = `/api/attempts/${data.attempt}/`;
 const body = $('.exam-body'), slot = $('[data-question]'), map = $('#exam-map'), submitBox = $('#submit-dialog'), overBox = $('#over-dialog');
-const LETTERS = ['A', 'B', 'C', 'D'];
-
-function make(tag, props = {}, ...children) {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) if (k in e) e[k] = v; else e.setAttribute(k, v);
-  e.append(...children);
-  return e;
-}
 
 // ---- Clock and store ----
 
@@ -126,9 +118,6 @@ overBox.addEventListener('cancel', e => e.preventDefault());
 const cards = new Map();
 let at = Math.max(0, questions.findIndex(q => `#q${q.id}` === location.hash)), since = performance.now();
 
-const isNumber = v => /^-?(\d+(\.\d+)?|\.\d+)$/.test(v);
-// Phone keyboards differ: some type a comma for the point, or a long minus.
-const tidy = v => v.trim().replace(',', '.').replace(/[\u2212\u2013]/g, '-').replace(/^\+/, '').replace(/\.$/, '').replace(/^(-?)\./, '$10.');
 const answered = q => store.get(q.id).value !== '';
 const nums = subject => questions.filter(q => q.kind === 'num' && q.subject === subject && answered(q)).length;
 const full = q => q.kind === 'num' && data.num_max != null && !answered(q) && nums(q.subject) >= data.num_max;
@@ -144,64 +133,23 @@ function answer(value) {
   store.set(questions[at].id, { value });
 }
 
-// Bank HTML is cleaned by the server. Parsing it apart from the page means nothing loads before we listen for failures.
-function rich(html, className, card, name) {
-  const e = make('div', { className: `rich ${className}` });
-  e.append(...new DOMParser().parseFromString(html, 'text/html').body.childNodes);
-  for (const img of e.querySelectorAll('img')) {
-    if (!img.alt) img.alt = `Figure for ${name}`;
-    img.addEventListener('error', () => {
-      if (img.hidden) return;
-      img.hidden = true;
-      img.after(make('span', { className: 'figure-gone' }, 'Figure did not load'));
-      $('[data-figures]', card).hidden = false;
-    });
-  }
-  return e;
-}
-
-function retryFigures(card) {
-  $('[data-figures]', card).hidden = true;
-  for (const gone of card.querySelectorAll('.figure-gone')) {
-    const img = gone.previousElementSibling, url = new URL(img.src);
-    url.searchParams.set('again', Date.now());
-    gone.remove(); img.hidden = false; img.src = url.href;
-  }
-}
-
 function build(q, i) {
-  const card = make('article', { className: 'q' }), name = `question ${i + 1}`;
-  const head = make('h1', { className: 'q-name', id: `name-${q.id}`, tabIndex: -1 }, `Question ${i + 1}, ${q.subject}`);
-  if (!q.scored) head.append(make('span', { className: 'tag' }, 'Not marked'));
-  const again = make('button', { type: 'button', className: 'btn' }, 'Try again');
-  again.addEventListener('click', () => retryFigures(card));
-  const figures = make('p', { className: 'notice bad', hidden: true, 'data-figures': '' }, make('b', {}, 'Figure did not load. '), 'Check your connection. ', again);
-  card.append(head, figures);
-  card.append(rich(q.stem, 'q-stem', card, name));
-  if (!q.scored) card.append(make('p', { className: 'mute' }, 'The answer to this question could not be checked, so it does not count towards your score.'));
-  if (q.kind === 'mcq') {
-    const group = make('div', { className: 'opts', role: 'group', 'aria-labelledby': `name-${q.id}` });
-    q.options.forEach((html, n) => {
-      const text = make('span'), b = make('button', { type: 'button', className: 'opt', 'data-value': LETTERS[n] }, make('i', {}, String(n + 1)), text);
-      text.append(rich(html, '', card, `answer ${n + 1}`));
-      b.addEventListener('click', () => answer(LETTERS[n]));
-      group.append(b);
-    });
-    card.append(group, make('p', { className: 'q-keys' }, 'Keyboard: 1 to 4 picks an answer, arrow keys move.'));
-  } else {
-    const input = make('input', { type: 'text', id: `num-${q.id}`, inputMode: 'decimal', autocomplete: 'off', maxLength: 20, 'aria-describedby': `help-${q.id}`, enterKeyHint: 'done' });
-    const sign = make('button', { type: 'button', className: 'btn', 'aria-label': 'Change sign' }, '+/\u2212');
-    const change = () => { const v = tidy(input.value); answer(isNumber(v) ? v : ''); drawAnswer(); };
-    input.addEventListener('input', change);
-    input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); });
-    sign.addEventListener('click', () => {
-      if (input.readOnly) return;
-      const v = input.value.trim().replace(/^[\u2212\u2013]/, '-');
-      input.value = v.startsWith('-') ? v.slice(1) : `-${v}`; change(); input.focus();
-    });
-    card.append(make('div', { className: 'q-number' }, make('label', { htmlFor: input.id }, 'Your answer'), input, sign, make('small', { id: `help-${q.id}`, role: 'status' })));
-    card.append(make('p', { className: 'q-keys' }, 'Keyboard: type the number, then press Enter. Arrow keys move.'));
+  const card = make('article', { className: 'q', 'data-card': '' }), name = `name-${q.id}`;
+  const head = make('h1', { className: 'q-name', id: name, tabIndex: -1 }, `Question ${i + 1}, ${q.subject}`);
+  card.append(head, rich(q.stem, 'q-stem', `question ${i + 1}`));
+  if (!q.scored) {
+    head.append(make('span', { className: 'tag' }, 'Not marked'));
+    card.append(make('p', { className: 'mute' }, 'The answer to this question could not be checked, so it does not count towards your score.'));
   }
+  const number = q.kind === 'num';
+  if (number) {
+    const box = numberBox(q.id, v => { answer(v); drawAnswer(); }), input = $('input', box);
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); });
+    card.append(box);
+  } else card.append(optionButtons(q.options, name, answer));
+  card.append(
+    make('button', { type: 'button', className: 'btn q-clear', 'data-do': 'clear' }, 'Clear answer'),
+    make('p', { className: 'q-keys' }, number ? 'Keyboard: type the number, then press Enter. Arrow keys move.' : 'Keyboard: 1 to 4 picks an answer, arrow keys move.'));
   return card;
 }
 
@@ -220,7 +168,7 @@ function drawAnswer() {
     if (help.textContent !== text) help.textContent = text;
   }
   $('[data-do=mark]').setAttribute('aria-pressed', a.marked);
-  $('[data-do=clear]').setAttribute('aria-disabled', !a.value && !input?.value);
+  document.querySelectorAll('[data-do=clear]').forEach(b => b.setAttribute('aria-disabled', !a.value && !input?.value));
   $('[data-do=back]').setAttribute('aria-disabled', at === 0);
   $('[data-do=next]').textContent = at === questions.length - 1 ? 'Review and submit' : 'Save and next';
 }
@@ -243,18 +191,11 @@ async function open(i, focus = false) {
   if (focus) $('.q-name', card).focus(); else if (settled) say(`Question ${i + 1}, ${q.subject}`);
   if (!card.dataset.maths) {
     card.dataset.maths = '1';
-    if (!await renderMath(card)) { card.dataset.maths = ''; mathsFailed(card); }
+    await drawMaths(card);
   }
   settle();
 }
 function settle() { settled = true; body.classList.remove('settling'); }
-function mathsFailed(card) {
-  if ($('[data-maths-help]', card)) return;
-  const again = make('button', { type: 'button', className: 'btn' }, 'Try again');
-  const box = make('p', { className: 'notice bad', 'data-maths-help': '' }, make('b', {}, 'Maths did not load, so it shows as code. '), again);
-  again.addEventListener('click', async () => { if (await renderMath(card)) { box.remove(); card.dataset.maths = '1'; } });
-  $('.q-name', card).after(box);
-}
 
 // ---- Question map ----
 

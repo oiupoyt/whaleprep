@@ -230,3 +230,13 @@ def test_time_is_spoken_once(exam):
     exam.server.advance(exam.server.deadline - exam.server.now() - 5 * 60_000 - 1500)
     exam.wake()
     expect(exam.page.locator("[data-say]")).to_have_text("5 minutes left", timeout=5000)
+
+
+def test_phone_buttons_take_two_rows(exam):
+    exam.page.set_viewport_size({"width": 390, "height": 844})
+    assert exam.page.locator(".exam-buttons").bounding_box()["height"] <= 140
+    exam.pick("A")
+    exam.click("Clear answer")
+    exam.expect_status("Saved")
+    exam.wait(0.6)
+    assert exam.stored() == ""

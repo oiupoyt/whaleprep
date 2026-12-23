@@ -143,19 +143,31 @@ function lighthouse(g, x, y, s) {
   el(p, 'rect', { x: -7.5, y: -39.5, width: 15, height: 2.5, class: 'roof' });
 }
 
+function drawArt(g, id, stage, R) {
+  const art = el(g, 'g', { class: 'isle-art' }), Y = R * 0.52, k = (id * 1.37) % 6.2832;
+  const shape = (scale, dy, c) => el(art, 'path', { d: coast(R, Y, k, scale, dy), class: c });
+  if (stage === 0) { shape(1.18, 0, 'reef'); shape(0.85, 0, 'reef-top'); } else {
+    shape(1.5, 8, 'shoal'); shape(1.26, 8, 'shallow'); shape(1.09, 8, 'surf'); shape(1, 7, 'cliff'); shape(1, 0, 'beach');
+    if (stage > 1) { shape(0.76, 0, 'grass-edge'); shape(0.76, -5, 'grass'); }
+    if (stage === 1) palm(art, R * 0.15, 2, R / 42);
+    if (stage === 2) { palm(art, -R * 0.32, -3, R / 46, true); palm(art, R * 0.2, 2, R / 40); }
+    if (stage >= 3) { hill(art, -R * 0.16, -3, R * 0.42, R * 0.62); if (id % 2) hill(art, R * 0.22, 1, R * 0.3, R * 0.38); palm(art, -R * 0.5, 4, R / 56, true); }
+    if (stage === 3) palm(art, R * 0.38, 3, R / 46);
+    if (stage === 4) lighthouse(art, R * 0.36, 1, R / 48);
+  }
+}
+
+// One island on its own, to show what a stage looks like.
+export function drawStage(svg, stage) {
+  svg.setAttribute('viewBox', '-72 -62 144 112');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.classList.add('sea-art');
+  drawArt(svg, 3, stage, 44);
+}
+
 function drawIsland(svg, o, s, font, line) {
   const g = el(svg, 'g', { class: `isle stage-${s.stage}`, transform: `translate(${s.x} ${s.y})` });
-  const art = el(g, 'g', { class: 'isle-art' }), R = s.r, Y = R * 0.52, k = (o.unit_id * 1.37) % 6.2832;
-  const shape = (scale, dy, c) => el(art, 'path', { d: coast(R, Y, k, scale, dy), class: c });
-  if (s.stage === 0) { shape(1.18, 0, 'reef'); shape(0.85, 0, 'reef-top'); } else {
-    shape(1.5, 8, 'shoal'); shape(1.26, 8, 'shallow'); shape(1.09, 8, 'surf'); shape(1, 7, 'cliff'); shape(1, 0, 'beach');
-    if (s.stage > 1) { shape(0.76, 0, 'grass-edge'); shape(0.76, -5, 'grass'); }
-    if (s.stage === 1) palm(art, R * 0.15, 2, R / 42);
-    if (s.stage === 2) { palm(art, -R * 0.32, -3, R / 46, true); palm(art, R * 0.2, 2, R / 40); }
-    if (s.stage >= 3) { hill(art, -R * 0.16, -3, R * 0.42, R * 0.62); if (o.unit_id % 2) hill(art, R * 0.22, 1, R * 0.3, R * 0.38); palm(art, -R * 0.5, 4, R / 56, true); }
-    if (s.stage === 3) palm(art, R * 0.38, 3, R / 46);
-    if (s.stage === 4) lighthouse(art, R * 0.36, 1, R / 48);
-  }
+  drawArt(g, o.unit_id, s.stage, s.r);
   const l = s.label, t = el(g, 'g', { class: 'isle-label', transform: `translate(${l.x - s.x} ${l.y - s.y})` });
   el(t, 'rect', { width: l.w, height: l.h });
   l.lines.forEach((text, i) => el(t, 'text', { x: l.w / 2, y: 2 + line * (i + 0.76), 'text-anchor': 'middle', 'font-size': font }, text));
@@ -202,7 +214,7 @@ export function renderSea(svg, { islands, current, next, layout, onPick, selecte
   svg.classList.add('sea-art');
 
   const to = index(next), at = index(current) < 0 ? Math.max(to, 0) : index(current);
-  const spot = islands.length ? berth(plan, at, to < 0 ? at : to) : null;
+  const spot = islands.length && (to >= 0 || index(current) >= 0) ? berth(plan, at, to < 0 ? at : to) : null;
   drawWaves(svg, plan, spot);
   legs(plan.stops, plan.width).forEach((d, i) => {
     const gold = to >= 0 && i >= Math.min(at, to) && i < Math.max(at, to);
@@ -239,7 +251,7 @@ export function renderSea(svg, { islands, current, next, layout, onPick, selecte
   select(selected);
   refocus();
   drawn.set(svg, { layout, spot, current: islands[at]?.unit_id, stages: new Map(islands.map(o => [o.unit_id, o.stage || 0])) });
-  return { select, plan, at, to };
+  return { select, plan, at, to, spot };
 }
 
 export function renderList(host, { islands, current, next, onPick, subject = '', selected = next ?? current }) {
@@ -270,13 +282,14 @@ const recall = () => { try { return localStorage.getItem(VIEW); } catch { return
 const remember = v => { try { localStorage.setItem(VIEW, v); } catch { /* storage is off; the switch still works for this visit */ } };
 
 // The whole panel: heading, lit count, map or list switch, and the scrolling sea.
-// Options are those of renderSea plus `subject` and `level`, the heading level (1 unless set).
+// Options are those of renderSea plus `subject`, `level` (the heading level, 1 unless set) and `tools` (an element for the heading row).
 export function mountSea(host, options) {
   let o = options, layout = null, map = null, list = recall() === 'list';
   host.classList.add('sea');
   host.replaceChildren();
   const head = html(host, 'div', { className: 'sea-head' }), words = html(head, 'div', {});
   const title = html(words, `h${o.level || 1}`, { className: 'sea-title' }), count = html(words, 'p', { className: 'sea-count' });
+  if (o.tools) { head.classList.add('with-tools'); head.append(o.tools); }
   const flip = html(head, 'button', { type: 'button', className: 'btn sea-switch' });
   const scroller = html(host, 'div', { className: 'sea-scroll' }), frame = html(scroller, 'div', { className: 'sea-frame' });
   const svg = el(frame, 'svg', {}), table = html(host, 'div', { className: 'sea-list' });
@@ -285,10 +298,14 @@ export function mountSea(host, options) {
   // Opens at the student's island, with the next stop in view as well when both fit.
   const centre = () => {
     const p = map?.plan, here = p?.stops[map.at];
-    if (!here) return;
+    if (!here || (map.to < 0 && !map.spot)) { scroller.scrollTop = 0; return; }
     const scale = svg.clientWidth / p.width, room = scroller.clientHeight, ends = [here, p.stops[map.to] || here];
     const top = Math.min(...ends.map(s => s.body.y)) * scale, bottom = Math.max(...ends.map(s => s.label.y + s.label.h)) * scale;
     scroller.scrollTop = bottom - top < room - 20 ? (top + bottom - room) / 2 : here.y * scale - room / 2;
+  };
+  const centreList = () => {
+    const row = table.querySelector('[aria-pressed="true"]')?.getBoundingClientRect(), box = table.getBoundingClientRect();
+    table.scrollTop = row ? table.scrollTop + row.top - box.top - box.height / 2 : 0;
   };
   const draw = () => { map = renderSea(svg, { ...o, layout, onPick: pick }); };
   const show = () => {
@@ -305,16 +322,18 @@ export function mountSea(host, options) {
     const want = o.layout || seaLayoutFor(scroller.clientWidth);
     if (want !== layout) { layout = want; draw(); centre(); }
   };
-  flip.addEventListener('click', () => { list = !list; remember(list ? 'list' : 'map'); show(); fit(); if (!list) centre(); });
+  flip.addEventListener('click', () => { list = !list; remember(list ? 'list' : 'map'); show(); fit(); if (list) centreList(); else centre(); });
   const watch = new ResizeObserver(fit);
   watch.observe(host);
   show(); fit();
+  if (list) centreList();
   return {
     update(changes) {
       const moved = ['current', 'next'].some(k => k in changes && changes[k] !== o[k]);
       o = { ...o, ...(moved && { selected: undefined }), ...changes };
       show();
-      if (layout) { draw(); if (moved && !list) centre(); }
+      if (layout) draw();
+      if (moved) { if (list) centreList(); else centre(); }
     },
     destroy() { watch.disconnect(); },
   };
