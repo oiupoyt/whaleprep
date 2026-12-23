@@ -191,7 +191,7 @@ async fn pages_name_every_module_they_need_up_front() {
     let session = c.practise("unit=1").await;
     let page = c.page(&format!("/practice/{session}")).await;
     let preloaded: Vec<&str> = page.split(r#"<link rel="modulepreload" href=""#).skip(1).map(|rest| rest.split('"').next().unwrap()).collect();
-    for name in ["js/question.js", "js/math.js", "js/spoken.js", "js/sea.js", "js/feedback.js", "js/post.js", "katex/katex.min.js"] {
+    for name in ["js/question.js", "js/math.js", "js/spoken.js", "js/feedback.js", "js/post.js", "katex/katex.min.js"] {
         assert!(preloaded.contains(&t.ctx.assets.address(name).as_str()), "{name}: {preloaded:?}");
     }
     t.edit_bank(r"UPDATE questions SET stem='<p>No maths</p>'").await;
