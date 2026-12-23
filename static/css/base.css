@@ -134,12 +134,12 @@ main:focus { outline: 0; }
 .theme svg { display: block; width: 24px; height: 24px; fill: currentColor; }
 .when-dark, [data-theme="dark"] .when-light { display: none; }
 [data-theme="dark"] .when-dark { display: inline; }
-.tabs { position: fixed; z-index: 10; inset: auto 0 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding-bottom: env(safe-area-inset-bottom); background: var(--nav); }
+.tabs { position: fixed; z-index: 10; inset: auto 0 var(--inset-unused); display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding-bottom: var(--inset-most); background: var(--nav); }
 .tabs a { display: block; padding: 15px 4px; font-weight: 600; font-size: 17px; line-height: 1.3; text-align: center; text-decoration: none; color: var(--nav-ink); }
 .tabs a[aria-current] { background: var(--nav-on); }
 .tabs a:focus-visible { outline-color: var(--nav-focus); outline-offset: -5px; }
 .tabs .desk { display: none; }
-.app.member { padding-bottom: calc(52px + env(safe-area-inset-bottom)); }
+.app.member { padding-bottom: calc(52px + var(--inset-most)); }
 @media (prefers-color-scheme: dark) {
   [data-theme="auto"] .when-light { display: none; }
   [data-theme="auto"] .when-dark { display: inline; }

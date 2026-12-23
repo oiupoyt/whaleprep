@@ -95,8 +95,7 @@ def load(browser, cookies, url, before=None):
         page.add_init_script(WATCH)
         page.goto(at)
         page.wait_for_load_state("networkidle")
-        page.wait_for_timeout(1500)
-        page.wait_for_load_state("networkidle")
+        page.wait_for_timeout(1500 if at == url else 5000)  # a student looks at the home page for a few seconds
         result = page.evaluate(READ)
         page.close()
     context.close()

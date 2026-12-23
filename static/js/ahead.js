@@ -13,9 +13,8 @@ const files = [
 async function fetchAhead() {
   // Pages with questions have fetched all this themselves, and some students ask their phone to save data.
   if (document.querySelector('.exam, .practice') || navigator.connection?.saveData) return;
-  for (const file of files) {
-    try { await (await fetch(file, { priority: 'low' })).arrayBuffer(); } catch { return; } // offline; the next page tries again
-  }
+  // Offline is fine: the next page tries again.
+  await Promise.all(files.map(async file => (await fetch(file, { priority: 'low' })).arrayBuffer())).catch(() => {});
 }
 if (document.readyState === 'complete') setTimeout(fetchAhead, 800);
 else addEventListener('load', () => setTimeout(fetchAhead, 800));

@@ -36,6 +36,16 @@
   --google-type: var(--text); /* Google asks for its own font on its button: use "Google Sans" here if a review insists */
 }
 
+/* Bars at the bottom of a phone. The gesture area's inset (env) changes while the browser's own bar slides in or out. A bar
+   whose padding followed it would change size in mid-scroll and make the page jump. So bars always have room for the
+   largest inset, and are pushed down by whatever part of it is not in use. */
+:root {
+  --inset-most: env(safe-area-max-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --inset-unused: calc(env(safe-area-inset-bottom, 0px) - var(--inset-most)); /* zero or negative */
+}
+/* Safari does not know the largest inset. On iPhones it is 34px. */
+@supports (-webkit-touch-callout: none) { :root { --inset-most: env(safe-area-max-inset-bottom, 34px); } }
+
 [data-theme="dark"] {
   color-scheme: dark;
   --page: #061c2b; --panel: #0b2a3e; --quiet: #0f3349; --chip: #174a60;

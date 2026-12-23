@@ -120,7 +120,6 @@
   .builder-hard .picks { display: flex; gap: 0 24px; min-height: 54px; align-items: center; }
   .you legend { font-size: 30px; }
   .builder-hard .mute { display: none; }
-  .builder-set > .builder-new { grid-column: auto; align-self: start; min-height: 54px; margin-top: 27px; }
   .builder-years { order: 1; }
   .builder-years .picks { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
   .builder-foot { bottom: 0; grid-column: 1 / -1; margin: 0 -40px -48px; padding: 14px 40px; flex-wrap: nowrap; }
@@ -143,6 +142,7 @@
   .papers-parts { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 3fr); gap: 56px; align-items: start; }
   .result-top { grid-template-columns: minmax(0, 3fr) minmax(0, 5fr) minmax(0, 5fr); }
   .builder-years .picks { grid-template-columns: repeat(12, 1fr); }
+  .builder-set > .builder-new { grid-column: auto; align-self: start; min-height: 54px; margin-top: 27px; }
   .builder .subjects { gap: 24px; font-size: 17px; }
 }
 @media (min-width: 1700px) {
