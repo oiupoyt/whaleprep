@@ -1,0 +1,86 @@
+/* Every colour on the site. Nothing outside this file names one. */
+:root, [data-theme="light"] {
+  color-scheme: light;
+  /* Named colours from the spec */
+  --abyss: #06283d; --deep: #0b5388; --shallows: #bdeceb; --foam: #f1fafa;
+  --sand: #f7e2ac; --sun: #ffc93c; --palm: #1d7a50; --coral: #b23a22;
+
+  /* What they are used for */
+  --page: #f1fafa; --panel: #ffffff; --quiet: #f1fafa; --chip: #bdeceb;
+  --ink: #06283d; --mute: #41606f; --link: #0b5388;
+  --line: #bdeceb; --edge: #9fd3d8; --strong-edge: #06283d; --field-edge: #41606f;
+  --on-sun: #06283d; --sun-hover: #ffd666;
+  --solid: #0b5388; --solid-hover: #084270; --on-solid: #ffffff;
+  --pick: #bdeceb; --pick-edge: #06283d;
+  --good: #1d7a50; --good-back: #def4e7; --bad: #b23a22; --bad-back: #ffe3dc;
+  --note: #f7e2ac; --on-note: #06283d;
+  --nav: #06283d; --nav-on: #0b5388; --nav-ink: #ffffff; --bar: #ffffff; --plate: #ffffff;
+  --focus: #0b5388; --nav-focus: #ffc93c;
+
+  /* The sea by day */
+  --sea-top: #a5e3e2; --sea-mid: #5cc3cb; --sea-low: #2490b0;
+  --sea-ink: #06283d; --sea-focus: #06283d; --sea-veil: rgb(255 255 255 / 0);
+  --sea-tag: #ffffff; --sea-tag-dim: #cfeaf0; --sea-tag-hot: #bdeceb; --sea-tag-ink: #06283d;
+  --sea-foam: #ffffff; --sea-shallow: #c8f4ee; --sea-reef: #ffffff; --reef-alpha: 0.24; --wave-alpha: 0.55; --route-alpha: 0.9;
+  --isle-beach: #f7e2ac; --isle-cliff: #d3a862; --isle-grass: #48b083; --isle-grass-edge: #1f7250;
+  --isle-hill: #2d8c65; --isle-hill-light: #5cc093; --isle-trunk: #9a6a3c;
+  --isle-leaf: #2a8a62; --isle-leaf-light: #48b083; --isle-leaf-dark: #1f7250;
+  --lit-tower: #ffffff; --lit-stripe: #e4573d; --lit-roof: #06283d; --lit-beam: #ffe9a3; --beam-alpha: 0.75;
+  --wake: #ffffff; --wake-alpha: 0.55; --whale-edge: rgb(255 255 255 / 0);
+}
+
+:root {
+  --head: "Jost", "Futura", "Century Gothic", system-ui, sans-serif;
+  --text: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #061c2b; --panel: #0b2a3e; --quiet: #0f3349; --chip: #174a60;
+  --ink: #e8f6f6; --mute: #a3c2cc; --link: #8fd8e6;
+  --line: #1f4c62; --edge: #3e7288; --strong-edge: #a3c2cc; --field-edge: #7fa5b3;
+  --solid: #13649f; --solid-hover: #0b5388;
+  --pick: #14506b; --pick-edge: #bdeceb;
+  --good: #6fd3a1; --good-back: #0f3f30; --bad: #ff9c84; --bad-back: #4a211c;
+  --note: #3a3524; --on-note: #f7e2ac;
+  --nav: #03131e; --nav-on: #0b5388; --bar: #0b2a3e;
+  --focus: #ffc93c; --nav-focus: #ffc93c;
+
+  /* The same sea at night */
+  --sea-top: #0f4a63; --sea-mid: #0a3650; --sea-low: #052233;
+  --sea-ink: #e8f6f6; --sea-focus: #ffc93c;
+  --sea-tag: #22586f; --sea-tag-dim: #103f57; --sea-tag-hot: #2d6c86; --sea-tag-ink: #e8f6f6;
+  --sea-foam: #8fc4cf; --sea-shallow: #2f7d92; --sea-reef: #8fd8e6; --reef-alpha: 0.2; --wave-alpha: 0.3; --route-alpha: 0.6;
+  --isle-beach: #b5a67e; --isle-cliff: #75643f; --isle-grass: #2c7a5c; --isle-grass-edge: #134a37;
+  --isle-hill: #1b6048; --isle-hill-light: #3c9271; --isle-trunk: #6e4f31;
+  --isle-leaf: #1f6f50; --isle-leaf-light: #338a68; --isle-leaf-dark: #134f3b;
+  --lit-tower: #f1fafa; --lit-roof: #03131e; --beam-alpha: 0.92;
+  --wake: #bdeceb; --wake-alpha: 0.4; --whale-edge: #bdeceb;
+}
+
+/* Keep this the same as the block above; a test compares them. */
+@media (prefers-color-scheme: dark) {
+  [data-theme="auto"] {
+    color-scheme: dark;
+    --page: #061c2b; --panel: #0b2a3e; --quiet: #0f3349; --chip: #174a60;
+    --ink: #e8f6f6; --mute: #a3c2cc; --link: #8fd8e6;
+    --line: #1f4c62; --edge: #3e7288; --strong-edge: #a3c2cc; --field-edge: #7fa5b3;
+    --solid: #13649f; --solid-hover: #0b5388;
+    --pick: #14506b; --pick-edge: #bdeceb;
+    --good: #6fd3a1; --good-back: #0f3f30; --bad: #ff9c84; --bad-back: #4a211c;
+    --note: #3a3524; --on-note: #f7e2ac;
+    --nav: #03131e; --nav-on: #0b5388; --bar: #0b2a3e;
+    --focus: #ffc93c; --nav-focus: #ffc93c;
+
+    /* The same sea at night */
+    --sea-top: #0f4a63; --sea-mid: #0a3650; --sea-low: #052233;
+    --sea-ink: #e8f6f6; --sea-focus: #ffc93c;
+    --sea-tag: #22586f; --sea-tag-dim: #103f57; --sea-tag-hot: #2d6c86; --sea-tag-ink: #e8f6f6;
+    --sea-foam: #8fc4cf; --sea-shallow: #2f7d92; --sea-reef: #8fd8e6; --reef-alpha: 0.2; --wave-alpha: 0.3; --route-alpha: 0.6;
+    --isle-beach: #b5a67e; --isle-cliff: #75643f; --isle-grass: #2c7a5c; --isle-grass-edge: #134a37;
+    --isle-hill: #1b6048; --isle-hill-light: #3c9271; --isle-trunk: #6e4f31;
+    --isle-leaf: #1f6f50; --isle-leaf-light: #338a68; --isle-leaf-dark: #134f3b;
+    --lit-tower: #f1fafa; --lit-roof: #03131e; --beam-alpha: 0.92;
+    --wake: #bdeceb; --wake-alpha: 0.4; --whale-edge: #bdeceb;
+  }
+}
