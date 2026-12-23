@@ -3,7 +3,7 @@ import json
 import pytest
 
 import official
-from official import KeyError_, check, parse_key
+from official import KeyError_, check, overrule, parse_key
 
 
 def page(head, subjects, per_subject, numerical, start=1001):
@@ -129,3 +129,17 @@ def test_committed_keys_are_complete():
     keys = json.loads(official.OFFICIAL.read_text())["papers"]
     for paper, key in keys.items():
         assert {subject: len(values) for subject, values in key.items()} == dict.fromkeys(("Maths", "Physics", "Chemistry"), 5 if paper.startswith("2025") else 10), paper
+
+
+def test_a_disputed_value_becomes_unsure_with_its_reason():
+    out = overrule(agreed(a="5.6", b="7"), {"a": "Solved from scratch: 5.67."})
+    assert out == {"a": {"value": None, "status": "unsure", "read": "5.6", "note": "Solved from scratch: 5.67."},
+                   "b": {"value": "7", "status": "agreed"}}
+
+
+def test_every_disputed_value_is_unsure_in_the_committed_answers():
+    answers = json.loads((official.HERE / "numeric_answers.json").read_text())
+    disputed = json.loads(official.DISPUTED.read_text())
+    assert len(disputed) == 5
+    for sid, reason in disputed.items():
+        assert answers[sid]["status"] == "unsure" and answers[sid]["note"] == reason

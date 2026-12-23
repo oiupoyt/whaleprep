@@ -20,6 +20,7 @@ from numeric import collect, merge, same
 
 HERE = Path(__file__).resolve().parent
 OFFICIAL = HERE / "official_numericals.json"
+DISPUTED = HERE / "numeric_disputed.json"  # agreed values a later check rejected, with the reason
 
 NTA = "https://nta.ac.in/Download/Notice/"
 CDN = "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/"
@@ -112,6 +113,11 @@ def check(merged, where, papers):
     return out, report
 
 
+def overrule(answers, disputed):
+    """Make each disputed value unsure, keeping what was read and why it was rejected."""
+    return answers | {sid: {"value": None, "status": "unsure", "read": answers[sid]["value"], "note": reason} for sid, reason in disputed.items()}
+
+
 def papers_of(source):
     """{source_id: ("2024-04-08 1", subject)} for questions in a dated paper."""
     out = {}
@@ -134,8 +140,9 @@ def apply(folder, out):
     where = papers_of(read_source())
     merged = merge(collect(folder, "a"), collect(folder, "b"))
     checked, report = check(merged, where, json.loads(OFFICIAL.read_text())["papers"])
+    checked = overrule(checked, json.loads(DISPUTED.read_text()))
     out.write_text(json.dumps(checked, indent=0) + "\n")
-    print("agreed:", sum(a["status"] == "agreed" for a in merged.values()), "after the key check:", sum(a["status"] == "agreed" for a in checked.values()))
+    print("agreed:", sum(a["status"] == "agreed" for a in merged.values()), "after the key check and disputes:", sum(a["status"] == "agreed" for a in checked.values()))
     for (year, result), n in sorted(Counter((where[i][0][:4], r) for i, r in report.items()).items()): print(year, result, n)
 
 

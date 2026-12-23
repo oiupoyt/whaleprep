@@ -6744,8 +6744,10 @@
 "status": "agreed"
 },
 "Dah43PgzkZABWneNm1jgy2xukf6jbc66": {
-"value": "10553",
-"status": "agreed"
+"value": null,
+"status": "unsure",
+"read": "10553",
+"note": "Solved from scratch in the 2020 check: 10553.14. The solution gives 10553, and the expected rounding is unclear."
 },
 "Dics8KboHjma5GXxTc7k9k2k5dzypss": {
 "value": null,
@@ -6936,8 +6938,10 @@
 "status": "agreed"
 },
 "JFRS6Oi3mT4XfdvGVi7k9k2k5ldlbd5": {
-"value": "1818",
-"status": "agreed"
+"value": null,
+"status": "unsure",
+"read": "1818",
+"note": "Solved from scratch in the 2020 check: 1818.86, which rounds to 1819, not the 1818 read from the solution."
 },
 "JPEYJc3DN0sgCEnH4djgy2xukev3hx9u": {
 "value": "46",
@@ -7036,8 +7040,10 @@
 "status": "agreed"
 },
 "M1cCgSXdzD4c3SuurH7k9k2k5idsa5s": {
-"value": "5.6",
-"status": "agreed"
+"value": null,
+"status": "unsure",
+"read": "5.6",
+"note": "Solved from scratch in the 2020 check: 5.67 (at 1 bar), not the 5.6 read from the solution."
 },
 "M8JH1kUryCFdUajSNM1kmiztfmo": {
 "value": "5",
@@ -7722,8 +7728,10 @@
 "status": "agreed"
 },
 "ibtOK02U1yIoljgqUKjgy2xukfosjz4m": {
-"value": "41",
-"status": "agreed"
+"value": null,
+"status": "unsure",
+"read": "41",
+"note": "Solved from scratch in the 2020 check: 40.93. The solution gives 41, and the expected rounding is unclear."
 },
 "itCVYu94Chhuq3eClp1klsc9bpt": {
 "value": "173",
@@ -11026,8 +11034,10 @@
 "status": "agreed"
 },
 "mvRWFFO3zxDINChkNj7k9k2k5h74b00": {
-"value": "1.52",
-"status": "agreed"
+"value": null,
+"status": "unsure",
+"read": "1.52",
+"note": "Solved from scratch in the 2020 check: 0.93 (Nernst equation), not the 1.52 read from the solution."
 },
 "mwbm36x3PoBzX7mXxC1kls5owix": {
 "value": "21",
