@@ -175,7 +175,7 @@ function comingBack(got) {
   return [...groups].map(([key, list]) => {
     const [kind, when] = key.split('|'), n = list.length;
     const rows = make('ul', { className: 'back', 'data-back': '' });
-    for (const q of list.slice(0, SHOWN)) rows.append(make('li', {}, stemStart(q.stem)));
+    for (const q of list.slice(0, SHOWN)) rows.append(make('li', { className: 'rich' }, stemStart(q.stem)));
     const words = `${kind === 'wrong' ? many(n, 'mistake is', 'mistakes are') : many(n, 'question is', 'questions are')} back ${when}${kind === 'last' ? ', one last time' : ''}.`;
     return make('section', { className: 'summary-back' }, make('h2', {}, words), rows, ...(n > SHOWN ? [make('p', { className: 'mute' }, `And ${n - SHOWN} more.`)] : []));
   });

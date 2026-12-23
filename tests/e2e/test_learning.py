@@ -351,3 +351,15 @@ def test_words_for_a_right_retry(student):
     assert student.page.locator("[data-feedback]").get_by_text("One more time").count() == 0
     student.next()
     student.expect_text("1 question is back in 3 days, one last time."); student.expect_text("1 question is back tomorrow.")
+
+
+@pytest.mark.skipif(bool(BINARY), reason="sets its own question text")
+def test_a_long_formula_at_the_end_of_a_session_fits(learner, monkeypatch):
+    import mock_learn
+    monkeypatch.setattr(mock_learn, "STEMS", [r"<p>\(\underbrace{" + "x" * 160 + r"}_{n}\) is</p>"] * 3)
+    for width in (390, 1440):
+        s = learner(width)
+        s.start(); s.pick_wrong()
+        for _ in range(9): s.next(); s.pick()
+        s.next(); s.page.wait_for_selector("[data-back] .katex"); s.page.wait_for_timeout(200)
+        assert sideways(s.page) <= 0, width
