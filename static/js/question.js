@@ -51,6 +51,8 @@ export function stemStart(html, most = 90) {
 export function rich(html, className, name) {
   const e = make('div', { className: `rich ${className}`.trim() });
   e.append(...new DOMParser().parseFromString(html, 'text/html').body.childNodes);
+  // Read aloud, 10 to the power 19 would otherwise be "1019".
+  for (const raised of e.querySelectorAll('sup, sub')) raised.prepend(make('span', { className: 'hidden' }, raised.tagName === 'SUP' ? ' superscript ' : ' sub '));
   for (const img of e.querySelectorAll('img')) {
     if (!img.alt) img.alt = `Figure for ${name}`;
     img.addEventListener('error', () => {
@@ -87,6 +89,12 @@ export function optionButtons(options, labelledBy, onPick) {
   options.forEach((html, n) => {
     const text = make('span'), b = make('button', { type: 'button', className: 'opt', 'data-value': LETTERS[n] }, make('i', {}, LETTERS[n]), text);
     text.append(rich(html, '', `option ${LETTERS[n]}`));
+    // Browsers leave tables out of a button's name, so here they are only a layout, with pauses between the cells.
+    for (const table of text.querySelectorAll('table')) {
+      table.setAttribute('role', 'none');
+      const cells = [...table.querySelectorAll('th, td')];
+      cells.slice(0, -1).forEach(cell => cell.append(make('span', { className: 'pause' }, cell.nextElementSibling ? ', ' : '; ')));
+    }
     b.addEventListener('click', () => onPick(LETTERS[n], b));
     group.append(b);
   });

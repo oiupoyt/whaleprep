@@ -38,8 +38,9 @@ main:focus { outline: 0; }
 .link { background: none; border: 0; padding: 0; color: var(--link); font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
 
 /* An answer. Works as a button, or as a label around a radio input. */
-.opt { display: flex; gap: 13px; align-items: center; width: 100%; min-height: 52px; margin: 0 0 9px; padding: 10px 14px; font: 400 17px/1.4 var(--text); text-align: left; color: var(--ink); background: var(--panel); border: 2px solid var(--edge); cursor: pointer; }
+.opt { position: relative; display: flex; gap: 13px; align-items: center; width: 100%; min-height: 52px; margin: 0 0 9px; padding: 10px 14px; font: 400 17px/1.4 var(--text); text-align: left; color: var(--ink); background: var(--panel); border: 2px solid var(--edge); cursor: pointer; }
 .opt > i { flex: none; width: 22px; font: 700 17px/1.4 var(--head); }
+.opt > i::after { content: ","; font-size: 0; } /* a pause for screen readers between the letter and the answer */
 .opt > span { flex: 1; min-width: 0; }
 .opt > b { flex: none; }
 .opt input { position: absolute; opacity: 0; width: 1px; height: 1px; }
@@ -104,12 +105,16 @@ main:focus { outline: 0; }
 
 /* Question text from the bank */
 .rich { overflow-wrap: break-word; }
+.rich sup, .rich sub { position: relative; } /* holds the hidden word inside */
 .rich img { height: auto; background: var(--plate); }
 [data-theme="dark"] .rich img { padding: 8px; }
 .rich table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 0 0 14px; }
 .rich td, .rich th { border: 2px solid var(--line); padding: 6px 10px; }
 .rich .katex-display { overflow: auto hidden; padding: 4px 0; }
 .rich .math-long { display: inline-block; max-width: 100%; overflow: auto hidden; vertical-align: middle; }
+/* Words for screen readers keep their spaces, so they do not run into the text beside them. */
+.katex .katex-mathml, .rich .hidden { white-space: pre; }
+.rich .pause { font-size: 0; }
 /* KaTeX draws roots and arrows in boxes far taller than what shows. They must not take a tap meant for the option above. */
 .katex .katex-html * { pointer-events: none; }
 .rich .katex-error { font-family: monospace; overflow-wrap: anywhere; }
