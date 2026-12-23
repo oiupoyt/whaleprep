@@ -1,6 +1,7 @@
 // A practice session: one question at a time, marked at once.
-import { make, isNumber, tidy, optionButtons, optionForKey, numberBox, rich, drawMaths } from './question.js';
+import { make, readNumber, optionButtons, optionForKey, numberBox, rich, drawMaths } from './question.js';
 import { reveal } from './feedback.js';
+import { postJson as post } from './post.js';
 
 const $ = (sel, from = document) => from.querySelector(sel);
 const readData = doc => JSON.parse($('#practice-data', doc).textContent);
@@ -12,11 +13,6 @@ const done = q => answers.has(String(q.id)), say = text => { $('[data-say]').tex
 
 let at = 0, card = null, shownAt = 0, sending = false;
 const skipped = new Set();
-
-async function post(path, body) {
-  const reply = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin', signal: AbortSignal.timeout?.(15_000) });
-  return { status: reply.status, body: await reply.json().catch(() => null) };
-}
 
 // ---- Answering ----
 
@@ -103,9 +99,9 @@ function build(q, i) {
   const box = numberBox(q.id, () => { help.textContent = ''; help.classList.remove('wrong'); }), input = $('input', box), help = $('small', box);
   const check = make('button', { type: 'button', className: 'btn btn-solid', 'data-check': '' }, 'Check answer');
   const go = () => {
-    const v = tidy(input.value);
-    if (isNumber(v)) return answer(v);
-    help.textContent = 'Enter a number, such as 12 or 3.5'; help.classList.add('wrong'); input.focus();
+    const { value, problem } = readNumber(input.value);
+    if (value) return answer(value);
+    help.textContent = problem.includes('comma') ? problem : 'Enter a number, such as 12 or 3.5'; help.classList.add('wrong'); input.focus();
   };
   check.addEventListener('click', go);
   input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.stopPropagation(); go(); } });

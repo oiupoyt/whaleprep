@@ -161,6 +161,14 @@ main:focus { outline: 0; }
   .member .theme { padding: 0 22px; font-size: 16px; text-align: left; color: var(--nav-ink); }
 }
 
+/* Short screens: the tabs sit under the bar and scroll away, so they do not cover what is being read. */
+@media (max-height: 480px) and (max-width: 1099px) {
+  .member .shell { flex-wrap: wrap; padding-bottom: 0; }
+  .member .tabs { position: static; order: 1; flex: 1 0 100%; margin: 0 -16px; padding: 0; }
+  .tabs a { padding: 10px 4px; }
+  .app.member { padding-bottom: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 @media (forced-colors: active) { .opt.pick, .opt[aria-pressed="true"], .opt:has(input:checked), .tabs a[aria-current] { outline: 3px solid Highlight; } }
 @media print { .shell, .tabs, .skip { display: none; } }

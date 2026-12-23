@@ -95,4 +95,4 @@ class ExamSite(Site):
         if action == "submit":
             self.submitted = True
             return say(200, result)
-        say(200, {"saved": [{"qid": i["qid"], "seq": self.rows[str(i["qid"])]["seq"]} for i in body["items"]], "now": self.now(), "deadline_at": self.deadline})
+        say(200, {"saved": [{"qid": i["qid"], "seq": self.rows[str(i["qid"])]["seq"]} for i in body["items"]], "now": self.now(), "deadline_at": self.deadline, **({} if body["items"] else {"answers": [{"qid": int(q), **r} for q, r in self.rows.items() if r["seq"] > 0]})})

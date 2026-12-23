@@ -5,6 +5,7 @@ from mock import ROOT, Site
 from mock_exam import ExamSite
 from mock_learn import LearnSite
 from real import BINARY, RealExamSite
+from real_learn import RealLearnSite
 
 
 @pytest.fixture(scope="session")
@@ -144,6 +145,9 @@ class Student:
         for i in range(n): self.page.locator("[data-unit]:visible").nth(i).click()
         self.page.get_by_role("button", name="Continue").click()
     def start(self): self.home(); self.page.get_by_role("button", name="Start 10 questions").click(); self.page.wait_for_selector(".q")
+    def start_with_options(self):
+        self.start()
+        while not self.page.locator(".opt").count(): self.next()
     def pick(self, right=True):
         box = self.page.locator(".q-number input")
         if box.count():
@@ -185,11 +189,12 @@ def learner(tab, request):
     servers = []
 
     def go(width=None, **options):
-        server = LearnSite(**options)
+        server = RealLearnSite(**options) if BINARY else LearnSite(**options)
         servers.append(server)
         width = width or (request.getfixturevalue("width") if "width" in request.fixturenames else 1440)
         page = tab(server.origin + "/healthz", width, 844 if width < 900 else 900)
         page.context.route("**/static/qimg/**", lambda r: r.fulfill(path=str(ROOT / "static/whale.webp")))
+        if BINARY: server.enter(page)
         return Student(server, page)
     yield go
     for s in servers:

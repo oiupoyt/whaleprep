@@ -106,3 +106,5 @@
 .words h2 { margin: 28px 0 8px; font-size: 24px; }
 .words ul { margin: 0 0 14px; padding-left: 20px; }
 .words li { margin-bottom: 9px; }
+
+@media (max-height: 480px) { .practice-foot, .welcome-foot { position: static; } }

@@ -5,10 +5,12 @@ const RETRY = [1000, 2000, 4000, 8000, 15000];
 const timers = { set: (f, ms) => { const t = setTimeout(f, ms); t.unref?.(); return t; }, clear: t => clearTimeout(t) };
 
 // send(items, { final }) -> { status, body }; a throw counts as offline.
-// load() -> the server's answers, read only when it holds a newer one than ours.
+// load() -> the server's answers, for when a reply does not carry them.
+// An item may hold `from`: the number of the answer it was marked on. Such an item changes only the mark, so
+// the server's answer is read first and the mark goes on top of it.
 export function createStore({ attempt, answers, send, storage, now, load, timer = timers, pause = 250 }) {
   const prefix = `wp-exam:${attempt}:`, here = new Map(), confirmed = new Map(), dirty = new Set(), listeners = new Set();
-  let trouble = null, failures = 0, kept = true, waiting = null, busy = null, draining = null, finishing = null, closed = null;
+  let trouble = null, wrongAccount = false, failures = 0, kept = true, waiting = null, busy = null, draining = null, finishing = null, closed = null;
 
   // One storage key per question, so two tabs never write over each other's answers.
   const read = qid => { try { return JSON.parse(storage.getItem(prefix + qid)); } catch { return null; } };
@@ -46,18 +48,27 @@ export function createStore({ attempt, answers, send, storage, now, load, timer 
     return run;
   }
 
+  const plain = (qid, { value, marked, ms, seq }) => ({ qid: Number(qid), value, marked, ms, seq });
+  const touched = () => [...here].filter(([, a]) => a.seq > 0).map(([qid, a]) => plain(qid, a));
+
   async function post(items, options) {
     let reply;
     try { reply = await send(items, options); } catch { reply = { status: 0 }; }
     const { status: code, body } = reply;
-    if (code === 409) close(body?.result_url);
-    else if (code === 401) trouble = 'signed-out';
+    if (code === 409) close(body?.result_url, await late(options));
+    else if (code === 401 || code === 404) { trouble = 'signed-out'; wrongAccount = code === 404; } // someone else's paper is "not found"
     else if (code === 200) { if (trouble === 'signed-out') trouble = null; } else if (items.length && code !== 400 && code !== 422) trouble = 'device';
     return { code, body: body || {} };
   }
 
-  function close(url) {
-    closed = { url, late: dirty.size };
+  // How many answers missed the end. The server may have them all and only its reply was lost; it accepts a repeated submit then.
+  async function late(options) {
+    if (!dirty.size || options?.final) return dirty.size;
+    try { return (await send(touched(), { final: true })).status === 200 ? 0 : dirty.size; } catch { return dirty.size; }
+  }
+
+  function close(url, missed) {
+    closed = { url, late: missed };
     if (waiting) timer.clear(waiting);
     for (const qid of here.keys()) forget(qid);
     dirty.clear();
@@ -76,18 +87,36 @@ export function createStore({ attempt, answers, send, storage, now, load, timer 
     return true;
   }
 
+  // Takes every answer the server holds that is newer than ours. False if they could not be read.
+  async function catchUp(body) {
+    // A reply lists them; the page holds them by question id.
+    let theirs = Array.isArray(body.answers) ? body.answers.map(({ qid, value, marked, ms, seq }) => [String(qid), { value, marked, ms, seq }]) : null;
+    if (!theirs) try { theirs = Object.entries(await load?.() || {}); } catch { return false; }
+    const changed = [];
+    for (const [qid, a] of theirs) {
+      const mine = here.get(qid);
+      if (!mine) continue;
+      if (a.seq > confirmed.get(qid).seq) confirmed.set(qid, { ...a });
+      if (dirty.has(qid) && mine.from != null) {
+        if (a.seq > mine.from) { here.set(qid, { value: a.value, marked: mine.marked, ms: Math.max(a.ms, mine.ms), seq: Math.max(mine.seq, a.seq + 1), from: a.seq }); keep(qid); changed.push(qid); }
+      } else if (adopt(qid, a)) { dirty.delete(qid); forget(qid, a.seq); changed.push(qid); }
+    }
+    if (changed.length) tell({ changed });
+    return true;
+  }
+
   // Marks what the server confirmed. Returns false if it holds something newer that we could not read.
   async function confirm(items, saved) {
     const newer = [];
     let moved = false;
-    for (const { qid: id, seq } of saved || []) {
+    for (const { qid: id, seq } of Array.isArray(saved) ? saved : []) {
       const qid = String(id), sent = items.find(i => String(i.qid) === qid);
       if (!sent || seq < sent.seq) continue;
       if (seq > sent.seq) { newer.push(qid); continue; }
       moved = true;
       confirmed.set(qid, { value: sent.value, marked: sent.marked, ms: sent.ms, seq });
       forget(qid, seq);
-      if (here.get(qid).seq === seq) dirty.delete(qid);
+      if (here.get(qid).seq === seq) { dirty.delete(qid); delete here.get(qid).from; }
     }
     if (newer.length) {
       let theirs = null;
@@ -105,7 +134,7 @@ export function createStore({ attempt, answers, send, storage, now, load, timer 
   // The server refused this answer for good, so go back to the last one it accepted.
   function refuse(qid, error) {
     const { seq } = here.get(qid);
-    here.set(qid, { ...confirmed.get(qid), seq });
+    here.set(qid, { ...confirmed.get(qid), seq, from: undefined });
     dirty.delete(qid); forget(qid, seq);
     tell({ changed: [qid], refused: { qid, error: error || 'That answer was not accepted.' } });
   }
@@ -113,8 +142,13 @@ export function createStore({ attempt, answers, send, storage, now, load, timer 
   async function drain() {
     let alone = false;
     tell();
+    if ([...dirty].some(qid => here.get(qid).from != null)) {
+      const { code, body } = await post([]);
+      if (closed) return;
+      if (code !== 200 || !await catchUp(body)) return retryLater();
+    }
     while (dirty.size && !closed) {
-      const items = [...dirty].slice(0, alone ? 1 : undefined).map(qid => ({ qid: Number(qid), ...here.get(qid) }));
+      const items = [...dirty].slice(0, alone ? 1 : undefined).map(qid => plain(qid, here.get(qid)));
       const { code, body } = await post(items);
       if (closed) return;
       if (code === 400 || code === 422) {
@@ -132,16 +166,16 @@ export function createStore({ attempt, answers, send, storage, now, load, timer 
     if (closed || !dirty.size) return Promise.resolve();
     if (waiting) { timer.clear(waiting); waiting = null; }
     draining = queue(drain);
-    return draining.then(() => { draining = null; });
+    return draining.finally(() => { draining = null; });
   }
 
   async function submit() {
     if (!closed) {
-      const all = [...here].filter(([, a]) => a.seq > 0).map(([qid, a]) => ({ qid: Number(qid), ...a }));
-      let reply = await post(all, { final: true });
+      let reply = await post(touched(), { final: true });
       // Everything is already saved, so an answer the server objects to now must not stop the paper closing.
       if ((reply.code === 400 || reply.code === 422) && !dirty.size) reply = await post([], { final: true });
-      if (reply.code === 200) { dirty.clear(); close(reply.body.result_url); } else if (!closed) { tell(); return { ok: false, status: status(), error: reply.body.error || '' }; }
+      if (reply.code === 200 && reply.body.result_url) close(reply.body.result_url, 0);
+      else if (!closed) { if (reply.code === 200) trouble = 'device'; tell(); return { ok: false, status: status(), error: reply.body.error || '' }; }
     }
     return { ok: true, ...closed };
   }
@@ -156,6 +190,7 @@ export function createStore({ attempt, answers, send, storage, now, load, timer 
       if (closed || !old) return;
       const next = { ...old, ...patch };
       if (next.value === old.value && next.marked === old.marked) { here.set(qid, next); return; }
+      if (next.value !== old.value) delete next.from; else if (!dirty.has(qid)) next.from = old.seq;
       next.seq = Math.max(Math.floor(now()), old.seq + 1);
       here.set(qid, next); dirty.add(qid); keep(qid);
       if (!trouble || !waiting) schedule(pause);
@@ -163,10 +198,12 @@ export function createStore({ attempt, answers, send, storage, now, load, timer 
     },
     get: qid => ({ ...here.get(String(qid)) }),
     flush,
-    // Asks the server even when there is nothing to send: is the paper still open, are we signed in?
+    // Sends what is waiting, then asks: is the paper still open, are we signed in, was anything answered elsewhere?
     async check() {
-      if (dirty.size) return flush();
-      if (!closed) { await queue(() => post([])); tell(); }
+      await flush();
+      if (closed || dirty.size) return;
+      await queue(async () => { const { code, body } = await post([]); if (code === 200) await catchUp(body); });
+      tell();
     },
     finish() {
       finishing ??= flush().then(() => queue(submit)).finally(() => { finishing = null; });
@@ -183,6 +220,7 @@ export function createStore({ attempt, answers, send, storage, now, load, timer 
       tell({ changed: [qid] });
     },
     status,
+    wrongAccount: () => wrongAccount,
     kept: () => kept,
     result: () => closed,
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
