@@ -29,14 +29,16 @@
       </ol>
       {% endif %}
     </section>
-  </div>
-
-  <h2 class="gap">Marks by subject</h2>
+    <section class="panel" aria-labelledby="by-subject">
+      <h2 id="by-subject">Marks by subject</h2>
   <div class="wide-table"><table class="table">
     <thead><tr><th scope="col">Subject</th><th scope="col">Right</th><th scope="col">Wrong</th><th scope="col">Blank</th><th scope="col">Marks</th></tr></thead>
     <tbody>{% for row in subjects %}<tr><th scope="row">{{ row.name }}</th><td>{{ row.right }}</td><td>{{ row.wrong }}</td><td>{{ row.blank }}</td><td>{{ row.marks }}</td></tr>{% endfor %}</tbody>
   </table></div>
-  <details class="year">
+    </section>
+  </div>
+
+  <details class="year result-chapters">
     <summary>Marks by chapter</summary>
     <div class="wide-table"><table class="table">
       <thead><tr><th scope="col">Chapter</th><th scope="col">Right</th><th scope="col">Wrong</th><th scope="col">Blank</th><th scope="col">Marks</th></tr></thead>

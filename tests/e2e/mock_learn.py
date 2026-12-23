@@ -77,7 +77,7 @@ class LearnSite(Site):
         if path == "/":
             return self.home(handler)
         if path == "/sign-in":
-            google = Row(client_id="test", full_page="https://accounts.google.com/o/oauth2/v2/auth") if self.sign_in_ready else None
+            google = "https://accounts.google.com/o/oauth2/v2/auth" if self.sign_in_ready else None
             return self.show(handler, "sign_in.html", member=False, active="", problem=None, next="/", google=google)
         if path == "/practice":
             return self.show(handler, "practice_start.html", active="practice", subjects=self.groups(), next=Row(**self.next()), due=len(self.due))

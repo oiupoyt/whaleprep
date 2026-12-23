@@ -14,8 +14,9 @@
   --pick: #bdeceb; --pick-edge: #06283d;
   --good: #1d7a50; --good-back: #def4e7; --bad: #b23a22; --bad-back: #ffe3dc;
   --note: #f7e2ac; --on-note: #06283d;
-  --nav: #06283d; --nav-on: #0b5388; --nav-ink: #ffffff; --bar: #ffffff;
+  --nav: #06283d; --nav-on: #0b5388; --nav-ink: #ffffff; --bar: #ffffff; --plate: #ffffff;
   --focus: #0b5388; --nav-focus: #ffc93c;
+  --google: #ffffff; --google-edge: #747775; --google-ink: #1f1f1f; --google-plate: #ffffff; /* set by Google for its button */
 
   /* The sea by day */
   --sea-top: #a5e3e2; --sea-mid: #5cc3cb; --sea-low: #2490b0;
@@ -26,7 +27,7 @@
   --isle-hill: #2d8c65; --isle-hill-light: #5cc093; --isle-trunk: #9a6a3c;
   --isle-leaf: #2a8a62; --isle-leaf-light: #48b083; --isle-leaf-dark: #1f7250;
   --lit-tower: #ffffff; --lit-stripe: #e4573d; --lit-roof: #06283d; --lit-beam: #ffe9a3; --beam-alpha: 0.75;
-  --wake: #ffffff; --wake-alpha: 0.55; --whale-edge: rgb(255 255 255 / 0);
+  --wake: #ffffff; --wake-alpha: 0.55; --whale-body: #0b5388; --whale-belly: #f1fafa; --whale-eye: #f1fafa;
 }
 
 :root {
@@ -45,6 +46,7 @@
   --note: #3a3524; --on-note: #f7e2ac;
   --nav: #03131e; --nav-on: #0b5388; --bar: #0b2a3e;
   --focus: #ffc93c; --nav-focus: #ffc93c;
+  --google: #131314; --google-edge: #8e918f; --google-ink: #e3e3e3;
 
   /* The same sea at night */
   --sea-top: #0f4a63; --sea-mid: #0a3650; --sea-low: #052233;
@@ -55,7 +57,7 @@
   --isle-hill: #1b6048; --isle-hill-light: #3c9271; --isle-trunk: #6e4f31;
   --isle-leaf: #1f6f50; --isle-leaf-light: #338a68; --isle-leaf-dark: #134f3b;
   --lit-tower: #f1fafa; --lit-roof: #03131e; --beam-alpha: 0.92;
-  --wake: #bdeceb; --wake-alpha: 0.4; --whale-edge: #bdeceb;
+  --wake: #bdeceb; --wake-alpha: 0.4; --whale-body: #f1fafa; --whale-belly: #5cc3cb; --whale-eye: #0b5388;
 }
 
 /* Keep this the same as the block above; a test compares them. */
@@ -71,6 +73,7 @@
     --note: #3a3524; --on-note: #f7e2ac;
     --nav: #03131e; --nav-on: #0b5388; --bar: #0b2a3e;
     --focus: #ffc93c; --nav-focus: #ffc93c;
+    --google: #131314; --google-edge: #8e918f; --google-ink: #e3e3e3;
 
     /* The same sea at night */
     --sea-top: #0f4a63; --sea-mid: #0a3650; --sea-low: #052233;
@@ -81,6 +84,6 @@
     --isle-hill: #1b6048; --isle-hill-light: #3c9271; --isle-trunk: #6e4f31;
     --isle-leaf: #1f6f50; --isle-leaf-light: #338a68; --isle-leaf-dark: #134f3b;
     --lit-tower: #f1fafa; --lit-roof: #03131e; --beam-alpha: 0.92;
-    --wake: #bdeceb; --wake-alpha: 0.4; --whale-edge: #bdeceb;
+    --wake: #bdeceb; --wake-alpha: 0.4; --whale-body: #f1fafa; --whale-belly: #5cc3cb; --whale-eye: #0b5388;
   }
 }

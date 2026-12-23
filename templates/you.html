@@ -2,9 +2,10 @@
 {% block title %}You | WhalePrep{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ page.asset("css/learn.css") }}"><link rel="stylesheet" href="{{ page.asset("css/papers.css") }}">{% endblock %}
 {% block main %}
-<div class="page narrow you">
+<div class="page you">
   <h1>{{ name }}</h1>
   {% if let Some(email) = email %}<p class="mute">Signed in with Google as {{ email }}</p>{% endif %}
+  <div class="you-parts">
   <form class="panel" method="post" action="/account/goal">
     <h2>Weekly goal</h2>
     <p>A day counts once you have answered 10 questions. Missing one costs nothing.</p>
@@ -28,8 +29,8 @@
     <p class="keys-said" role="status" data-keys-said></p>
   </div>{% endif %}
   <nav class="panel rows" aria-label="More"><a class="row" href="/mistakes"><b>Mistakes</b><span>Questions coming back to you</span></a><a class="row" href="/privacy"><b>Privacy</b><span>What is stored and why</span></a><a class="row" href="/terms"><b>Terms</b></a></nav>
-  <form method="post" action="/sign-out"><button class="btn btn-wide">Sign out</button></form>
-  <button type="button" class="btn danger btn-wide" data-delete>Delete my account</button>
+  <section class="panel you-leave" aria-labelledby="account"><h2 id="account">Account</h2><form method="post" action="/sign-out"><button class="btn">Sign out</button></form><button type="button" class="btn danger" data-delete>Delete my account</button></section>
+  </div>
   <dialog class="ask-dialog" id="delete-dialog" aria-labelledby="delete-title">
     <h2 id="delete-title">Delete your account?</h2>
     <p>This removes your name, email address, answers, results, mistakes and progress straight away, and from the backups within 30 days. It cannot be undone.</p>

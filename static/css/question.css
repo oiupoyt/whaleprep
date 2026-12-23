@@ -25,3 +25,11 @@
   .opts > .figure-hint { grid-column: 1 / -1; margin: 0; }
   .q-keys { display: block; }
 }
+@media (min-width: 1280px) {
+  .q-stem { max-width: 860px; }
+  .opts { max-width: 960px; }
+}
+@media (min-width: 1700px) {
+  .q-stem { max-width: 940px; font-size: 23px; }
+  .opts .opt { font-size: 20px; }
+}

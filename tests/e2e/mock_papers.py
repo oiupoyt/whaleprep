@@ -113,7 +113,7 @@ class PaperSite(LearnSite):
             subjects = [Row(name=s, units=[Row(id=u.unit_id, name=u.name, questions=25) for u in self.units if u.subject == s]) for s in ("Physics", "Chemistry", "Maths")]
             return self.show(handler, "builder.html", active="papers", subjects=subjects, years=[2025, 2024])
         if path == "/you":
-            return self.show(handler, "you.html", active="you", name=who, email="asha@example.com", goal=self.goal, theme=self.theme)
+            return self.show(handler, "you.html", active="you", name=who, email="asha@example.com", goal=self.goal)
         if path.startswith("/exam/") and part[2] in self.attempts:
             a = self.attempts[part[2]]
             if a["done"]:

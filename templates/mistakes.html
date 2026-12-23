@@ -2,26 +2,27 @@
 {% block title %}Mistakes | WhalePrep{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ page.asset("css/learn.css") }}">{% endblock %}
 {% block main %}
-<div class="page narrow">
-  {% if due > 0 %}
-  <h1>{{ due }} {% if due == 1 %}mistake{% else %}mistakes{% endif %} to retry</h1>
+<div class="page">
+  {% if due > 0 %}<h1>{{ due }} {% if due == 1 %}mistake{% else %}mistakes{% endif %} to retry</h1>
+  <div class="halves">
   <form class="panel" method="post" action="/practice">
     <p>These are questions you got wrong. Get one right and it comes back once more, 3 days later. Right again clears it.</p>
     <button class="btn btn-main btn-wide" name="source" value="retry">Retry {{ due }} {% if due == 1 %}mistake{% else %}mistakes{% endif %}</button>
   </form>
-  {% else %}
-  <h1>No mistakes to retry{% if waiting > 0 %} today{% endif %}</h1>
+  {% else %}<h1>No mistakes to retry{% if waiting > 0 %} today{% endif %}</h1>
+  <div class="halves">
   <div class="panel">
     <p>Questions you get wrong in practice and papers come back here the next day. Get one right and it comes back once more, 3 days later. Right again clears it.</p>
     <a class="btn btn-main btn-wide" href="/practice">Practise a chapter</a>
   </div>
   {% endif %}
-  {% if waiting > 0 %}
-  <h2 class="gap">Coming back</h2>
+  {% if waiting > 0 %}<section aria-labelledby="later">
+  <h2 id="later">Coming back</h2>
   <table class="table">
     <thead><tr><th scope="col">When</th><th scope="col">Questions</th></tr></thead>
     <tbody>{% for day in later %}<tr><th scope="row">{{ day.when }}</th><td>{{ day.count }}</td></tr>{% endfor %}</tbody>
   </table>
-  {% endif %}
+  </section>{% endif %}
+  </div>
 </div>
 {% endblock %}

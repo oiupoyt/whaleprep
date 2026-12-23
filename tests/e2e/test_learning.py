@@ -309,7 +309,7 @@ def test_sample_question_without_an_account(page):
     page.student.expect_text("Not quite. The answer is B.")
     page.student.expect_solution()
     assert page.student.server.posts == []
-    assert page.get_by_role("link", name="Sign in with Google").first.get_attribute("href") == "/sign-in"
+    assert page.get_by_role("link", name="Sign in to start").first.get_attribute("href") == "/sign-in"
 
 
 def test_front_page_counts_come_from_the_server(page):
