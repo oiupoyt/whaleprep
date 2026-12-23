@@ -13,3 +13,5 @@ __pycache__/
 /.venv/
 /bank.db*
 /app.db*
+/deploy/*.env
+/whaleprep.env
