@@ -6,6 +6,7 @@ import re
 import shutil
 import sqlite3
 from collections import Counter
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 import pytest
@@ -264,7 +265,7 @@ def test_no_letter_or_digit_vanishes(bank, source):
         if q["question_id"] not in rows or q["question_id"] in edited: continue
         raw = (q["question"], *(o["content"] for o in q["options"] or []), q["explanation"])
         for i, (before, after) in enumerate(zip(raw, rows[q["question_id"]], strict=True)):
-            if content(before) != content(after): lost.append((q["question_id"], i))
+            if content(before) != content(after.removesuffix(build_bank.ROUND_OFF_TEXT)): lost.append((q["question_id"], i))
     assert lost == []
     assert not bank.execute(r"select source_id from questions where stem||options||solution like '%\hbox%' or stem||options||solution like '%\raise%'").fetchall()
 
@@ -299,6 +300,32 @@ def test_numericals_carry_only_agreed_answers(bank):
     want = {sid: a["value"] for sid, a in numeric.items() if a["status"] == "agreed"}
     assert dict(bank.execute("select source_id,answer from questions where kind='NUM' and answer is not null")) == want
     assert len(want) > 2000 and all(re.fullmatch(r"-?\d+(\.\d+)?", v) and len(v) <= 20 for v in want.values())
+
+
+ASKS_TO_ROUND = re.compile(r"nearest|round(?:ed)?[ -]*(?:off|to|up)|closest|near integer|integer answer", re.I)
+
+
+def test_rounded_answers_tell_the_student_to_round(bank, built, source):
+    """A whole-number answer needs an exact match, so the question must say that it is rounded."""
+    listed = json.loads(build_bank.ROUND_OFF.read_text())
+    numeric = json.loads(build_bank.NUMERIC.read_text())
+    per_key = {sid for sid, a in numeric.items() if a["status"] == "agreed" and "read" in a}
+    assert per_key <= listed["add"].keys()
+
+    raw = {q["question_id"]: q["question"] for q in source}
+    assert [sid for sid in listed["add"] if ASKS_TO_ROUND.search(raw[sid])] == []
+    assert {e["source_id"]: e["before_rounding"] for e in built[1]["round_off_added"]} == listed["add"]
+
+    silent = []
+    for sid, stem, solution, value in bank.execute("select source_id,stem,solution,answer from questions where kind='NUM' and answer is not null"):
+        if sid in listed["add"]:
+            assert stem.endswith("<p>(Round off to the nearest whole number.)</p>")
+            assert Decimal(listed["add"][sid]).quantize(Decimal(1), ROUND_HALF_UP) == Decimal(value) != Decimal(listed["add"][sid]), sid
+        if ASKS_TO_ROUND.search(stem) or sid in listed["exact"] or "." in value: continue
+        end = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", solution)).strip()[-420:]
+        decimals = [float(d) for d in re.findall(r"(?<![\d.])-?\d+\.\d+(?![\d.])", end)]
+        if any(d != float(value) and d and abs(d - float(value)) <= 0.5 for d in decimals): silent.append(sid)
+    assert silent == []
 
 
 def test_options(bank):

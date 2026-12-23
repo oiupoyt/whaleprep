@@ -5,5 +5,6 @@
  "ibtOK02U1yIoljgqUKjgy2xukfosjz4m": "Solved from scratch in the 2020 check: 40.93. The solution gives 41, and the expected rounding is unclear.",
  "Dah43PgzkZABWneNm1jgy2xukf6jbc66": "Solved from scratch in the 2020 check: 10553.14. The solution gives 10553, and the expected rounding is unclear.",
  "pvJ5PVXRI7ekr4N9IZ7k9k2k5eqx7zx": "Solved from scratch in the 2020 check: 5.23. The solution gives 5.22, and the two are too far apart to accept both.",
- "LNJbHig5OQrwaXNddxjgy2xukfhqrvfk": "Solved from scratch in the 2020 check: 5.07. The solution gives 5 by taking pi squared as 10, which the question does not say."
+ "LNJbHig5OQrwaXNddxjgy2xukfhqrvfk": "Solved from scratch in the 2020 check: 5.07. The solution gives 5 by taking pi squared as 10, which the question does not say.",
+ "m9fnutvx": "The question asks for a time in seconds and the working gives 0.01. NTA's key has 0, but showing 0 as the answer would teach nothing."
 }

@@ -28,6 +28,8 @@ BAD_FIGURES = HERE / "bad_figures.txt"
 DISPUTED = HERE / "disputed.json"  # marked questions whose own solution rejects the key
 OPTION_NAMES = HERE / "option_names.json"  # solutions that name an option by its place before the source shuffled them
 NUMERIC = HERE / "numeric_answers.json"
+ROUND_OFF = HERE / "round_off.json"  # whole-number answers that are rounded, in questions that do not say so
+ROUND_OFF_TEXT = "<p>(Round off to the nearest whole number.)</p>"
 
 sys.path.insert(0, str(ROOT / "scripts"))
 from fix_math import fix_matrix, fix_tex_isms  # noqa: E402
@@ -240,9 +242,10 @@ def build(source, out, ids_path=IDS, numeric=None, strict_figures=False):
     if numeric is None: numeric = json.loads(NUMERIC.read_text()) if NUMERIC.exists() else {}
     rules = json.loads(RULES.read_text())
     figures, bad = local_figures(), bad_figures()
-    log = {"dropped": [], "bad_figures": [], "repaired": [], "option_names_removed": [], "disputed": _DISPUTED, "numerical_notes": [], "difficulty_assumed": [], "dropped_by_nta_numerical": []}
+    log = {"dropped": [], "bad_figures": [], "repaired": [], "option_names_removed": [], "disputed": _DISPUTED, "numerical_notes": [], "round_off_added": [], "difficulty_assumed": [], "dropped_by_nta_numerical": []}
 
     edits = json.loads(OPTION_NAMES.read_text())["edits"]
+    round_off = json.loads(ROUND_OFF.read_text())["add"]
     rows, papers = [], defaultdict(list)
     for index, q in enumerate(source):
         sid, title = q["question_id"], q["paperTitle"]
@@ -262,6 +265,9 @@ def build(source, out, ids_path=IDS, numeric=None, strict_figures=False):
             log["bad_figures"] += [{"source_id": sid, "paper": title, "year": q["year"], "kind": kind, "field": field, "why": why, "figure": name}
                                    for why, name in unusable]
         texts["solution"] = _drop_option_name(sid, texts["solution"], edits, log["option_names_removed"])
+        if sid in round_off:
+            texts["stem"] += ROUND_OFF_TEXT
+            log["round_off_added"].append({"source_id": sid, "before_rounding": round_off[sid]})
         if sid in REPAIRS: log["repaired"].append(sid)
         if "note" in numeric.get(sid, {}): log["numerical_notes"].append({"source_id": sid, **numeric[sid]})
         if kind == "NUM" and q["isBonus"]: log["dropped_by_nta_numerical"].append(sid)

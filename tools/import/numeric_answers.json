@@ -10874,10 +10874,10 @@
 "status": "agreed"
 },
 "m9fnutvx": {
-"value": "0",
-"status": "agreed",
-"read": "0.01",
-"note": "rounded per NTA key"
+"value": null,
+"status": "unsure",
+"read": "0",
+"note": "The question asks for a time in seconds and the working gives 0.01. NTA's key has 0, but showing 0 as the answer would teach nothing."
 },
 "m9fnutwn": {
 "value": "15",

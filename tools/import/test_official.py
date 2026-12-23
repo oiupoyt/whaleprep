@@ -140,6 +140,6 @@ def test_a_disputed_value_becomes_unsure_with_its_reason():
 def test_every_disputed_value_is_unsure_in_the_committed_answers():
     answers = json.loads((official.HERE / "numeric_answers.json").read_text())
     disputed = json.loads(official.DISPUTED.read_text())
-    assert len(disputed) == 7
+    assert len(disputed) == 8
     for sid, reason in disputed.items():
         assert answers[sid]["status"] == "unsure" and answers[sid]["note"] == reason
