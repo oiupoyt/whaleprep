@@ -356,7 +356,15 @@ async fn save_answers(
     };
     let deadline_at: i64 = sqlx::query_scalar("SELECT deadline_at FROM attempts WHERE id=?").bind(&attempt).fetch_one(&ctx.db).await?;
     let saved: Vec<_> = saved.iter().map(|(qid, seq)| json!({ "qid": qid, "seq": seq })).collect();
-    Ok(Json(json!({ "saved": saved, "now": ctx.clock.now(), "deadline_at": deadline_at })).into_response())
+    let mut reply = json!({ "saved": saved, "now": ctx.clock.now(), "deadline_at": deadline_at });
+    // Another device may have answered since, so a page that only asks gets everything stored.
+    if body.items.is_empty() {
+        let stored: Vec<Stored> =
+            sqlx::query_as("SELECT qid, value, marked, ms, seq FROM answers WHERE attempt_id=? AND seq>0 ORDER BY qid").bind(&attempt).fetch_all(&ctx.db).await?;
+        let stored = stored.iter().map(|a| json!({ "qid": a.qid, "seq": a.seq, "value": a.value, "marked": a.marked, "ms": a.ms }));
+        reply["answers"] = stored.collect();
+    }
+    Ok(Json(reply).into_response())
 }
 
 async fn submit_attempt(
