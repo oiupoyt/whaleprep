@@ -340,3 +340,18 @@ def test_wrong_account_is_named(exam):
     exam.fail_saves(404)
     exam.pick("A")
     exam.expect_text("This paper belongs to another account.")
+
+
+def test_maths_in_one_option_never_takes_another_options_click(exam):
+    """KaTeX draws roots and long arrows with invisible boxes much taller than the line, which lay over the option above."""
+    exam.page.evaluate(r"""async () => {
+      const { optionButtons, drawMaths, make } = await import('/static/js/question.js');
+      const tall = String.raw`\(\sqrt{\frac{a^2 + b^2}{c}}\) and \(\xrightarrow[below]{above}\) and \(\overrightarrow{AB}\)`;
+      window.picked = [];
+      const card = make('article', { className: 'q', 'data-card': '' }, optionButtons([tall, tall, tall, tall], 'x', v => window.picked.push(v)));
+      document.querySelector('[data-question]').replaceChildren(card); await drawMaths(card); }""")
+    for width in (390, 1440):
+        exam.page.set_viewport_size({"width": width, "height": 900})
+        wrong = exam.page.evaluate("""() => { const bad = new Set(); for (const b of document.querySelectorAll('.opt')) { const r = b.getBoundingClientRect();
+          for (let x = r.left + 3; x < r.right; x += 6) for (let y = r.top + 3; y < r.bottom; y += 6) { const o = document.elementFromPoint(x, y)?.closest('.opt'); if (o && o !== b) bad.add(b.dataset.value + ' is under ' + o.dataset.value); } } return [...bad]; }""")
+        assert wrong == [], width

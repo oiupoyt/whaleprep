@@ -230,7 +230,7 @@ async fn an_open_real_paper_from_a_friends_link_is_continued_too() {
 #[tokio::test]
 async fn only_published_papers_can_be_seen_or_taken() {
     let (t, c) = user().await;
-    let title = "22nd January Morning Shift";
+    let title = "22 January, morning shift";
     assert!(c.page("/papers").await.contains(title));
     t.edit_bank("UPDATE papers SET published=0").await;
     assert!(!c.page("/papers").await.contains(title));

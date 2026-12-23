@@ -72,7 +72,6 @@
       const y = r.top + r.height / 2;
       if (x < 0 || x > innerWidth || y < 0 || y > innerHeight || cut(e, x, y)) continue;
       const top = document.elementFromPoint(x, y);
-      if (top?.closest('.katex')) continue; // the boxes around maths are larger than what is drawn
       if (top && !e.contains(top) && !top.contains(e) && !stays(top) && getComputedStyle(e).opacity !== '0') { problems.push(`"${(e.getAttribute('aria-label') || e.textContent).trim().slice(0, 40)}" is covered by ${top.tagName}.${top.className.baseVal ?? top.className}`); break; }
     }
   }

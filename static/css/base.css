@@ -110,6 +110,8 @@ main:focus { outline: 0; }
 .rich td, .rich th { border: 2px solid var(--line); padding: 6px 10px; }
 .rich .katex-display { overflow: auto hidden; padding: 4px 0; }
 .rich .math-long { display: inline-block; max-width: 100%; overflow: auto hidden; vertical-align: middle; }
+/* KaTeX draws roots and arrows in boxes far taller than what shows. They must not take a tap meant for the option above. */
+.katex .katex-html * { pointer-events: none; }
 .rich .katex-error { font-family: monospace; overflow-wrap: anywhere; }
 
 /* The frame around every page. Phones: bar on top, tabs below. */
