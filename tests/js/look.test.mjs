@@ -8,10 +8,11 @@ const light = vars(block('[data-theme="light"]')), dark = { ...light, ...vars(bl
 const lum = hex => { assert.match(hex, /^#[0-9a-f]{6}$/i); const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 export const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
+const STATS = '{% if let Some(stats) = page.stats_origin %}<script async src="{{ stats }}/count.js" data-goatcounter="{{ stats }}/count"></script>{% endif %}';
 const TEXT = [['ink', 'page'], ['ink', 'panel'], ['mute', 'page'], ['mute', 'panel'], ['link', 'page'], ['link', 'panel'], ['on-sun', 'sun'], ['on-sun', 'sun-hover'], ['on-solid', 'solid'], ['on-solid', 'solid-hover'], ['nav-ink', 'nav'], ['nav-ink', 'nav-on'],
   ['ink', 'pick'], ['ink', 'good-back'], ['ink', 'bad-back'], ['good', 'good-back'], ['bad', 'bad-back'], ['good', 'panel'], ['bad', 'panel'], ['good', 'page'], ['bad', 'page'], ['on-note', 'note'], ['ink', 'quiet'], ['ink', 'chip'],
   ['sea-ink', 'sea-top'], ['sea-tag-ink', 'sea-tag'], ['sea-tag-ink', 'sea-tag-dim'], ['sea-tag-ink', 'sea-tag-hot']];
-const EDGES = [['focus', 'page'], ['focus', 'panel'], ['nav-focus', 'nav'], ['nav-focus', 'nav-on'], ['sea-focus', 'sea-top'], ['sea-focus', 'sea-mid'], ['sea-focus', 'sea-low'], ['field-edge', 'panel'], ['field-edge', 'page'], ['strong-edge', 'panel']];
+const EDGES = [['edge', 'panel'], ['edge', 'page'], ['focus', 'page'], ['focus', 'panel'], ['nav-focus', 'nav'], ['nav-focus', 'nav-on'], ['sea-focus', 'sea-top'], ['sea-focus', 'sea-mid'], ['sea-focus', 'sea-low'], ['field-edge', 'panel'], ['field-edge', 'page'], ['strong-edge', 'panel']];
 for (const [theme, t] of [['light', light], ['dark', dark]]) test(`${theme} text and edges are readable`, () => {
   for (const [pairs, min] of [[TEXT, 4.5], [EDGES, 3]]) for (const [a, b] of pairs) {
     const r = ratio(t[a], t[b]);
@@ -35,10 +36,12 @@ test('templates carry nothing a self-only policy would block', async () => {
   for (const f of await list('templates/', '.html')) {
     const t = await read(f);
     assert.doesNotMatch(t, /<style|\sstyle=|\son\w+=|javascript:/i, f);
-    for (const [tag] of t.matchAll(/<script[^>]*>/g)) assert.match(tag, /src="\/static\//, f);
+    // Allowed: our own files, data blocks (they never run), and the owner's page counter.
+    for (const [tag] of t.replace(STATS, '').matchAll(/<script[^>]*>/g)) assert.match(tag, /src="\/static\/|type="application\/json"/, f);
     assert.doesNotMatch(t, /(?:src|href)="(?:https?:)?\/\//, f);
   }
   const base = await read('templates/base.html');
+  assert.ok(base.includes(STATS));
   for (const b of ['title', 'head', 'main', 'scripts']) assert.match(base, new RegExp(`{% block ${b} %}`));
 });
 test('scripts write no HTML strings or style attributes', async () => {

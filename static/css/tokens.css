@@ -8,7 +8,7 @@
   /* What they are used for */
   --page: #f1fafa; --panel: #ffffff; --quiet: #f1fafa; --chip: #bdeceb;
   --ink: #06283d; --mute: #41606f; --link: #0b5388;
-  --line: #bdeceb; --edge: #9fd3d8; --strong-edge: #06283d; --field-edge: #41606f;
+  --line: #bdeceb; --edge: #458f96; --strong-edge: #06283d; --field-edge: #41606f;
   --on-sun: #06283d; --sun-hover: #ffd666;
   --solid: #0b5388; --solid-hover: #084270; --on-solid: #ffffff;
   --pick: #bdeceb; --pick-edge: #06283d;
@@ -38,7 +38,7 @@
   color-scheme: dark;
   --page: #061c2b; --panel: #0b2a3e; --quiet: #0f3349; --chip: #174a60;
   --ink: #e8f6f6; --mute: #a3c2cc; --link: #8fd8e6;
-  --line: #1f4c62; --edge: #3e7288; --strong-edge: #a3c2cc; --field-edge: #7fa5b3;
+  --line: #1f4c62; --edge: #4a849c; --strong-edge: #a3c2cc; --field-edge: #7fa5b3;
   --solid: #13649f; --solid-hover: #0b5388;
   --pick: #14506b; --pick-edge: #bdeceb;
   --good: #6fd3a1; --good-back: #0f3f30; --bad: #ff9c84; --bad-back: #4a211c;
@@ -64,7 +64,7 @@
     color-scheme: dark;
     --page: #061c2b; --panel: #0b2a3e; --quiet: #0f3349; --chip: #174a60;
     --ink: #e8f6f6; --mute: #a3c2cc; --link: #8fd8e6;
-    --line: #1f4c62; --edge: #3e7288; --strong-edge: #a3c2cc; --field-edge: #7fa5b3;
+    --line: #1f4c62; --edge: #4a849c; --strong-edge: #a3c2cc; --field-edge: #7fa5b3;
     --solid: #13649f; --solid-hover: #0b5388;
     --pick: #14506b; --pick-edge: #bdeceb;
     --good: #6fd3a1; --good-back: #0f3f30; --bad: #ff9c84; --bad-back: #4a211c;
