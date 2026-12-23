@@ -25,6 +25,8 @@ UNITS = HERE / "units.json"
 RULES = HERE / "rules.json"
 IDS = HERE / "ids.json"
 BAD_FIGURES = HERE / "bad_figures.txt"
+DISPUTED = HERE / "disputed.json"  # marked questions whose own solution rejects the key
+OPTION_NAMES = HERE / "option_names.json"  # solutions that name an option by its place before the source shuffled them
 NUMERIC = HERE / "numeric_answers.json"
 
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -65,6 +67,12 @@ NAMES = "br|p|sup|sub|b|strong|i|em|u|ol|ul|li|table|tbody|thead|tr|th|td|span|d
 ATTRIBUTES = r"""(?:\s+[\w:-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'<>]+))*"""
 REAL_TAG = re.compile(rf"</?(?:{NAMES}){ATTRIBUTES}\s*/?>", re.I)
 IMG = re.compile(r"<img\b[^>]*>", re.I)
+# "3/2" set as a raised and a lowered box, and a double arrow built from two single ones. scripts/fix_math.py drops the boxes.
+FRACTION = re.compile(r"\\raise[\d.]+ex\\hbox\{\$\\scriptstyle\s*([^$]*)\$\}\s*\\kern-[\d.]+em/\\kern-[\d.]+em\s*"
+                      r"\\lower[\d.]+ex\\hbox\{\$\\scriptstyle\s*([^$]*)\$\}")
+ARROWS = re.compile(r"\\mathbin\{\\lower\.3ex\\hbox\{\$\\buildrel\\textstyle\\rightarrow\\over\s*"
+                    r"\{\\smash\{\\leftarrow\}\\vphantom\{_\{\\vbox to\.5ex\{\\vss\}\}\}\}\$\}\}")
+THIN_SPACE = "\ue004"
 FIGURE_TOKEN = re.compile("\ue000(\\d+)\ue001")
 MATHS_TOKEN = re.compile("\ue002(\\d+)\ue003")
 
@@ -87,6 +95,15 @@ def _find_figure(tag, qid, figures):
     return None, addresses[-1]
 
 
+def _spell_out(text):
+    text = FRACTION.sub(r"{\1}/{\2}", text)
+    text = ARROWS.sub(r"\\rightleftharpoons ", text)
+    text = re.sub(r"\\tag\{([^{}]*)\}", r"\\quad (\1)", text)
+    left = re.search(r"\\(?:raise|lower|hbox|vbox)", text)
+    if left: raise BuildError(f"TeX box that would be dropped: {text[max(0, left.start() - 40):left.end() + 60]!r}")
+    return text
+
+
 def _lift_maths(text):
     """(text with tokens, maths). Pairs $$ with $$ and $ with $ in order, or returns the text untouched
     when they do not pair, which leaves it to the guesses in scripts/fix_math.py."""
@@ -101,7 +118,7 @@ def _lift_maths(text):
         if REAL_TAG.search(body): return text, []
         end = m.end()
         if opened == m[0]: opened = None  # otherwise "$a$$b$": one closes, the next opens
-        body = fix_matrix(fix_tex_isms(body)).replace("\xa0", " ").strip()
+        body = fix_matrix(fix_tex_isms(body.replace(r"\,", THIN_SPACE))).replace(THIN_SPACE, r"\,").replace("\xa0", " ").strip()
         if body.endswith("\\"): body += " "  # a trailing "\\ " is a space in TeX
         if body:
             out.append(f"\ue002{len(maths)}\ue003")
@@ -117,6 +134,7 @@ def clean(raw, qid, figures, bad=frozenset()):
     text = html.unescape(raw or "")
     for pattern, new in REPAIRS.get(qid, []):
         text = re.sub(pattern, new, text, flags=re.S)
+    text = _spell_out(text)
     unusable, kept = [], []
 
     def figure(m):
@@ -167,6 +185,7 @@ def _load_units():
 
 
 _UNITS, _WHERE, _MOVED = _load_units()
+_DISPUTED = json.loads(DISPUTED.read_text())
 
 
 def place(q):
@@ -181,12 +200,21 @@ def place(q):
 
 def answer(q, readable, numeric):
     """The answer to mark against, or None when the question must not be marked."""
-    if not readable: return None
+    if not readable or q["question_id"] in _DISPUTED: return None
     if q["type"] == "mcq":
         right = q["correct_options"][0]
         return LETTER.get(right, right)
     found = numeric.get(q["question_id"], {})
     return found["value"] if found.get("status") == "agreed" and not q["isBonus"] else None
+
+
+def _drop_option_name(sid, solution, edits, log):
+    """Correct the reviewed words that name a different option from the marked one."""
+    for find, put in edits.get(sid, {}).get("changes", []):
+        if solution.count(find) != 1: raise BuildError(f"{sid}: {find!r} is not in the solution exactly once")
+        log.append({"source_id": sid, "removed": find, "put": put})
+        solution = solution.replace(find, put)
+    return solution
 
 
 def _allot(known, keys):
@@ -212,8 +240,9 @@ def build(source, out, ids_path=IDS, numeric=None, strict_figures=False):
     if numeric is None: numeric = json.loads(NUMERIC.read_text()) if NUMERIC.exists() else {}
     rules = json.loads(RULES.read_text())
     figures, bad = local_figures(), bad_figures()
-    log = {"dropped": [], "bad_figures": [], "repaired": [], "difficulty_assumed": [], "dropped_by_nta_numerical": []}
+    log = {"dropped": [], "bad_figures": [], "repaired": [], "option_names_removed": [], "disputed": _DISPUTED, "difficulty_assumed": [], "dropped_by_nta_numerical": []}
 
+    edits = json.loads(OPTION_NAMES.read_text())["edits"]
     rows, papers = [], defaultdict(list)
     for index, q in enumerate(source):
         sid, title = q["question_id"], q["paperTitle"]
@@ -232,6 +261,7 @@ def build(source, out, ids_path=IDS, numeric=None, strict_figures=False):
             if unusable and field != "solution": readable = False
             log["bad_figures"] += [{"source_id": sid, "paper": title, "year": q["year"], "kind": kind, "field": field, "why": why, "figure": name}
                                    for why, name in unusable]
+        texts["solution"] = _drop_option_name(sid, texts["solution"], edits, log["option_names_removed"])
         if sid in REPAIRS: log["repaired"].append(sid)
         if kind == "NUM" and q["isBonus"]: log["dropped_by_nta_numerical"].append(sid)
         if q["difficulty"] is None: log["difficulty_assumed"].append(sid)

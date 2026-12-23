@@ -1,0 +1,366 @@
+{
+ "about": "The source shuffled some options and moved the key, but not the wording of the solution. 'edits' takes out words that name the old place. 'agrees' lists solutions that end by naming another option for a good reason, for example a question asking which is not correct. Every entry was read by hand.",
+ "edits": {
+  "1ldsetdwf": {
+   "key": "D",
+   "changes": [
+    [
+     "\n<p>\\(\\therefore\\) Option (1) is correct.</p>",
+     ""
+    ]
+   ]
+  },
+  "DNOMaghnBzJKuD76hPsAH": {
+   "key": "B",
+   "changes": [
+    [
+     "\n<p>So, the correct option is Option C : A\\(\\to\\)(Q); (B)\\(\\to\\)(R); (C)\\(\\to\\)(S)</p>",
+     ""
+    ]
+   ]
+  },
+  "DTg56QR7gdFJEwDrmI1klrnrxks": {
+   "key": "C",
+   "changes": [
+    [
+     "<br><br>Hence, above condition is satisfied by only option (b).",
+     ""
+    ]
+   ]
+  },
+  "GQPgMDHwzwQuFX8qhdxQY": {
+   "key": "B",
+   "changes": [
+    [
+     "\n<p>Therefore, the correct graph that describes qualitatively the acceleration, a, of a test particle as a function of r is the one depicted in option (c).</p>",
+     ""
+    ]
+   ]
+  },
+  "UhPPnhFnvgkUJB08YfxUy": {
+   "key": "A",
+   "changes": [
+    [
+     "= K; hence, the correct option is (D).",
+     "= K."
+    ]
+   ]
+  },
+  "WIZrag7XacI8iKDxjV1klrk8szp": {
+   "key": "C",
+   "changes": [
+    [
+     "<br><br>\\(\\Rightarrow\\) option (1) is true.",
+     ""
+    ]
+   ]
+  },
+  "d2ySfBgbnFTePmpauK1klroo58e": {
+   "key": "A",
+   "changes": [
+    [
+     "<br><br>The option (b) has highest value.",
+     ""
+    ]
+   ]
+  },
+  "jaoe38c1lscn4dk2": {
+   "key": "B",
+   "changes": [
+    [
+     "\n<p>Hence option (1) is correct</p>",
+     ""
+    ]
+   ]
+  },
+  "jaoe38c1lsf073t9": {
+   "key": "A",
+   "changes": [
+    [
+     "\n<p>(4) is correct.</p>",
+     ""
+    ]
+   ]
+  },
+  "lv0vxckz": {
+   "key": "C",
+   "changes": [
+    [
+     "\n<p>\\(\\therefore \\quad\\) Option (4) is correct</p>",
+     ""
+    ]
+   ]
+  },
+  "lv0vxdau": {
+   "key": "A",
+   "changes": [
+    [
+     "\n<p>\\(\\therefore\\) Option (3) is correct</p>",
+     ""
+    ]
+   ]
+  },
+  "lv0vxdd3": {
+   "key": "D",
+   "changes": [
+    [
+     "\n<p>\\(\\therefore\\) Option (1) is correct</p>",
+     ""
+    ]
+   ]
+  },
+  "lv2er40w": {
+   "key": "B",
+   "changes": [
+    [
+     "From option (4) ",
+     ""
+    ]
+   ]
+  },
+  "lv7v3qt8": {
+   "key": "C",
+   "changes": [
+    [
+     "is option (2) ",
+     "is "
+    ]
+   ]
+  },
+  "lv9s2037": {
+   "key": "C",
+   "changes": [
+    [
+     "\n<p>Which satisfy equation given in option (1).</p>",
+     ""
+    ]
+   ]
+  },
+  "m6qp1wim": {
+   "key": "D",
+   "changes": [
+    [
+     " Option (3).",
+     ""
+    ]
+   ]
+  },
+  "m6srn0de": {
+   "key": "D",
+   "changes": [
+    [
+     "\\\\\n& \\text { Answer }=(2)",
+     ""
+    ]
+   ]
+  },
+  "m6ulv91f": {
+   "key": "A",
+   "changes": [
+    [
+     "\n<p>Option (2)</p>",
+     ""
+    ]
+   ]
+  },
+  "m6ulvp77": {
+   "key": "D",
+   "changes": [
+    [
+     "\n<p>Option (1)</p>",
+     ""
+    ]
+   ]
+  },
+  "m6ulvpkc": {
+   "key": "C",
+   "changes": [
+    [
+     "\\\\\n& \\text { Option (4) }",
+     ""
+    ]
+   ]
+  },
+  "m6v42h3g": {
+   "key": "D",
+   "changes": [
+    [
+     "\n<p>Correct Option (3)</p>",
+     ""
+    ]
+   ]
+  },
+  "m6w9o7t1": {
+   "key": "C",
+   "changes": [
+    [
+     "Ans. (2) A",
+     "Ans. A"
+    ]
+   ]
+  },
+  "m9d95rpt": {
+   "key": "B",
+   "changes": [
+    [
+     "\n<p>Option (1) is correct</p>",
+     ""
+    ]
+   ]
+  },
+  "m9dunom8": {
+   "key": "B",
+   "changes": [
+    [
+     "Option 1 Calculation",
+     "Option D calculation"
+    ],
+    [
+     "Option 2 Calculation",
+     "Option A calculation"
+    ],
+    [
+     "Option 3 Calculation",
+     "Option B calculation"
+    ],
+    [
+     "Option 4 Calculation",
+     "Option C calculation"
+    ],
+    [
+     "the solution in Option 3 will form",
+     "the solution in option B will form"
+    ]
+   ]
+  },
+  "m9dunp8m": {
+   "key": "A",
+   "changes": [
+    [
+     "\\\\\n&\\text { Correct option is (2) }",
+     ""
+    ]
+   ]
+  },
+  "m9dunrcc": {
+   "key": "C",
+   "changes": [
+    [
+     "\n<p>Option (1)</p>",
+     ""
+    ]
+   ]
+  },
+  "m9dw6pfo": {
+   "key": "A",
+   "changes": [
+    [
+     "\\quad\\text{Option (2)}",
+     ""
+    ]
+   ]
+  },
+  "m9e5jaks": {
+   "key": "D",
+   "changes": [
+    [
+     "\\\\\n&\\text { Option (3) is incorrect }",
+     ""
+    ]
+   ]
+  },
+  "m9fnut1r": {
+   "key": "D",
+   "changes": [
+    [
+     "\n<p>Correct Answer : Option 2</p>",
+     ""
+    ]
+   ]
+  },
+  "m9fnut5m": {
+   "key": "B",
+   "changes": [
+    [
+     "\n<p>Correct Answer : Option 4</p>",
+     ""
+    ]
+   ]
+  },
+  "m9fnut7x": {
+   "key": "C",
+   "changes": [
+    [
+     "\\\\\n&\\text { Choice } 1",
+     ""
+    ]
+   ]
+  },
+  "m9fnutoo": {
+   "key": "C",
+   "changes": [
+    [
+     "\n<p>Correct Ans. (1)</p>",
+     ""
+    ]
+   ]
+  },
+  "m9fnuunk": {
+   "key": "C",
+   "changes": [
+    [
+     "\n<p>Hence option (3) is incorrect.</p>",
+     ""
+    ]
+   ]
+  },
+  "uSB2XOq3OHyFIxIT": {
+   "key": "A",
+   "changes": [
+    [
+     "<br><br>Hence option (d) is correct answer.",
+     ""
+    ]
+   ]
+  }
+ },
+ "agrees": [
+  "1krqd0iy8",
+  "1krrh6zso",
+  "1ktacirh3",
+  "1ktbq4cbo",
+  "1l54aw3dn",
+  "1l56b7da8",
+  "1l6rdsrjt",
+  "1ldo5ix8v",
+  "1lgowajui",
+  "1lgpxl5r8",
+  "1lgswj9wf",
+  "1lgvtv38n",
+  "1lgyg9nee",
+  "1lgyrpygh",
+  "1lh04k0wi",
+  "2Gh7pyD2S4Crb8fq",
+  "3V67IKAULyqeDIlG1Z4VR",
+  "9r1FdNeqctnkk3jpF52GU",
+  "FZp6IAeQMHnGO3LU7gCrN",
+  "IraPHZmXOikPwDmCaphaf",
+  "JREybSne4o6KDMU9XW3rsa0w2w9jx85286e",
+  "NnU9I4K1GO3gTEvoyc6bJ",
+  "OjczRswB80lQ5rfW",
+  "XaEFXP0Tja2lYqx59Lvx2",
+  "fGCBJFvdy7xF8NBu2Ejgy2xukevbca3t",
+  "jaoe38c1lsfjpymm",
+  "lgnys79e",
+  "lgnz9975",
+  "lv7v4q6u",
+  "m6v42tem",
+  "m9fc6ghu",
+  "m9fnuunk",
+  "pX6k4PzHt3u5DKh2xhfDB",
+  "qfDj6DNEGPaAx4oS19SbE",
+  "uJDjQd4uHzRfviVfeoHTV",
+  "wJuktyJ7ppW8x7QwGSrdn",
+  "yp8ArAAr9kEsRc578kbmR"
+ ]
+}

@@ -1,4 +1,5 @@
 import hashlib
+import html
 import json
 import pickle
 import re
@@ -120,6 +121,20 @@ def test_less_than_survives(raw, want): assert clean(raw, "q1", {})[0] == want
 def test_maths_keeps_its_own_delimiters(raw, want): assert clean(raw, "q1", {})[0] == want
 
 
+FRACTION = r"{\raise0.5ex\hbox{$\scriptstyle %s$}" "\n" r"\kern-0.1em/\kern-0.15em" "\n" r"\lower0.25ex\hbox{$\scriptstyle %s$}}"
+ARROWS = r"\mathbin{\lower.3ex\hbox{$\buildrel\textstyle\rightarrow\over" "\n" r" {\smash{\leftarrow}\vphantom{_{\vbox to.5ex{\vss}}}}$}}"
+
+
+@pytest.mark.parametrize("raw,want", [
+    ("$$x^{" + FRACTION % (3, 2) + "}$$", r"\(x^{{{3}/{2}}}\)"),
+    ("$$" + FRACTION % (r"{\sqrt 3 }", 2) + "$$", r"\({{{\sqrt 3 }}/{2}}\)"),
+    ("$$A " + ARROWS + " B$$", r"\(A \rightleftharpoons  B\)"),
+    (r"$$v = 5 \tag{1}$$", r"\(v = 5 \quad (1)\)"),
+    (r"$$Total\,divisions$$", r"\(Total\,divisions\)"),
+])
+def test_tex_keeps_its_content(raw, want): assert clean(raw, "q1", {})[0] == want
+
+
 @pytest.mark.parametrize("raw,want", [
     ("one<?p>\n<p>two</p>", "one\n<p>two</p>"),
     ("one<!--?p--></p>", "one</p>"),
@@ -214,10 +229,54 @@ def test_only_unusable_questions_are_dropped(bank, built, source):
     assert sum(kept.values()) + len(log["dropped"]) == len(source)
 
 
-def test_mcq_is_unmarked_only_for_a_bad_figure(bank, built):
+def test_mcq_is_unmarked_only_for_a_logged_reason(bank, built):
     unmarked = {r[0] for r in bank.execute("select source_id from questions where kind='MCQ' and answer is null")}
     logged = {f["source_id"] for f in built[1]["bad_figures"] if f["kind"] == "MCQ" and f["field"] != "solution"}
-    assert unmarked == logged and len(unmarked) < 1000
+    disputed = json.loads(build_bank.DISPUTED.read_text())
+    assert disputed.keys() == {"1ldyb4hyp", "m9fnusiy", "1lguw40hj", "1l6nmba5c"} and all(disputed.values())
+    assert unmarked == logged | disputed.keys() and len(unmarked) < 1002
+
+
+def content(text):
+    """The letters and digits a reader sees, without tags, TeX commands or lengths."""
+    text = html.unescape(text)
+    text = re.sub(r"<style.*?</style>|<!--.*?-->|<img[^>]*>", "", text, flags=re.S)
+    text = re.sub(r"<\?p>|</[^<>]*>|</?(?:b|p)(?=<)", "", text)  # tags broken in the source
+    text = re.sub(r"</?(?:picture|source|col|colgroup|br|p|su[bp]|strong|[bi]|em|u|[ou]l|li|table|tbody|thead|t[rhd]|span|div|blockquote|pre|code|hr|h\d)\b(?:\s[^<>]*)?/?>", "", text, flags=re.I)
+    text = re.sub(r"\\(?:raise|lower|kern)-?[\d.]+(?:ex|em|pt)|\\vbox to[\d.]+ex|\\(?:begin|end)\{[a-z]*\}", "", text)
+    text = text.replace("Figure not available", "")
+    return re.sub(r"[\W_]", "", re.sub(r"\\[a-zA-Z]+", "", text))
+
+
+def test_no_letter_or_digit_vanishes(bank, source):
+    rows = {sid: (stem, *json.loads(options), solution) for sid, stem, options, solution in
+            bank.execute("select source_id,stem,options,solution from questions")}
+    edited = build_bank.REPAIRS.keys() | json.loads(build_bank.OPTION_NAMES.read_text())["edits"].keys()
+    lost = []
+    for q in source:
+        if q["question_id"] not in rows or q["question_id"] in edited: continue
+        raw = (q["question"], *(o["content"] for o in q["options"] or []), q["explanation"])
+        for i, (before, after) in enumerate(zip(raw, rows[q["question_id"]], strict=True)):
+            if content(before) != content(after): lost.append((q["question_id"], i))
+    assert lost == []
+    assert not bank.execute(r"select source_id from questions where stem||options||solution like '%\hbox%' or stem||options||solution like '%\raise%'").fetchall()
+
+
+def test_solutions_do_not_name_another_option(bank, built):
+    reviewed = json.loads(build_bank.OPTION_NAMES.read_text())
+    letter = {"1": "A", "2": "B", "3": "C", "4": "D"}
+    wrong = []
+    for sid, solution, right in bank.execute("select source_id,solution,answer from questions where kind='MCQ' and answer is not null"):
+        text = re.sub(r"\\\(\s*([A-D1-4])\s*\\\)", r"\1", re.sub(r"<[^>]+>", " ", solution)).strip()[-260:]
+        named = re.findall(r"\b(?:option|choice)\s*(?:is\s*)?[-:]?\s*[(\[]?\s*([a-d1-4])\s*[)\]]?(?![\w.])", text, flags=re.I)
+        if named and letter.get(named[-1], named[-1].upper()) != right and sid not in reviewed["agrees"]: wrong.append(sid)
+    assert wrong == []
+    assert {e["source_id"] for e in built[1]["option_names_removed"]} == reviewed["edits"].keys()
+
+
+def test_options_are_in_letter_order(source):
+    for q in source:
+        if q["options"]: assert [o["identifier"] for o in q["options"]] in (list("ABCD"), list("1234"))
 
 
 def test_answers_match_the_source(bank, source):
