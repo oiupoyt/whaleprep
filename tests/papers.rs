@@ -66,6 +66,7 @@ async fn size_and_time_have_limits() {
         (json!({ "count": 10, "minutes": 4 }), "between 5 and 180"),
         (json!({ "count": 10, "minutes": 181 }), "between 5 and 180"),
         (json!({ "count": -1 }), "could not be read"),
+        (json!({ "count": 10, "unseen": true }), "could not be read"),
     ] {
         let r = c.build_raw(want.clone()).await;
         assert_eq!(r.status(), 422, "{want}");
@@ -82,10 +83,11 @@ async fn subjects_stay_together() {
     subjects.dedup();
     assert_eq!(subjects, ["Physics", "Chemistry", "Maths"]);
 
-    let p = c.build(json!({ "count": 90 })).await;
-    let mut runs: Vec<_> = t.questions(&p).await.iter().map(|q| (q.subject.clone(), q.kind == Kind::Num)).collect();
-    runs.dedup();
-    assert_eq!(runs.len(), 6, "in each subject the numericals come last: {runs:?}");
+    let questions = t.questions(&c.build(json!({ "count": 90 })).await).await;
+    for pair in questions.windows(2) {
+        let back_to_mcq = pair[0].kind == Kind::Num && pair[1].kind == Kind::Mcq;
+        assert!(!back_to_mcq || pair[0].subject != pair[1].subject, "{} comes after a numerical", pair[1].id);
+    }
 }
 
 #[tokio::test]
@@ -179,6 +181,43 @@ async fn a_corrected_real_paper_is_used_from_then_on() {
     let new = c.sit_real(1).await;
     assert_eq!(t.paper_len(&t.paper_of(&new).await).await, 74);
     assert_eq!(t.paper_len(&t.paper_of(&old).await).await, 75, "the old result keeps its questions");
+}
+
+#[tokio::test]
+async fn new_rules_or_time_reach_the_next_sitting() {
+    let (t, c) = user().await;
+    let mut last = c.sit_real(1).await;
+    for (change, minutes, limit) in [("minutes=170", 170, json!(null)), (r#"rules='{"right":4,"wrong":-1,"num_wrong":0,"num_max":5}'"#, 170, json!(5))] {
+        c.submit(&last).await;
+        t.edit_bank(&format!("UPDATE papers SET {change}")).await;
+        last = c.sit_real(1).await;
+        assert_eq!((t.minutes(&t.paper_of(&last).await).await, c.exam_data(&last).await["num_max"].clone()), (minutes, limit), "{change}");
+    }
+}
+
+/// A new bank must not hide a paper the student is in the middle of.
+#[tokio::test]
+async fn an_open_real_paper_is_continued_whatever_the_bank_says_now() {
+    let (t, c) = user().await;
+    let open = c.sit_real(1).await;
+    c.save(&open, 1, 1, "A").await;
+    for change in ["UPDATE papers SET minutes=170", "UPDATE questions SET paper_id=NULL, paper_ord=NULL WHERE id=2", "UPDATE papers SET published=0"] {
+        t.edit_bank(change).await;
+        assert_eq!(c.sit_real(1).await, open, "{change}");
+    }
+    t.edit_bank("UPDATE papers SET published=1").await;
+    t.clock.set(t.deadline(&open).await + 30_001);
+    let next = c.sit_real(1).await;
+    assert_ne!(next, open, "its time is up");
+    assert_eq!(t.paper_len(&t.paper_of(&next).await).await, 74);
+}
+
+#[tokio::test]
+async fn an_open_real_paper_from_a_friends_link_is_continued_too() {
+    let (t, c) = user().await;
+    let friends = t.login("Friend").await.sit_real(1).await;
+    let mine = c.start(&t.paper_of(&friends).await).await;
+    assert_eq!(c.sit_real(1).await, mine);
 }
 
 #[tokio::test]

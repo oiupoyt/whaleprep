@@ -23,7 +23,7 @@ use crate::web::Page;
 use crate::{App, Ctx};
 
 /// Answers may arrive this long after the deadline, for slow networks.
-const GRACE: i64 = 30_000;
+pub(crate) const GRACE: i64 = 30_000;
 
 #[derive(Deserialize)]
 pub struct Item {
