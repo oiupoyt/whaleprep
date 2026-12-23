@@ -232,8 +232,10 @@ fn image(tag: &str) -> Option<(Option<String>, &str)> {
     }
 }
 
+/// Figures lie in /static/qimg/, and those from NTA's own papers in nta/ inside it.
 fn is_figure(src: &str) -> bool {
-    src.strip_prefix("/static/qimg/").is_some_and(|file| {
+    src.strip_prefix("/static/qimg/").is_some_and(|path| {
+        let file = path.strip_prefix("nta/").unwrap_or(path);
         file.starts_with(|c: char| c != '.') && file.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
     })
 }
@@ -349,6 +351,20 @@ mod tests {
     fn figure_with_on_in_its_name_survives() {
         let tag = r#"<img src="/static/qimg/photon-1a.webp">"#;
         assert_eq!(rich(tag), tag);
+    }
+
+    #[test]
+    fn figures_from_nta_papers_have_their_own_folder() {
+        let tag = r#"<img src="/static/qimg/nta/1lsg5s187-stem-1a2b3c4d.webp" alt="Figure">"#;
+        assert_eq!(rich(tag), tag);
+        for path in [
+            "nta/", "nta", "nta/../x", "nta/..", "nta/.hidden", "nta//a.webp", "/nta/a.webp", "nta/nta/a.webp", "nta/other/a.webp",
+            "other/a.webp", "NTA/a.webp", "nta\\a.webp", "nta/%2e%2e/a.webp", "../nta/a.webp", "nta/a.webp?x", "",
+        ] {
+            let shown = rich(&format!(r#"<img src="/static/qimg/{path}" alt="Figure">"#));
+            // A file called "nta" is an ordinary figure name.
+            assert_eq!(shown.is_empty(), path != "nta", "{path}: {shown}");
+        }
     }
 
     #[test]
