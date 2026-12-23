@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::time::Duration;
 
 use askama::Template;
@@ -10,8 +10,7 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use sqlx::sqlite::{Sqlite, SqliteConnection, SqliteExecutor};
-use sqlx::Transaction;
+use sqlx::sqlite::{SqliteConnection, SqliteExecutor};
 
 use crate::auth::User;
 use crate::bank::{Kind, Question, is_possible, paper_questions, rich};
@@ -72,15 +71,10 @@ impl Attempt {
     }
 }
 
-/// Takes the write lock at once, so whatever is read stays true until the commit.
-pub(crate) async fn lock(app: &App) -> Result<Transaction<'static, Sqlite>, Error> {
-    Ok(app.db.begin_with("BEGIN IMMEDIATE").await?)
-}
-
 /// Gives the student's open attempt at a paper, or starts one.
 pub async fn start(app: &App, user: &str, paper: &str) -> Result<String, Error> {
     let now = app.clock.now();
-    let mut tx = lock(app).await?;
+    let mut tx = app.write().await?;
     let minutes: i64 = sqlx::query_scalar("SELECT minutes FROM papers WHERE id=?").bind(paper).fetch_optional(&mut *tx).await?.ok_or(Error::NotFound)?;
     let open: Option<String> = sqlx::query_scalar("SELECT id FROM attempts WHERE paper_id=? AND user_id=? AND submitted_at IS NULL")
         .bind(paper)
@@ -120,7 +114,7 @@ pub async fn save(app: &App, user: &str, attempt: &str, items: &[Item]) -> Resul
     if items.is_empty() && Attempt::of(&app.db, user, attempt).await?.takes_answers(now) {
         return Ok(Vec::new());
     }
-    let mut tx = lock(app).await?;
+    let mut tx = app.write().await?;
     let attempt = Attempt::of(&mut *tx, user, attempt).await?;
     if attempt.takes_answers(now) {
         let saved = store(&mut tx, &attempt, items).await?;
@@ -138,7 +132,7 @@ pub async fn save(app: &App, user: &str, attempt: &str, items: &[Item]) -> Resul
 /// brings an answer that came too late, so the student can be told.
 pub async fn submit(app: &App, user: &str, attempt: &str, items: &[Item]) -> Result<(), Error> {
     let now = app.clock.now();
-    let mut tx = lock(app).await?;
+    let mut tx = app.write().await?;
     let attempt = Attempt::of(&mut *tx, user, attempt).await?;
     if attempt.takes_answers(now) {
         store(&mut tx, &attempt, items).await?;
@@ -183,7 +177,7 @@ pub(crate) async fn close_overdue_of(app: &App, user: Option<&str>) -> Result<u6
 }
 
 async fn close_if_overdue(app: &App, id: &str, now: i64) -> Result<bool, Error> {
-    let mut tx = lock(app).await?;
+    let mut tx = app.write().await?;
     let attempt = Attempt::find(&mut *tx, id).await?;
     if attempt.submitted_at.is_some() || attempt.takes_answers(now) {
         return Ok(false);
@@ -221,6 +215,8 @@ struct Slot {
     qid: i64,
     seq: i64,
     value: String,
+    marked: bool,
+    ms: i64,
     /// `None` when a newer bank has dropped the question.
     kind: Option<Kind>,
     subject: Option<String>,
@@ -229,7 +225,7 @@ struct Slot {
 
 async fn store(tx: &mut SqliteConnection, attempt: &Attempt, items: &[Item]) -> Result<Vec<(i64, i64)>, Error> {
     let slots: Vec<Slot> = sqlx::query_as(
-        "SELECT a.qid, a.seq, a.value, q.kind, u.subject, q.answer IS NOT NULL AS scored FROM answers a
+        "SELECT a.qid, a.seq, a.value, a.marked, a.ms, q.kind, u.subject, q.answer IS NOT NULL AS scored FROM answers a
          LEFT JOIN bank.questions q ON q.id=a.qid LEFT JOIN bank.topics t ON t.id=q.topic_id LEFT JOIN bank.units u ON u.id=t.unit_id
          WHERE a.attempt_id=?",
     )
@@ -238,7 +234,7 @@ async fn store(tx: &mut SqliteConnection, attempt: &Attempt, items: &[Item]) -> 
     .await?;
     let mut slots: HashMap<i64, Slot> = slots.into_iter().map(|slot| (slot.qid, slot)).collect();
 
-    let mut saved = Vec::with_capacity(items.len());
+    let (mut saved, mut changed) = (Vec::with_capacity(items.len()), BTreeSet::new());
     for item in items {
         let slot = slots.get_mut(&item.qid).ok_or_else(|| Error::BadInput("That question is not in this paper.".into()))?;
         let possible = match slot.kind {
@@ -252,17 +248,11 @@ async fn store(tx: &mut SqliteConnection, attempt: &Attempt, items: &[Item]) -> 
             }));
         }
         if item.seq > slot.seq {
-            sqlx::query("UPDATE answers SET value=?1, marked=?2, ms=max(ms,?3), seq=?4 WHERE attempt_id=?5 AND qid=?6 AND seq<?4")
-                .bind(&item.value)
-                .bind(item.marked)
-                .bind(item.ms.clamp(0, attempt.deadline_at - attempt.started_at))
-                .bind(item.seq)
-                .bind(&attempt.id)
-                .bind(item.qid)
-                .execute(&mut *tx)
-                .await?;
             slot.seq = item.seq;
             slot.value.clone_from(&item.value);
+            slot.marked = item.marked;
+            slot.ms = slot.ms.max(item.ms.clamp(0, attempt.deadline_at - attempt.started_at));
+            changed.insert(item.qid);
         }
         saved.push((item.qid, slot.seq));
     }
@@ -278,6 +268,17 @@ async fn store(tx: &mut SqliteConnection, attempt: &Attempt, items: &[Item]) -> 
             }
         }
     }
+
+    // One statement for all of them, because everyone else waits while this holds the lock.
+    let changes = changed.iter().filter_map(|qid| slots.get(qid)).map(|slot| (slot.qid, &slot.value, slot.marked, slot.ms, slot.seq));
+    sqlx::query(
+        "UPDATE answers SET value=new.value->>1, marked=new.value->>2, ms=new.value->>3, seq=new.value->>4
+         FROM json_each(?1) new WHERE attempt_id=?2 AND qid=new.value->>0",
+    )
+    .bind(sqlx::types::Json(changes.collect::<Vec<_>>()))
+    .bind(&attempt.id)
+    .execute(tx)
+    .await?;
     Ok(saved)
 }
 
@@ -306,34 +307,34 @@ async fn close(tx: &mut SqliteConnection, attempt: &Attempt, now: i64) -> Result
         .collect();
     let (outcomes, score, max) = mark(&attempt.rules, &given);
 
-    let (mut right_n, mut wrong_n) = (0, 0);
+    let mut tries = Vec::new();
     for ((q, (_, value, ms)), (outcome, marks)) in questions.iter().zip(&rows).zip(&outcomes) {
         let (q, right) = match (q, outcome) {
             (Some(q), Outcome::Right) => (q, true),
             (Some(q), Outcome::Wrong) => (q, false),
             _ => continue,
         };
-        *(if right { &mut right_n } else { &mut wrong_n }) += 1;
-        sqlx::query("INSERT INTO tries(user_id,qid,unit_id,value,is_right,marks,ms,at,attempt_id) VALUES(?,?,?,?,?,?,?,?,?)")
-            .bind(&attempt.user_id)
-            .bind(q.id)
-            .bind(q.unit_id)
-            .bind(value)
-            .bind(right)
-            .bind(marks)
-            .bind(ms)
-            .bind(at)
-            .bind(&attempt.id)
-            .execute(&mut *tx)
-            .await?;
-        record(&mut *tx, &attempt.user_id, q.id, right, ist_day(at)).await?;
+        tries.push((q.id, q.unit_id, value, right, *marks, *ms));
     }
+    sqlx::query(
+        "INSERT INTO tries(user_id,qid,unit_id,value,is_right,marks,ms,at,attempt_id)
+         SELECT ?1, value->>0, value->>1, value->>2, value->>3, value->>4, value->>5, ?2, ?3 FROM json_each(?4) ORDER BY key",
+    )
+    .bind(&attempt.user_id)
+    .bind(at)
+    .bind(&attempt.id)
+    .bind(sqlx::types::Json(&tries))
+    .execute(&mut *tx)
+    .await?;
+    let answers: Vec<(i64, bool)> = tries.iter().map(|(qid, _, _, right, ..)| (*qid, *right)).collect();
+    record(&mut *tx, &attempt.user_id, &answers, ist_day(at)).await?;
+    let right_n = answers.iter().filter(|(_, right)| *right).count();
     sqlx::query("UPDATE attempts SET submitted_at=?, score=?, max_score=?, right_n=?, wrong_n=? WHERE id=?")
         .bind(at)
         .bind(score)
         .bind(max)
-        .bind(right_n)
-        .bind(wrong_n)
+        .bind(right_n as i64)
+        .bind((answers.len() - right_n) as i64)
         .bind(&attempt.id)
         .execute(&mut *tx)
         .await?;

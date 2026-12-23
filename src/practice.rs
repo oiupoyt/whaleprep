@@ -4,7 +4,6 @@ use serde::Serialize;
 use sqlx::types::Json;
 
 use crate::App;
-use crate::attempts::lock;
 use crate::bank::{Kind, held, is_possible, is_right, rich};
 use crate::error::Error;
 use crate::marking::CURRENT;
@@ -50,14 +49,16 @@ pub async fn begin(app: &App, user: &str, source: Source, count: usize) -> Resul
     }
 
     let id = uuid::Uuid::new_v4().to_string();
+    let mut tx = app.write().await?;
     sqlx::query("INSERT INTO practice(id,user_id,source,qids,created_at) VALUES(?,?,?,?,?)")
         .bind(&id)
         .bind(user)
         .bind(unit.map_or("retry".into(), |unit| format!("unit:{unit}")))
         .bind(Json(qids))
         .bind(app.clock.now())
-        .execute(&app.db)
+        .execute(&mut *tx)
         .await?;
+    tx.commit().await?;
     Ok(id)
 }
 
@@ -74,7 +75,7 @@ pub struct Feedback {
 /// Marks one answer for good.
 pub async fn answer(app: &App, user: &str, practice: &str, qid: i64, value: &str, ms: i64) -> Result<Feedback, Error> {
     let now = app.clock.now();
-    let mut tx = lock(app).await?;
+    let mut tx = app.write().await?;
     let Json(qids): Json<Vec<i64>> =
         sqlx::query_scalar("SELECT qids FROM practice WHERE id=? AND user_id=?").bind(practice).bind(user).fetch_optional(&mut *tx).await?.ok_or(Error::NotFound)?;
     if !qids.contains(&qid) {
@@ -111,7 +112,7 @@ pub async fn answer(app: &App, user: &str, practice: &str, qid: i64, value: &str
         .bind(practice)
         .fetch_one(&mut *tx)
         .await?;
-    record(&mut tx, user, qid, right, ist_day(now)).await?;
+    record(&mut tx, user, &[(qid, right)], ist_day(now)).await?;
     let due: Option<i64> = sqlx::query_scalar("SELECT due_day FROM retries WHERE user_id=? AND qid=?").bind(user).bind(qid).fetch_optional(&mut *tx).await?;
     sqlx::query("UPDATE practice SET finished_at=? WHERE id=? AND (SELECT count(*) FROM tries WHERE practice_id=practice.id)=json_array_length(qids)")
         .bind(now)
@@ -133,7 +134,9 @@ pub async fn give_reason(app: &App, user: &str, try_id: i64, reason: &str) -> Re
     if !["concept", "calculation", "misread", "time", "guess"].contains(&reason) {
         return Err(Error::BadInput("Pick one of the reasons.".into()));
     }
-    let done = sqlx::query("UPDATE tries SET reason=? WHERE id=? AND user_id=? AND NOT is_right").bind(reason).bind(try_id).bind(user).execute(&app.db).await?;
+    let mut tx = app.write().await?;
+    let done = sqlx::query("UPDATE tries SET reason=? WHERE id=? AND user_id=? AND NOT is_right").bind(reason).bind(try_id).bind(user).execute(&mut *tx).await?;
+    tx.commit().await?;
     if done.rows_affected() == 1 { Ok(()) } else { Err(Error::NotFound) }
 }
 
