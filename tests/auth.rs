@@ -2,6 +2,8 @@ mod common;
 
 use std::sync::{Arc, Mutex};
 
+use base64::Engine as _;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD as B64;
 use common::google::{fixture, forged_token, token};
 use common::{TestApp, set_cookie};
 use serde_json::{Value, json};
@@ -324,6 +326,59 @@ async fn unreadable_requests_get_our_own_errors() {
     let r = send("/sign-in/google", "text/plain", "x").await;
     assert_eq!(r.status(), 422);
     assert!(r.text().await.unwrap().contains("<h1>"));
+}
+
+/// JSON hidden in text inside JSON, which serde_json before 1.0.157 unpacked without counting the depth
+/// (RUSTSEC-2026-0650). One request without an account could stop the server.
+fn nested(layers: usize, width: usize) -> String {
+    let mut nested = "1".to_string();
+    for _ in 0..layers {
+        let text = format!("{}{nested}{}", "[".repeat(width), "]".repeat(width)).replace('\\', "\\u005c").replace('"', "\\u0022");
+        nested = format!(r#"{{"$serde_json::private::RawValue":"{text}"}}"#);
+    }
+    nested
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_nested_token_header_does_not_stop_the_server() {
+    let t = common::spawn_with_google().await;
+    for layers in 1.. {
+        let header = format!(r#"{{"alg":"RS256","typ":"JWT","kid":"{}","x":{}}}"#, common::google::KEY_ID, nested(layers, 110));
+        let token = format!("{}.e30.AAAA", B64.encode(header));
+        if token.len() > 8192 {
+            assert!(layers > 5, "only {layers} layers fit");
+            break;
+        }
+        let r = t.post_form("/sign-in/google", &[("credential", &token)]).await;
+        assert_eq!(r.status(), 401, "{layers} layers, {} characters", token.len());
+    }
+    assert_eq!(t.get("/healthz").await.status(), 200);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn deeply_nested_json_does_not_stop_the_server() {
+    let t = common::spawn().await;
+    let c = t.login("Asha").await;
+    let open = |n: usize| format!("{}{}", "[".repeat(n), "]".repeat(n));
+    for (path, field) in [("/api/theme", "theme"), ("/api/keys", "on"), ("/api/papers/count", "units"), ("/api/attempts/x/answers", "items"), ("/api/practice/x/answer", "qid")] {
+        for deep in [open(120), open(20_000), "[".repeat(30_000), nested(6, 110)] {
+            let r = c.post_text(path, &format!(r#"{{"{field}":{deep}}}"#)).await;
+            assert_eq!(r.status(), 422, "{path}");
+        }
+        // A field nobody reads is skipped, however deep.
+        let r = c.post_text(path, &format!(r#"{{"other":{}}}"#, open(20_000))).await;
+        assert!(r.status().as_u16() < 500, "{path}");
+    }
+    assert_eq!(t.get("/healthz").await.status(), 200);
+}
+
+/// The two above depend on the limits around the parser. This one is about the parser alone, on a
+/// stack as small as the server's.
+#[test]
+fn the_json_parser_counts_depth_everywhere() {
+    let parse = || (serde_json::from_str::<Value>(&nested(12, 110)).is_err(), serde_json::from_str::<Value>(&"[".repeat(100_000)).is_err());
+    let small = std::thread::Builder::new().stack_size(2 << 20).spawn(parse).unwrap();
+    assert_eq!(small.join().unwrap(), (true, true));
 }
 
 #[tokio::test]
