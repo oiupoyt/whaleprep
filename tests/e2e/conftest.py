@@ -108,7 +108,7 @@ class Exam:
     def offline(self, on): self.context.set_offline(on)
     def break_figures(self): self.page.route("**/static/qimg/**", lambda r: r.abort()); self.page.reload(); self.page.wait_for_selector(".q")
     def mend_figures(self):
-        self.page.unroute("**/static/qimg/**")
+        # The newest route wins. Removing the old one could catch a background request half way through it.
         self.page.route("**/static/qimg/**", lambda r: r.fulfill(path=str(ROOT / "tests/e2e/figure.webp")))
     def open_question_with_figure(self): self.go(3)
     def jump_to_deadline(self): self.server.advance(self.server.deadline - self.server.now() + 500); self.wake()
