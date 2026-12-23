@@ -81,10 +81,9 @@ the subject order of each shift was worked out from the readings.
 ## Answers compared with NTA's keys (23 December 2026)
 
 NTA's question papers were matched to ours question by question, by their text.
-That ties each question to NTA's own id, and so to its final answer. 36 answers
-that did not fit the key are no longer marked: 29 to multiple choice questions and
-7 to numerical ones. 21 of them are from 2020, where NTA had also dropped five
-questions and accepted more than one option in four.
+That ties each question to NTA's own id, and so to its final answer. 55 answers
+that did not fit the key are no longer marked: 48 to multiple choice questions and
+7 to numerical ones. NTA had dropped 24 of these questions, five of them from 2020.
 `tools/import/disputed.json` and `numeric_disputed.json` give NTA's value for each.
 A key can be wrong too, and the entry says so where we worked it out again. Many
 options are formulas or pictures that could not be compared this way, so an answer
