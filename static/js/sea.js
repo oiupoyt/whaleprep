@@ -2,7 +2,7 @@
 // Colours live in tokens.css and map.css; shapes here only carry class names.
 
 const NS = 'http://www.w3.org/2000/svg';
-const WHALE = new URL('../whale.webp', import.meta.url).href;
+const WHALE = new URL('../whale.svg', import.meta.url).href;
 export const STAGES = ['Not started', 'Sandbar', 'Greenery', 'Hills', 'Lighthouse lit'];
 
 // What a session did to a chapter's island. '' when there is nothing to say.
@@ -16,19 +16,19 @@ export function growth(name, before, after) {
 // Sizes are in sea units; the phone sea is 390 units wide, the wide sea 760.
 const SEAS = {
   phone: {
-    width: 390, whale: 84, font: 16, line: 19, label: 168, gap: 20,
+    width: 390, whale: 66, font: 16, line: 19, label: 168, gap: 20,
     x: [[80, 306], [86, 311], [79, 302], [84, 309]],
     drop: [[0, 16], [12, 0], [0, 10], [18, 0]],
     r: [36, 38, 40, 42, 44],
   },
   wide: {
-    width: 760, whale: 100, font: 16, line: 19, label: 210, gap: 22,
+    width: 760, whale: 78, font: 16, line: 19, label: 210, gap: 22,
     x: [[112, 378, 642], [122, 384, 650], [108, 374, 640]],
     drop: [[52, 0, 14], [0, 40, 8], [30, 0, 44]],
     r: [42, 45, 48, 51, 54],
   },
 };
-const LOGO_RATIO = 0.575;
+const LOGO_RATIO = 102 / 134;
 
 export const seaLayoutFor = width => (width >= 640 ? 'wide' : 'phone');
 

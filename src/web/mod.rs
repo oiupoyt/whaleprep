@@ -31,6 +31,8 @@ pub struct Page<'a> {
     pub active: &'a str,
     pub user: Option<&'a User>,
     pub stats_origin: Option<&'a str>,
+    /// The public address, for link previews. Empty on error pages.
+    pub origin: &'a str,
 }
 
 pub fn app(ctx: Ctx) -> Router {

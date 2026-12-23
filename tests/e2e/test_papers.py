@@ -84,7 +84,7 @@ def people(tab, request):
         servers.append(server)
         width = width or (request.getfixturevalue("width") if "width" in request.fixturenames else 1440)
         page = tab(server.origin + "/healthz", width, 844 if width < 900 else 900)
-        page.context.route("**/static/qimg/**", lambda r: r.fulfill(path=str(ROOT / "static/whale.webp")))
+        page.context.route("**/static/qimg/**", lambda r: r.fulfill(path=str(ROOT / "tests/e2e/figure.webp")))
         return Person(server, page, name)
     yield person
     for s in set(servers):

@@ -138,7 +138,8 @@ async fn nothing_external_is_allowed_by_default() {
     let t = common::spawn().await;
     let r = t.get("/nope").await;
     assert!(!csp(&r).contains("http"), "{}", csp(&r));
-    let page = r.text().await.unwrap();
+    // Link previews name our own address in full. Nothing else may.
+    let page = r.text().await.unwrap().replace(&format!("=\"{}/", t.ctx.cfg.origin), "=\"/");
     assert!(!page.contains("=\"http") && !page.contains("=\"//"), "{page}");
 }
 

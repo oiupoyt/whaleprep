@@ -129,8 +129,7 @@ main:focus { outline: 0; }
 /* The frame around every page. Phones: bar on top, tabs below. */
 .shell { display: flex; align-items: center; gap: 12px; padding: 9px 16px; background: var(--bar); }
 .brand { display: flex; align-items: center; gap: 8px; min-height: 40px; margin-right: auto; font: 800 20px/1 var(--head); color: var(--ink); text-decoration: none; }
-.brand img { width: 38px; height: 22px; }
-[data-theme="dark"] .brand img { box-sizing: content-box; background: var(--plate); padding: 3px 4px; width: 34px; height: 20px; }
+.brand img { width: 36px; height: 36px; }
 .theme { min-height: 44px; padding: 0 10px; font-weight: 600; font-size: 16px; color: var(--mute); background: none; border: 0; }
 .when-dark, [data-theme="dark"] .when-light { display: none; }
 [data-theme="dark"] .when-dark { display: inline; }
@@ -141,7 +140,6 @@ main:focus { outline: 0; }
 .tabs .desk { display: none; }
 .app.member { padding-bottom: calc(52px + env(safe-area-inset-bottom)); }
 @media (prefers-color-scheme: dark) {
-  [data-theme="auto"] .brand img { box-sizing: content-box; background: var(--plate); padding: 3px 4px; width: 34px; height: 20px; }
   [data-theme="auto"] .when-light { display: none; }
   [data-theme="auto"] .when-dark { display: inline; }
 }
@@ -171,7 +169,6 @@ main:focus { outline: 0; }
   .app.member { display: grid; grid-template-columns: 200px minmax(0, 1fr); padding-bottom: 0; }
   .member .shell { position: sticky; top: 0; height: 100vh; flex-direction: column; align-items: stretch; gap: 0; padding: 20px 0 12px; background: var(--nav); }
   .member .brand { margin: 0; padding: 0 16px 24px; font-size: 21px; color: var(--nav-ink); }
-  .member .brand img { box-sizing: content-box; width: 34px; height: 20px; padding: 7px 5px; background: var(--plate); }
   .member .shell a:focus-visible, .member .theme:focus-visible { outline-color: var(--nav-focus); outline-offset: -5px; }
   .member .top-slot { display: none; }
   .member .tabs { position: static; flex: 1; display: flex; flex-direction: column; padding: 0; }
