@@ -35,6 +35,9 @@
 .builder-set .field { margin: 0; }
 .builder-set > fieldset, .builder-set > .pickbox { grid-column: 1 / -1; }
 .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 0 14px; }
+/* As many columns as fit the longest words, so names never run into the next one. */
+.builder .subjects { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.builder .pickbox > span { min-width: 0; overflow-wrap: anywhere; }
 .builder .subjects .pickbox { border-top: 2px solid var(--line); }
 .builder .whole { font-weight: 600; }
 .pickbox small { color: var(--mute); font-size: 15px; white-space: nowrap; }
