@@ -11,6 +11,7 @@ import json
 import re
 import sys
 from collections import Counter, defaultdict
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 from build_bank import SUBJECTS as BANK_SUBJECTS
@@ -44,6 +45,7 @@ STARTS_WITH_PHYSICS = {("2022-06-24", 1), ("2022-06-25", 1), ("2022-06-26", 1), 
                        ("2022-06-29", 1), ("2022-06-30", 1), ("2022-07-28", 2), ("2022-07-29", 2)}
 
 HEAD = re.compile(r"Exam Date\s*:\s*(\d\d)[.-](\d\d)[.-](\d{4})\s+(?:Exam )?Shift\s*:\s*(First|Second|1|2)([^\n]*)")
+ROUNDED = "rounded per NTA key"
 NUMBER = r"-?\d+(?:\.\d+)?"
 ROW = re.compile(rf"(?<!\S)(\d{{3,12}})[ \t]+(D(?:rop\w*|ROP\w*)?|[A-D]|{NUMBER}(?: ?(?:or|OR|,|/) ?{NUMBER})*)(?=,?(?:\s|$))")
 
@@ -75,8 +77,16 @@ def parse_key(text):
 def _fits(value, accepted): return any(same(value, a) for a in accepted)
 
 
+def _rounded(value):
+    """The nearest whole number, or None for a value that already is one."""
+    number = Decimal(value)
+    whole = number.quantize(Decimal(1), ROUND_HALF_UP)
+    return None if number == whole else str(whole)
+
+
 def check(merged, where, papers):
-    """(answers, report). An agreed value the key does not support becomes unsure.
+    """(answers, report). An agreed value the key does not support becomes unsure, unless it only needed
+    rounding to the one official value that fits. NTA asks for whole numbers even where a question does not say so.
 
     `where` maps a source id to ("2024-04-08 1", subject)."""
     out, report = dict(merged), {}
@@ -92,7 +102,13 @@ def check(merged, where, papers):
             room = sum(_fits(value, a) for a in papers[paper][subject])
             rivals = sum(where[s][1] == subject and same(merged[s]["value"], value) for s in sids)
             report[sid] = "not in key" if not room else "too many" if rivals > room else "match"
-            if report[sid] != "match": out[sid] = {"value": None, "status": "unsure"}
+            if report[sid] == "match": continue
+            out[sid] = {"value": None, "status": "unsure"}
+            whole = _rounded(value)
+            if not whole or sum(_fits(whole, a) for a in papers[paper][subject]) != 1: continue
+            if sum(where[s][1] == subject and same(_rounded(merged[s]["value"]) or merged[s]["value"], whole) for s in sids) == 1:
+                out[sid] = {"value": whole, "status": "agreed", "read": value, "note": ROUNDED}
+                report[sid] = ROUNDED
     return out, report
 
 

@@ -1,5 +1,55 @@
 # Data sourcing — JEE Main question bank
 
+## The rebuilt bank
+
+`tools/import/build_bank.py` builds `bank.db` for the rebuilt site from the
+same source file. It keeps 14,943 of the 14,973 questions, 144 dated papers
+from 2019 to 2025, and maps every topic to an official NTA unit. The sections
+below this one describe the older bank, which the current site still uses.
+
+### Numerical answers (23 December 2026)
+
+The source has no answer field for numerical questions, only a worked solution.
+
+1. Two readers each read the final value from the worked solution of 2,865
+   questions. Neither saw the other's answers, and they were told not to solve
+   the question. They gave the same number for 2,671 and never gave two
+   different numbers. The other 194 had at least one "cannot tell".
+2. Each agreed value was compared with NTA's final answer keys. The keys use
+   NTA's own question ids, which the source lacks, so a value is checked
+   against the official answers for its paper and subject.
+3. The lead checked 150 of the 2,616 values left after step 2, chosen with
+   `random.Random(2026)`. All 150 were right. The bar was 149.
+
+| Year | Agreed values | Matching the key | Rounded per NTA key | Made unsure |
+|---|---|---|---|---|
+| 2020 | 195 | no key found | - | - |
+| 2021 | 634 | 625 | 2 | 7 |
+| 2022 | 561 | 550 | 2 | 9 |
+| 2023 | 592 | 577 | 2 | 13 |
+| 2024 | 467 | 449 | 12 | 6 |
+| 2025 | 222 | 220 | 1 | 1 |
+| Total | 2,671 | 2,421 | 19 | 36 |
+
+This leaves 2,635 marked numerical questions. The other 628 are shown but not
+marked: 398 were not read because the question figure is missing or NTA dropped
+the question, and 230 are unsure.
+
+"Rounded per NTA key" means the solution stops at a value such as 45.75 and the
+key has 46. It is used only when exactly one official answer fits and no other
+question claims it. The three values that failed that rule are unsure.
+
+**Errors that may remain.** The key check is by paper and subject, so a wrong
+value can fit by chance: about one in five overall, one in three for whole
+numbers up to 20. We estimate 5 to 10 wrong values among the 2,421 that match,
+and 2 or 3 among the 195 from 2020. This is a rough estimate. The hand check
+alone only shows that the error rate is probably below 2%.
+
+**Sources.** The keys are listed in `tools/import/official_numericals.json`.
+Both 2022 keys are titled "Provisional Final Key". They do not name subjects, so
+the subject order of each shift was worked out from the readings. No official
+Paper 1 key was found for 2020.
+
 ## Status
 
 **`scripts/import_examgoal.py` imports 9,813 real JEE Main PYQs** (2002–2025,
@@ -64,6 +114,9 @@ upstream data carries no answers, so they are excluded until a verified
 answer source exists. The `answer` column for MCQ is a single letter.
 
 ## Why NUM answers are not extracted from explanations
+
+This applies to the older bank. The rebuilt bank does use the worked solutions,
+read twice and checked as described above.
 
 Audited 2026-10-12: integer-question explanations do end with the numeric
 result (`= 80`, `Total 11`, `is 8`), but the phrasing varies per question

@@ -173,6 +173,13 @@ def test_numerical_answer_needs_agreement():
     assert answer(q(), True, {"q1": {"value": None, "status": "unsure"}}) is None
 
 
+def test_rounded_answers_are_logged(some, tmp_path):
+    sid = next(q["question_id"] for q in some if q["type"] == "integer")
+    numeric = {sid: {"value": "46", "status": "agreed", "read": "45.75", "note": "rounded per NTA key"}}
+    log = build(some, tmp_path / "b.db", tmp_path / "ids.json", numeric=numeric)
+    assert log["numerical_notes"] == [{"source_id": sid, **numeric[sid]}]
+
+
 def test_question_without_its_figure_is_never_marked():
     assert answer(q(), False, AGREED) is None
     assert answer(q(type="mcq", correct_options=["B"]), False, {}) is None
@@ -285,6 +292,13 @@ def test_answers_match_the_source(bank, source):
             for q in source if q["type"] == "mcq" and q["correct_options"]}
     got = dict(bank.execute("select source_id,answer from questions where kind='MCQ' and answer is not null"))
     assert len(got) > 10000 and got == {sid: want[sid] for sid in got}
+
+
+def test_numericals_carry_only_agreed_answers(bank):
+    numeric = json.loads(build_bank.NUMERIC.read_text())
+    want = {sid: a["value"] for sid, a in numeric.items() if a["status"] == "agreed"}
+    assert dict(bank.execute("select source_id,answer from questions where kind='NUM' and answer is not null")) == want
+    assert len(want) > 2000 and all(re.fullmatch(r"-?\d+(\.\d+)?", v) and len(v) <= 20 for v in want.values())
 
 
 def test_options(bank):

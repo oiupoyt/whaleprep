@@ -93,6 +93,28 @@ def test_more_claims_than_official_values_are_all_unsure():
     assert report["a"] == report["b"] == "too many"
 
 
+ROUND = {"2024-04-08 1": {"Maths": [["46"], ["4"], ["4"], ["13"]], "Physics": [["8"]], "Chemistry": []}}
+
+
+def test_unrounded_value_takes_the_official_one():
+    out, report = check(agreed(a="45.75", b="12.5"), WHERE, ROUND)
+    assert out["a"] == {"value": "46", "status": "agreed", "read": "45.75", "note": "rounded per NTA key"}
+    assert out["b"]["value"] == "13"
+    assert report["a"] == "rounded per NTA key"
+
+
+@pytest.mark.parametrize("values", [
+    {"a": "4.1"},                 # two official answers are 4
+    {"a": "45.75", "b": "46"},    # another question already has 46
+    {"a": "45.75", "b": "46.2"},  # both round to it
+    {"a": "44.9"}, {"a": "-45.75"}, {"a": "47"}, {"p": "45.75"},
+])
+def test_rounding_needs_one_free_official_value(values):
+    out, report = check(agreed(**values), WHERE, ROUND)
+    first = next(iter(values))
+    assert out[first] == {"value": None, "status": "unsure"} and report[first] == "not in key"
+
+
 def test_paper_without_a_key_is_left_alone():
     out, report = check(agreed(z="9"), WHERE, KEY)
     assert out["z"] == {"value": "9", "status": "agreed"} and report["z"] == "no key"
