@@ -46,7 +46,7 @@ macro_rules! matching {
         concat!(
             $select,
             " FROM bank.questions q JOIN bank.topics t ON t.id=q.topic_id JOIN bank.units u ON u.id=t.unit_id
-              WHERE q.in_syllabus=1 AND q.answer IS NOT NULL
+              WHERE u.exam='main' AND q.in_syllabus=1 AND q.answer IS NOT NULL
               AND (json_array_length(?1)=0 OR u.id IN(SELECT value FROM json_each(?1)))
               AND (json_array_length(?2)=0 OR q.difficulty IN(SELECT value FROM json_each(?2)))
               AND (json_array_length(?3)=0 OR q.year IN(SELECT value FROM json_each(?3)))
@@ -298,7 +298,12 @@ pub async fn real_papers(app: &App) -> Result<Vec<RealPaper>, Error> {
 
 /// Years the builder can offer, newest first.
 pub async fn year_choices(app: &App) -> Result<Vec<i64>, Error> {
-    Ok(sqlx::query_scalar("SELECT DISTINCT year FROM bank.questions WHERE in_syllabus=1 AND answer IS NOT NULL ORDER BY year DESC").fetch_all(&app.db).await?)
+    Ok(sqlx::query_scalar(
+        "SELECT DISTINCT q.year FROM bank.questions q JOIN bank.topics t ON t.id=q.topic_id JOIN bank.units u ON u.id=t.unit_id
+         WHERE u.exam='main' AND q.in_syllabus=1 AND q.answer IS NOT NULL ORDER BY q.year DESC",
+    )
+    .fetch_all(&app.db)
+    .await?)
 }
 
 pub fn routes() -> Router<Ctx> {

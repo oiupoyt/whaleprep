@@ -20,6 +20,26 @@ const FIGURES: &str = "/static/qimg/";
 pub enum Kind {
     Mcq,
     Num,
+    Multi,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, sqlx::Type)]
+#[serde(rename_all = "lowercase")]
+#[sqlx(rename_all = "lowercase")]
+pub enum Exam {
+    #[default]
+    Main,
+    Advanced,
+}
+
+impl Exam {
+    pub fn of(name: Option<&str>) -> Self {
+        if name == Some("advanced") { Self::Advanced } else { Self::Main }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self { Self::Main => "main", Self::Advanced => "advanced" }
+    }
 }
 
 #[derive(Clone, Debug, sqlx::FromRow)]
@@ -40,11 +60,15 @@ pub struct Question {
     /// The day and shift of its paper. Older questions only have a year.
     pub date: Option<String>,
     pub shift: Option<i64>,
+    pub source_label: Option<String>,
 }
 
 impl Question {
-    /// Where it was asked, such as "JEE Main, 7 April 2025, evening shift" or "AIEEE 2010".
+    /// Where it was asked, such as "JEE Main, 7 April 2025, evening shift", "AIEEE 2010" or "JEE Advanced 2019, Paper 1".
     pub fn source(&self) -> String {
+        if let Some(label) = self.source_label.as_deref() {
+            return label.to_string();
+        }
         match self.date.as_deref().zip(self.shift).and_then(|(date, shift)| when(date, shift)) {
             Some(when) => format!("JEE Main, {when}"),
             None if self.year < 2013 => format!("AIEEE {}", self.year),
@@ -86,7 +110,7 @@ fn missing(ids: &[i64], found: &[Question]) -> Vec<i64> {
 /// Loads the questions the bank holds, in the order of `ids`.
 pub(crate) async fn held<'e>(db: impl SqliteExecutor<'e>, ids: &[i64]) -> Result<Vec<Question>, Error> {
     Ok(sqlx::query_as(
-        "SELECT q.id, u.id AS unit_id, u.name AS unit, u.subject, q.kind, q.stem, q.options, q.answer, q.solution, q.difficulty, q.year, p.date, p.shift
+        "SELECT q.id, u.id AS unit_id, u.name AS unit, u.subject, q.kind, q.stem, q.options, q.answer, q.solution, q.difficulty, q.year, p.date, p.shift, q.source_label
          FROM json_each(?) want
          JOIN bank.questions q ON q.id=want.value
          JOIN bank.topics t ON t.id=q.topic_id
@@ -108,6 +132,7 @@ pub struct Unit {
     /// The class it is taught in, 11 or 12.
     pub grade: i64,
     pub questions: i64,
+    pub exam: Exam,
 }
 
 /// What the bank holds, counted once: it means reading every question, and most pages need it.
@@ -126,10 +151,10 @@ async fn facts(app: &App) -> Result<Arc<Facts>, Error> {
         return Ok(facts.clone());
     }
     let units = sqlx::query_as(
-        "SELECT u.id, u.name, u.subject, u.grade, count(*) AS questions
+        "SELECT u.id, u.name, u.subject, u.grade, u.exam, count(*) AS questions
          FROM bank.units u JOIN bank.topics t ON t.unit_id=u.id JOIN bank.questions q ON q.topic_id=t.id
          WHERE q.in_syllabus=1 AND q.answer IS NOT NULL
-         GROUP BY u.id ORDER BY CASE u.subject WHEN 'Physics' THEN 0 WHEN 'Chemistry' THEN 1 ELSE 2 END, u.ord",
+         GROUP BY u.id ORDER BY CASE u.subject WHEN 'Physics' THEN 0 WHEN 'Chemistry' THEN 1 ELSE 2 END, u.ord, u.id",
     )
     .fetch_all(&app.db)
     .await?;
@@ -145,9 +170,14 @@ async fn facts(app: &App) -> Result<Arc<Facts>, Error> {
     Ok(facts)
 }
 
-/// Units in teaching order. Those on topics NTA has removed have no usable question, so they are left out.
+/// Main units in teaching order. Those on topics NTA has removed have no usable question, so they are left out.
 pub async fn units(app: &App) -> Result<Vec<Unit>, Error> {
-    Ok(facts(app).await?.units.clone())
+    units_for(app, Exam::Main).await
+}
+
+/// The units of one exam in teaching order.
+pub async fn units_for(app: &App, exam: Exam) -> Result<Vec<Unit>, Error> {
+    Ok(facts(app).await?.units.iter().filter(|unit| unit.exam == exam).cloned().collect())
 }
 
 /// Published papers, newest first.
@@ -167,6 +197,8 @@ pub(crate) fn is_possible(kind: Kind, value: &str) -> bool {
         || match kind {
             Kind::Mcq => matches!(value, "A" | "B" | "C" | "D"),
             Kind::Num => value.len() <= 20 && is_decimal(value.strip_prefix('-').unwrap_or(value)),
+            Kind::Multi => value.len() <= 4 && value.bytes().all(|b| (b'A'..=b'D').contains(&b))
+                && value.bytes().zip(value.bytes().skip(1)).all(|(a, b)| a < b),
         }
 }
 
@@ -184,13 +216,18 @@ pub fn is_right(kind: Kind, answer: &str, given: &str) -> bool {
         return false;
     }
     match kind {
-        Kind::Mcq => given.eq_ignore_ascii_case(answer),
+        Kind::Mcq | Kind::Multi => given.eq_ignore_ascii_case(answer),
         Kind::Num => match (answer.parse::<f64>(), given.parse::<f64>()) {
             (Ok(answer), Ok(given)) if answer.fract() == 0.0 => given == answer,
             (Ok(answer), Ok(given)) => (given - answer).abs() <= (answer.abs() * 1e-3).max(0.005) + 1e-6,
             _ => false,
         },
     }
+}
+
+/// What a multi answer loses or gains when it is not fully right: a wrong pick costs 2, only right picks give 1 each.
+pub(crate) fn multi_marks(answer: &str, given: &str) -> i64 {
+    if given.bytes().any(|b| !answer.as_bytes().contains(&b)) { -2 } else { given.len() as i64 }
 }
 
 /// Cleans question HTML for display: keeps the tags below without attributes and figures from
@@ -319,12 +356,22 @@ mod tests {
 
     #[test]
     fn a_question_says_where_it_was_asked() {
-        let asked = |year, sitting: Option<(&str, i64)>| Question {
+        let asked = |year, sitting: Option<(&str, i64)>, label: Option<&str>| Question {
             id: 1, unit_id: 1, unit: String::new(), subject: String::new(), kind: Kind::Mcq, stem: String::new(), options: vec![], answer: None, solution: String::new(), difficulty: String::new(),
-            year, date: sitting.map(|(date, _)| date.into()), shift: sitting.map(|(_, shift)| shift),
+            year, date: sitting.map(|(date, _)| date.into()), shift: sitting.map(|(_, shift)| shift), source_label: label.map(Into::into),
         }.source();
-        assert_eq!(asked(2025, Some(("2025-04-07", 2))), "JEE Main, 7 April 2025, evening shift");
-        assert_eq!([asked(2013, None), asked(2012, None)], ["JEE Main 2013", "AIEEE 2012"]);
+        assert_eq!(asked(2025, Some(("2025-04-07", 2)), None), "JEE Main, 7 April 2025, evening shift");
+        assert_eq!([asked(2013, None, None), asked(2012, None, None)], ["JEE Main 2013", "AIEEE 2012"]);
+        assert_eq!(asked(2019, None, Some("JEE Advanced 2019, Paper 1")), "JEE Advanced 2019, Paper 1");
+    }
+
+    #[test]
+    fn multi_answers_keep_the_letters_in_order() {
+        for good in ["A", "D", "AB", "ACD", "ABCD"] { assert!(is_possible(Kind::Multi, good), "{good}"); }
+        for bad in [" ", "a", "E", "AA", "BA", "BCE", "ABCDE"] { assert!(!is_possible(Kind::Multi, bad), "{bad:?}"); }
+        assert!(is_right(Kind::Multi, "ABD", "ABD"));
+        assert!(!is_right(Kind::Multi, "ABD", "AB"));
+        assert!(!is_right(Kind::Multi, "ABD", "ABC"));
     }
 
     fn rich(s: &str) -> String {

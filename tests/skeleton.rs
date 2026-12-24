@@ -195,7 +195,7 @@ async fn every_connection_has_the_bank_and_the_same_settings() {
         let keys: i64 = sqlx::query_scalar("PRAGMA foreign_keys").fetch_one(&mut **conn).await.unwrap();
         let busy: i64 = sqlx::query_scalar("PRAGMA busy_timeout").fetch_one(&mut **conn).await.unwrap();
         let journal: String = sqlx::query_scalar("PRAGMA main.journal_mode").fetch_one(&mut **conn).await.unwrap();
-        assert_eq!((n, keys, busy, journal.as_str()), (150, 1, 5000, "wal"));
+        assert_eq!((n, keys, busy, journal.as_str()), (155, 1, 5000, "wal"));
     }
 }
 

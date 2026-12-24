@@ -20,8 +20,13 @@ use crate::Ctx;
 use crate::{attempts, papers};
 use crate::assets::{Assets, FOREVER};
 use crate::auth::{self, User};
-use crate::bank::is_figure;
+use crate::bank::{Exam, is_figure};
 use crate::error::{Error, show_errors};
+
+#[derive(serde::Deserialize, Default)]
+pub(crate) struct ExamQuery {
+    pub exam: Option<String>,
+}
 
 /// The longest request a page sends is a whole exam's answers, under 15 KB.
 const MAX_BODY: usize = 64 * 1024;
@@ -39,6 +44,8 @@ pub struct Page<'a> {
     /// The public address, for link previews. Empty on error pages.
     pub origin: &'a str,
     pub assets: &'a Assets,
+    /// The exam the page shows: "main" or "advanced".
+    pub exam: &'a str,
 }
 
 impl Page<'_> {
@@ -50,6 +57,11 @@ impl Page<'_> {
     /// The addresses of everything a script imports, to load them together.
     pub fn modules(&self, name: &str) -> Vec<String> {
         self.assets.modules(name)
+    }
+
+    pub fn with_exam(mut self, exam: Exam) -> Self {
+        self.exam = exam.name();
+        self
     }
 }
 

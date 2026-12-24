@@ -4,7 +4,7 @@ use serde::Serialize;
 use sqlx::types::Json;
 
 use crate::App;
-use crate::bank::{Kind, Question, has_maths, held, is_possible, is_right, rich};
+use crate::bank::{Exam, Kind, Question, has_maths, held, is_possible, is_right, multi_marks, rich};
 use crate::error::Error;
 use crate::marking::CURRENT;
 use crate::progress::{in_days, next, record, unit_stage};
@@ -99,15 +99,17 @@ pub(crate) fn mark_answer(question: &Question, value: &str) -> Result<(bool, i64
         return Err(Error::BadInput(match question.kind {
             Kind::Mcq => "Pick one of the four answers.".into(),
             Kind::Num => "Enter a number, such as 12 or 3.5.".into(),
+            Kind::Multi => "Pick one or more of the four answers.".into(),
         }));
     }
     let right = is_right(question.kind, answer, value);
     let marks = match (right, question.kind) {
-        (true, _) => CURRENT.right,
-        (false, Kind::Mcq) => CURRENT.wrong,
-        (false, Kind::Num) => CURRENT.num_wrong,
+        (true, _) => i64::from(CURRENT.right),
+        (false, Kind::Mcq) => i64::from(CURRENT.wrong),
+        (false, Kind::Num) => 0,
+        (false, Kind::Multi) => multi_marks(answer, value),
     };
-    Ok((right, i64::from(marks)))
+    Ok((right, marks))
 }
 
 /// Marks one answer for good.
@@ -180,6 +182,9 @@ pub struct Session {
     /// Whether the question it opens on has maths.
     #[serde(skip)]
     pub maths: bool,
+    pub exam: Exam,
+    pub map_url: String,
+    pub again_url: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -215,10 +220,22 @@ pub async fn session(app: &App, user: &str, id: &str) -> Result<Session, Error> 
     let (source, Json(qids)): (String, Json<Vec<i64>>) =
         sqlx::query_as("SELECT source, qids FROM practice WHERE id=? AND user_id=?").bind(id).bind(user).fetch_optional(&app.db).await?.ok_or(Error::NotFound)?;
     let unit_id = unit_of(&source);
-    let title = match unit_id {
-        Some(unit) => sqlx::query_scalar("SELECT name FROM bank.units WHERE id=?").bind(unit).fetch_optional(&app.db).await?.unwrap_or_else(|| "Practice".into()),
-        None => "Mistakes".into(),
+    let (title, exam) = match unit_id {
+        Some(unit) => sqlx::query_as("SELECT name, exam FROM bank.units WHERE id=?")
+            .bind(unit)
+            .fetch_optional(&app.db)
+            .await?
+            .unwrap_or_else(|| ("Practice".into(), Exam::Main)),
+        None => ("Mistakes".into(), Exam::Main),
     };
+    let map_url = match exam {
+        Exam::Main => "/".into(),
+        Exam::Advanced => "/?exam=advanced".into(),
+    };
+    let again_url = unit_id.map(|unit| match exam {
+        Exam::Main => format!("/practice?unit={unit}"),
+        Exam::Advanced => format!("/practice?unit={unit}&exam=advanced"),
+    });
     let (stage_before, stage) = match unit_id {
         Some(unit) => (Some(unit_stage(&app.db, user, unit, Some(id)).await?), Some(unit_stage(&app.db, user, unit, None).await?)),
         None => (None, None),
@@ -261,5 +278,5 @@ pub async fn session(app: &App, user: &str, id: &str) -> Result<Session, Error> 
             options: question.options.iter().map(|option| rich(option, &app.figures)).collect(),
         });
     }
-    Ok(Session { id: id.into(), unit_id, stage_before, stage, questions, answers, title, maths: maths.unwrap_or(false) })
+    Ok(Session { id: id.into(), unit_id, stage_before, stage, questions, answers, title, maths: maths.unwrap_or(false), exam, map_url, again_url })
 }

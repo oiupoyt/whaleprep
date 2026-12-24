@@ -676,7 +676,7 @@ async fn the_front_page_shows_a_real_question_and_real_counts() {
     t.edit_bank(
         r#"UPDATE questions SET stem='<img src="/static/qimg/a.png">' WHERE id=1; UPDATE questions SET answer=NULL WHERE id=2; UPDATE questions SET in_syllabus=0 WHERE id=3;
            WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<1000)
-           INSERT INTO questions SELECT 1000+i,'more-'||i,2,NULL,NULL,'NUM','<p>x</p>','[]','1','<p>s</p>','Easy',2002,1 FROM n;"#,
+           INSERT INTO questions(id,source_id,topic_id,paper_id,paper_ord,kind,stem,options,answer,solution,difficulty,year,in_syllabus) SELECT 1000+i,'more-'||i,2,NULL,NULL,'NUM','<p>x</p>','[]','1','<p>s</p>','Easy',2002,1 FROM n;"#,
     )
     .await;
     let page = t.with_cookie("").page("/").await;

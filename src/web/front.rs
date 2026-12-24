@@ -20,6 +20,7 @@ pub struct Front {
     maths: bool,
     sample_from: String,
     questions: String,
+    advanced: String,
     papers: String,
     years: String,
 }
@@ -45,6 +46,8 @@ struct LandingPage<'a> {
     sample: &'a Sample,
     sample_from: &'a str,
     questions: &'a str,
+    #[allow(dead_code)]
+    advanced: &'a str,
     papers: &'a str,
     years: &'a str,
 }
@@ -57,6 +60,7 @@ pub(super) async fn landing(app: &App, viewer: &Viewer) -> Result<Response, Erro
         sample: &front.sample,
         sample_from: &front.sample_from,
         questions: &front.questions,
+        advanced: &front.advanced,
         papers: &front.papers,
         years: &front.years,
     };
@@ -64,12 +68,23 @@ pub(super) async fn landing(app: &App, viewer: &Viewer) -> Result<Response, Erro
 }
 
 async fn load(app: &App) -> Result<Front, Error> {
-    let (count, first, last): (i64, i64, i64) =
-        sqlx::query_as("SELECT count(*), min(year), max(year) FROM bank.questions WHERE in_syllabus=1 AND answer IS NOT NULL").fetch_one(&app.db).await?;
+    let (count, first, last): (i64, i64, i64) = sqlx::query_as(
+        "SELECT count(*), min(q.year), max(q.year) FROM bank.questions q JOIN bank.topics t ON t.id=q.topic_id
+         JOIN bank.units u ON u.id=t.unit_id WHERE u.exam='main' AND q.in_syllabus=1 AND q.answer IS NOT NULL",
+    )
+    .fetch_one(&app.db)
+    .await?;
+    let advanced: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM bank.questions q JOIN bank.topics t ON t.id=q.topic_id
+         JOIN bank.units u ON u.id=t.unit_id WHERE u.exam='advanced' AND q.in_syllabus=1 AND q.answer IS NOT NULL",
+    )
+    .fetch_one(&app.db)
+    .await?;
     // Another question stands in when this bank does not have the chosen one.
     let (id, paper): (i64, i64) = sqlx::query_as(
         "SELECT q.id, p.id FROM bank.questions q JOIN bank.papers p ON p.id=q.paper_id
-         WHERE p.published=1 AND q.kind='MCQ' AND q.answer IS NOT NULL AND q.in_syllabus=1
+         JOIN bank.topics t ON t.id=q.topic_id JOIN bank.units u ON u.id=t.unit_id
+         WHERE u.exam='main' AND p.published=1 AND q.kind='MCQ' AND q.answer IS NOT NULL AND q.in_syllabus=1
          AND q.stem||q.options||q.solution NOT LIKE '%<img%' ORDER BY q.id<>?, q.id LIMIT 1",
     )
     .bind(SAMPLE)
@@ -83,6 +98,7 @@ async fn load(app: &App) -> Result<Front, Error> {
         maths: has_maths(&question),
         sample_from: format!("JEE Main, {}", from.when()),
         questions: grouped(count),
+        advanced: grouped(advanced),
         papers: grouped(papers.len() as i64),
         years: format!("{first} to {last}"),
         sample: Sample {

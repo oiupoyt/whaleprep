@@ -10,10 +10,10 @@ use sqlx::types::Json as SqlJson;
 
 use crate::Ctx;
 use crate::auth::Viewer;
-use crate::bank::{Question, held, rich, units};
+use crate::bank::{Exam, Question, held, rich, units_for};
 use crate::error::{Checked, Error};
 use crate::practice::{Asked, mark_answer};
-use crate::web::{Page, Subject, by_subject};
+use crate::web::{ExamQuery, Page, Subject, by_subject};
 
 const QUESTIONS: usize = 10;
 
@@ -27,6 +27,7 @@ struct GuestUnit {
 #[derive(Serialize)]
 struct GuestData {
     units: Vec<GuestUnit>,
+    exam: Exam,
 }
 
 struct Choice {
@@ -54,6 +55,9 @@ struct SessionData {
     units: Vec<GuestUnit>,
     unit: Option<i64>,
     retry: bool,
+    exam: Exam,
+    map_url: String,
+    again_url: Option<String>,
 }
 
 #[derive(Template)]
@@ -74,6 +78,7 @@ struct GuestPapers<'a> {
 struct PracticeQuery {
     unit: Option<String>,
     retry: Option<String>,
+    exam: Option<String>,
 }
 
 fn catalogue(units: Vec<crate::bank::Unit>) -> Vec<GuestUnit> {
@@ -90,12 +95,13 @@ pub(super) fn routes() -> Router<Ctx> {
         .route("/api/guest/mark", post(mark))
 }
 
-async fn home_page(State(ctx): State<Ctx>, viewer: Viewer) -> Result<Response, Error> {
+async fn home_page(State(ctx): State<Ctx>, viewer: Viewer, Query(query): Query<ExamQuery>) -> Result<Response, Error> {
     if viewer.user.is_some() {
         return Ok(Redirect::to("/").into_response());
     }
-    let data = GuestData { units: catalogue(units(&ctx).await?) };
-    let page = GuestHome { page: viewer.guest_page(&ctx, "voyage"), data };
+    let exam = Exam::of(query.exam.as_deref());
+    let data = GuestData { units: catalogue(units_for(&ctx, exam).await?), exam };
+    let page = GuestHome { page: viewer.guest_page(&ctx, "voyage").with_exam(exam), data };
     Ok(Html(page.render()?).into_response())
 }
 
@@ -111,23 +117,35 @@ async fn practice_page(State(ctx): State<Ctx>, viewer: Viewer, Query(query): Que
     if viewer.user.is_some() {
         return Ok(Redirect::to("/").into_response());
     }
-    let all = units(&ctx).await?;
+    let asked = Exam::of(query.exam.as_deref());
     if query.unit.is_none() && query.retry.is_none() {
+        let all = units_for(&ctx, asked).await?;
         let subjects = by_subject(all.iter().map(|unit| (unit.subject.clone(), Choice { unit_id: unit.id, name: unit.name.clone() })));
-        let data = GuestData { units: catalogue(all) };
-        let page = GuestStart { page: viewer.guest_page(&ctx, "practice"), subjects, data };
+        let data = GuestData { units: catalogue(all), exam: asked };
+        let page = GuestStart { page: viewer.guest_page(&ctx, "practice").with_exam(asked), subjects, data };
         return Ok(Html(page.render()?).into_response());
     }
-    let (unit, retry, title) = match query.unit.as_deref() {
+    let (unit, retry, title, exam) = match query.unit.as_deref() {
         Some(raw) => {
             let id: i64 = raw.parse().map_err(|_| Error::NotFound)?;
+            let mut all = units_for(&ctx, Exam::Main).await?;
+            all.extend(units_for(&ctx, Exam::Advanced).await?);
             let found = all.iter().find(|unit| unit.id == id).ok_or(Error::NotFound)?;
-            (Some(id), false, found.name.clone())
+            (Some(id), false, found.name.clone(), found.exam)
         }
-        None => (None, true, "Mistakes".to_string()),
+        None => (None, true, "Mistakes".to_string(), asked),
     };
-    let data = SessionData { units: catalogue(all), unit, retry };
-    let page = GuestSession { page: viewer.guest_page(&ctx, "practice"), title, data };
+    let all = units_for(&ctx, exam).await?;
+    let map_url = match exam {
+        Exam::Main => "/guest".into(),
+        Exam::Advanced => "/guest?exam=advanced".into(),
+    };
+    let again_url = unit.map(|unit| match exam {
+        Exam::Main => format!("/guest/practice?unit={unit}"),
+        Exam::Advanced => format!("/guest/practice?unit={unit}&exam=advanced"),
+    });
+    let data = SessionData { units: catalogue(all), unit, retry, exam, map_url, again_url };
+    let page = GuestSession { page: viewer.guest_page(&ctx, "practice").with_exam(exam), title, data };
     Ok(Html(page.render()?).into_response())
 }
 
@@ -202,7 +220,7 @@ struct Marked {
 
 async fn mark(State(ctx): State<Ctx>, Checked(Json(body)): Checked<Json<Given>>) -> Result<Json<Marked>, Error> {
     let question: Option<Question> = sqlx::query_as(
-        "SELECT q.id, u.id AS unit_id, u.name AS unit, u.subject, q.kind, q.stem, q.options, q.answer, q.solution, q.difficulty, q.year, p.date, p.shift
+        "SELECT q.id, u.id AS unit_id, u.name AS unit, u.subject, q.kind, q.stem, q.options, q.answer, q.solution, q.difficulty, q.year, p.date, p.shift, q.source_label
          FROM bank.questions q JOIN bank.topics t ON t.id=q.topic_id JOIN bank.units u ON u.id=t.unit_id
          LEFT JOIN bank.papers p ON p.id=q.paper_id
          WHERE q.id=? AND q.in_syllabus=1 AND q.answer IS NOT NULL",

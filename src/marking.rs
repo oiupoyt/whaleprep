@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::bank::{Kind, is_right};
+use crate::bank::{Kind, is_right, multi_marks};
 
 /// How one paper is marked. `num_max` is how many numericals count in each subject.
 #[derive(Serialize, Deserialize, Clone)]
@@ -54,6 +54,8 @@ pub fn mark(rules: &Rules, items: &[Given]) -> (Vec<(Outcome, i32)>, i32, i32) {
                 (Outcome::NotMarked, 0)
             } else if is_right(item.kind, answer, item.value) {
                 (Outcome::Right, rules.right)
+            } else if item.kind == Kind::Multi {
+                (Outcome::Wrong, multi_marks(answer, item.value) as i32)
             } else {
                 (Outcome::Wrong, if numerical { rules.num_wrong } else { rules.wrong })
             }

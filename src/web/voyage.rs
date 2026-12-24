@@ -1,5 +1,5 @@
 use askama::Template;
-use axum::extract::{Form, State};
+use axum::extract::{Form, Query, State};
 use axum::http::StatusCode;
 use axum::response::{Html, IntoResponse, Redirect, Response};
 use axum::routing::{get, post};
@@ -7,11 +7,11 @@ use axum::{Json, Router};
 use serde::Serialize;
 
 use crate::auth::{User, Viewer};
-use crate::bank::units;
+use crate::bank::{Exam, units};
 use crate::error::{Checked, Error};
 use crate::papers::real_papers;
-use crate::progress::{self, Island, Next, in_days, mistakes, overview};
-use crate::web::{Page, Subject, by_subject, front};
+use crate::progress::{self, Island, Next, in_days, mistakes, overview_for};
+use crate::web::{ExamQuery, Page, Subject, by_subject, front};
 use crate::{App, Ctx};
 
 pub(super) fn routes() -> Router<Ctx> {
@@ -22,13 +22,13 @@ pub(super) fn routes() -> Router<Ctx> {
         .route("/api/me", get(me))
 }
 
-async fn home(State(ctx): State<Ctx>, viewer: Viewer) -> Result<Response, Error> {
+async fn home(State(ctx): State<Ctx>, viewer: Viewer, Query(query): Query<ExamQuery>) -> Result<Response, Error> {
     let Some(user) = &viewer.user else {
         return front::landing(&ctx, &viewer).await;
     };
     let is_new: bool =
         sqlx::query_scalar("SELECT NOT welcomed AND NOT EXISTS(SELECT 1 FROM tries WHERE user_id=?1) FROM users WHERE id=?1").bind(&user.id).fetch_one(&ctx.db).await?;
-    if is_new { welcome_page(&ctx, user, StatusCode::OK, "", None).await } else { voyage(&ctx, user).await }
+    if is_new { welcome_page(&ctx, user, StatusCode::OK, "", None).await } else { voyage(&ctx, user, Exam::of(query.exam.as_deref())).await }
 }
 
 #[derive(Serialize)]
@@ -36,6 +36,7 @@ struct VoyageData<'a> {
     islands: Vec<Island>,
     next: &'a Next,
     current: Option<i64>,
+    exam: Exam,
 }
 
 struct Week {
@@ -60,12 +61,12 @@ struct VoyagePage<'a> {
     paper: Option<Suggested>,
 }
 
-async fn voyage(ctx: &App, user: &User) -> Result<Response, Error> {
-    let map = overview(ctx, &user.id).await?;
+async fn voyage(ctx: &App, user: &User, exam: Exam) -> Result<Response, Error> {
+    let map = overview_for(ctx, &user.id, exam).await?;
     let (done, goal) = progress::week(ctx, &user.id).await?;
     let page = VoyagePage {
-        page: user.page(ctx, "voyage"),
-        data: VoyageData { islands: map.islands, next: &map.next, current: map.current },
+        page: user.page(ctx, "voyage").with_exam(exam),
+        data: VoyageData { islands: map.islands, next: &map.next, current: map.current, exam },
         next: &map.next,
         week: Week { done, goal, days: (0..goal).map(|day| day < done).collect() },
         due: progress::due(ctx, &user.id).await?,
