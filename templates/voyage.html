@@ -5,6 +5,7 @@
 {% block main %}
 <script type="application/json" id="voyage-data">{{ data|json|safe }}</script>
 <div class="voyage">
+  <nav class="exams" aria-label="Exam" data-exams><a href="/"{% if page.exam == "main" %} aria-current="page"{% endif %}>JEE Main</a><a href="/?exam=advanced"{% if page.exam == "advanced" %} aria-current="page"{% endif %}>Advanced</a></nav>
   <section class="sea" id="sea" aria-label="Your chapters">
     <noscript><p class="notice">The map needs JavaScript. <a href="/practice">Pick a chapter from the list instead</a>.</p></noscript>
   </section>
@@ -17,7 +18,7 @@
     </div>
     <form method="post" action="/practice">
       <input type="hidden" name="unit" value="{{ next.unit_id }}" data-unit-field>
-      <button class="btn btn-main btn-wide">Start 10 questions</button>
+      <button class="btn btn-main btn-wide">{% if page.exam == "advanced" %}Start practice{% else %}Start 10 questions{% endif %}</button>
     </form>
     <a class="row" href="/mistakes">{% if due > 0 %}<b>{{ due }} {% if due == 1 %}mistake{% else %}mistakes{% endif %} to retry</b><span>Right twice clears each one</span>{% else %}<b>Mistakes</b><span>Nothing to retry today</span>{% endif %}</a>
     {% if let Some(paper) = paper %}<a class="row" href="/papers"><b>Sit a real paper</b><span>{{ paper.title }}</span></a>{% endif %}

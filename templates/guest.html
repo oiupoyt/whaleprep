@@ -6,6 +6,7 @@
 <script type="application/json" id="guest-data">{{ data|json|safe }}</script>
 <p class="notice bad guest-notice" data-store-notice hidden></p>
 <div class="voyage">
+  <nav class="exams" aria-label="Exam" data-exams><a href="/guest"{% if page.exam == "main" %} aria-current="page"{% endif %}>JEE Main</a><a href="/guest?exam=advanced"{% if page.exam == "advanced" %} aria-current="page"{% endif %}>Advanced</a></nav>
   <section class="sea" id="sea" aria-label="Your chapters">
     <noscript><p class="notice">The map needs JavaScript. <a href="/guest/practice">Pick a chapter from the list instead</a>.</p></noscript>
   </section>
@@ -16,7 +17,7 @@
       <h2 data-stop>Next stop</h2>
       <p class="mute" data-why></p>
     </div>
-    <a class="btn btn-main btn-wide" href="/guest/practice" data-start>Start 10 questions</a>
+    <a class="btn btn-main btn-wide" href="/guest/practice" data-start>{% if page.exam == "advanced" %}Start practice{% else %}Start 10 questions{% endif %}</a>
     <a class="row" href="/guest/practice?retry" data-mistakes><b data-mistakes-label>Mistakes</b><span data-mistakes-note>Nothing to retry today</span></a>
     <div class="guest-note">
       <p>Your progress is kept on this device only. Clearing the browser deletes it.</p>

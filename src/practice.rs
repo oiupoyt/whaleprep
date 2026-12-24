@@ -106,7 +106,8 @@ pub(crate) fn mark_answer(question: &Question, value: &str) -> Result<(bool, i64
     let marks = match (right, question.kind) {
         (true, _) => i64::from(CURRENT.right),
         (false, Kind::Mcq) => i64::from(CURRENT.wrong),
-        (false, Kind::Num) => 0,
+        (false, Kind::Num) if question.is_advanced() => 0,
+        (false, Kind::Num) => i64::from(CURRENT.num_wrong),
         (false, Kind::Multi) => multi_marks(answer, value),
     };
     Ok((right, marks))
@@ -184,7 +185,6 @@ pub struct Session {
     pub maths: bool,
     pub exam: Exam,
     pub map_url: String,
-    pub again_url: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -232,10 +232,6 @@ pub async fn session(app: &App, user: &str, id: &str) -> Result<Session, Error> 
         Exam::Main => "/".into(),
         Exam::Advanced => "/?exam=advanced".into(),
     };
-    let again_url = unit_id.map(|unit| match exam {
-        Exam::Main => format!("/practice?unit={unit}"),
-        Exam::Advanced => format!("/practice?unit={unit}&exam=advanced"),
-    });
     let (stage_before, stage) = match unit_id {
         Some(unit) => (Some(unit_stage(&app.db, user, unit, Some(id)).await?), Some(unit_stage(&app.db, user, unit, None).await?)),
         None => (None, None),
@@ -278,5 +274,5 @@ pub async fn session(app: &App, user: &str, id: &str) -> Result<Session, Error> 
             options: question.options.iter().map(|option| rich(option, &app.figures)).collect(),
         });
     }
-    Ok(Session { id: id.into(), unit_id, stage_before, stage, questions, answers, title, maths: maths.unwrap_or(false), exam, map_url, again_url })
+    Ok(Session { id: id.into(), unit_id, stage_before, stage, questions, answers, title, maths: maths.unwrap_or(false), exam, map_url })
 }

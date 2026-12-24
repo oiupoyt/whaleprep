@@ -7,7 +7,7 @@ const $ = sel => document.querySelector(sel);
 const data = JSON.parse($('#guest-data').textContent), units = data.units;
 const store = (() => { try { return createStore(globalThis.localStorage); } catch { return createStore(null); } })();
 const subjects = [...new Set(units.map(o => o.subject))];
-const SEEN = 'wp-guest-sea';
+const exams = $('[data-exams]'), SEEN = `wp-guest-sea${new URLSearchParams(location.search).get('exam') === 'advanced' ? '-advanced' : ''}`;
 const WORDS = ['Not started. Ten questions will find land.', 'You have landed. Keep going to grow it.', 'Growing.', 'Nearly there. A few more good sessions light the lighthouse.', 'Lighthouse lit. A quick check now and then keeps it on.'];
 
 let seen = null;
@@ -89,7 +89,7 @@ function drawAll() {
   drawDue();
   drawNotice();
   drawGrew();
-  if (kit) kit.update(view()); else kit = mountSea($('#sea'), { ...view(), tools: tabs, onPick: pick });
+  if (kit) kit.update(view()); else kit = mountSea($('#sea'), { ...view(), tools: tabs, exams, onPick: pick });
   showNext();
   $('#sea').dataset.settled = '';
 }

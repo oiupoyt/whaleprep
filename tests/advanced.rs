@@ -43,7 +43,7 @@ async fn advanced_sessions_take_their_exam_from_the_unit() {
     let p = c.practise("unit=1001").await;
     let data = c.session(&p).await;
     assert_eq!((&data["exam"], &data["unit_id"]), (&json!("advanced"), &json!(1001)));
-    assert_eq!((&data["map_url"], &data["again_url"]), (&json!("/?exam=advanced"), &json!("/practice?unit=1001&exam=advanced")));
+    assert_eq!((&data["map_url"], &data["again_url"]), (&json!("/?exam=advanced"), &Value::Null));
     assert_eq!(question_ids(&data), HashSet::from([20001, 20002, 20003]));
     let multi = data["questions"].as_array().unwrap().iter().find(|q| q["id"] == 20003).unwrap();
     assert_eq!(multi["kind"], "multi");
@@ -57,7 +57,7 @@ async fn advanced_sessions_take_their_exam_from_the_unit() {
     let main = r.headers()["location"].to_str().unwrap().strip_prefix("/practice/").unwrap().to_string();
     let data = c.session(&main).await;
     assert_eq!((&data["exam"], &data["unit_id"]), (&json!("main"), &json!(1)));
-    assert_eq!((&data["map_url"], &data["again_url"]), (&json!("/"), &json!("/practice?unit=1")));
+    assert_eq!((&data["map_url"], &data["again_url"]), (&json!("/"), &Value::Null));
 }
 
 #[tokio::test]
@@ -254,7 +254,7 @@ async fn a_retry_session_can_mix_exams() {
 
 #[tokio::test]
 async fn practice_pages_follow_the_exam_in_the_address() {
-    let (_, c) = user().await;
+    let (t, c) = user().await;
     let main = c.page("/practice").await;
     assert!(main.contains(r#"name="unit" value="1""#) && !main.contains(r#"name="unit" value="1001""#), "{main}");
     let advanced = c.page("/practice?exam=advanced").await;
@@ -263,11 +263,10 @@ async fn practice_pages_follow_the_exam_in_the_address() {
     let other = c.page("/practice?exam=other").await;
     assert!(other.contains(r#"name="unit" value="1""#) && !other.contains(r#"name="unit" value="1001""#), "{other}");
 
-    let r = c.get("/practice?unit=1001&exam=advanced").await;
-    assert_eq!(r.status(), 303);
-    let id = r.headers()["location"].to_str().unwrap().strip_prefix("/practice/").unwrap().to_string();
-    let data = c.session(&id).await;
-    assert_eq!((&data["exam"], &data["unit_id"]), (&json!("advanced"), &json!(1001)));
+    // Opening a link must not start a session: only the form does.
+    let before: i64 = sqlx::query_scalar("SELECT count(*) FROM practice").fetch_one(&t.ctx.db).await.unwrap();
+    assert_eq!(c.get("/practice?unit=1001&exam=advanced").await.status(), 200);
+    assert_eq!(sqlx::query_scalar::<_, i64>("SELECT count(*) FROM practice").fetch_one(&t.ctx.db).await.unwrap(), before);
 }
 
 #[tokio::test]

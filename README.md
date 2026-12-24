@@ -32,4 +32,4 @@ WHALEPREP_TEST_LOGIN=1 cargo run
 
 ## Credits
 
-The questions come from [jee_mains_pyqs_data_base](https://github.com/HostServer001/jee_mains_pyqs_data_base) (MIT). Question figures: National Testing Agency, Government of India. WhalePrep is not connected with NTA. The fonts and KaTeX have their licences beside them in `static/`.
+The questions come from [jee_mains_pyqs_data_base](https://github.com/HostServer001/jee_mains_pyqs_data_base) (MIT), and the JEE Advanced ones from [JEEBench](https://github.com/dair-iitd/jeebench) (MIT). Question figures: National Testing Agency, Government of India. WhalePrep is not connected with NTA. The fonts and KaTeX have their licences beside them in `static/`.

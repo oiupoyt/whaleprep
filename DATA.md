@@ -100,3 +100,13 @@ nor NTA's. Marked answers from papers we could not match to NTA's have not been 
 - September: [the text on aglasem.com](https://docs.aglasem.com/view/12e8fe9c-2d77-11eb-9807-02f21f5619c4).
   For all 570 questions whose option numbers could be read in NTA's paper, they are
   the numbers the key uses. The copy lists every question twice, and both lists agree.
+
+## JEE Advanced
+
+515 questions from JEE Advanced 2016 to 2023 come from
+[JEEBench](https://github.com/dair-iitd/jeebench) (MIT), collected by researchers
+at IIT Delhi (Arora, Singh and Mausam, EMNLP 2023). It has no question that needs a
+figure and no worked solutions. `tools/import/advanced/` keeps it as published, and
+`fixes.json` lists the misprints we corrected. The answers are JEEBench's: we have
+not compared them with the official keys. Two independent readings sorted the
+questions into chapters and agreed on 92% of them; the rest were settled by hand.

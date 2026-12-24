@@ -1,6 +1,6 @@
 use askama::Template;
 use axum::extract::{Form, Path, Query, State};
-use axum::response::{Html, IntoResponse, Redirect, Response};
+use axum::response::{Html, Redirect};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::Deserialize;
@@ -11,7 +11,7 @@ use crate::bank::Exam;
 use crate::error::{Checked, Error};
 use crate::practice::{Marked, Session, Source, answer, begin, give_reason, session};
 use crate::progress::{Next, due, overview_for};
-use crate::web::{Page, Subject, by_subject};
+use crate::web::{ExamQuery, Page, Subject, by_subject};
 
 const QUESTIONS: usize = 10;
 const STAGES: [&str; 5] = ["Not started", "Sandbar", "Greenery", "Hills", "Lighthouse lit"];
@@ -40,18 +40,7 @@ struct StartPage<'a> {
     due: i64,
 }
 
-#[derive(Deserialize, Default)]
-struct StartQuery {
-    exam: Option<String>,
-    unit: Option<String>,
-}
-
-async fn start_page(State(ctx): State<Ctx>, user: User, Query(query): Query<StartQuery>) -> Result<Response, Error> {
-    if let Some(raw) = query.unit {
-        let unit: i64 = raw.parse().map_err(|_| Error::NotFound)?;
-        let id = begin(&ctx, &user.id, Source::Unit(unit), QUESTIONS).await?;
-        return Ok(Redirect::to(&format!("/practice/{id}")).into_response());
-    }
+async fn start_page(State(ctx): State<Ctx>, user: User, Query(query): Query<ExamQuery>) -> Result<Html<String>, Error> {
     let exam = Exam::of(query.exam.as_deref());
     let map = overview_for(&ctx, &user.id, exam).await?;
     let choices = map.islands.into_iter().map(|island| {
@@ -59,7 +48,7 @@ async fn start_page(State(ctx): State<Ctx>, user: User, Query(query): Query<Star
         (island.subject, Choice { unit_id: island.unit_id, name: island.name, stage_name, accuracy: island.accuracy })
     });
     let page = StartPage { page: user.page(&ctx, "practice").with_exam(exam), subjects: by_subject(choices), next: map.next, due: due(&ctx, &user.id).await? };
-    Ok(Html(page.render()?).into_response())
+    Ok(Html(page.render()?))
 }
 
 #[derive(Deserialize)]

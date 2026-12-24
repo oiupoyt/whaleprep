@@ -6,6 +6,7 @@ import { createStore, choose, dueIds, pending, resume, islands, current, inDays,
 
 const $ = sel => document.querySelector(sel);
 const data = JSON.parse($('#guest-data').textContent), units = data.units;
+const advanced = data.exam === 'advanced', chapters = `/guest/practice${advanced ? '?exam=advanced' : ''}`;
 const store = (() => { try { return createStore(globalThis.localStorage); } catch { return createStore(null); } })();
 const slot = $('[data-slot]'), bar = $('[data-bar]'), foot = $('.practice-foot');
 
@@ -42,7 +43,7 @@ async function flush() {
 function saveBaseline(state) {
   try {
     const table = islands(units, state.tries);
-    sessionStorage.setItem('wp-guest-sea', JSON.stringify({ current: current(units, state.tries), stages: Object.fromEntries(table.map(o => [o.unit_id, o.stage])) }));
+    sessionStorage.setItem(advanced ? 'wp-guest-sea-advanced' : 'wp-guest-sea', JSON.stringify({ current: current(units, state.tries), stages: Object.fromEntries(table.map(o => [o.unit_id, o.stage])) }));
   } catch { /* the map just will not animate */ }
 }
 
@@ -82,12 +83,12 @@ async function start() {
     else {
       let found;
       try { found = await fetch(`/api/guest/units/${wanted}`, { cache: 'no-store' }); } catch { found = null; }
-      if (!found?.ok) return problem('Could not load this chapter.', 'Check your connection and try again.', ['', 'Try again'], ['/guest/practice', 'Pick a chapter']);
+      if (!found?.ok) return problem('Could not load this chapter.', 'Check your connection and try again.', ['', 'Try again'], [chapters, 'Pick a chapter']);
       ids = choose(await found.json(), state.tries, 10);
     }
     if (!ids.length) {
-      if (retry) return problem('Nothing to retry today.', 'Questions you get wrong come back here the next day.', ['/guest/practice', 'Pick a chapter', 'btn btn-main'], ['/guest', 'Back to the map']);
-      return problem('No questions here yet.', 'Try another chapter.', ['/guest/practice', 'Pick a chapter', 'btn btn-main']);
+      if (retry) return problem('Nothing to retry today.', 'Questions you get wrong come back here the next day.', [chapters, 'Pick a chapter', 'btn btn-main'], ['/guest', 'Back to the map']);
+      return problem('No questions here yet.', 'Try another chapter.', [chapters, 'Pick a chapter', 'btn btn-main']);
     }
     saveBaseline(state);
     const now = Date.now(), id = `${now}-${Math.random().toString(36).slice(2, 8)}`;
@@ -97,7 +98,7 @@ async function start() {
   }
   let reply;
   try { reply = await fetch(`/api/guest/questions?ids=${session.qids.join(',')}`, { cache: 'no-store' }); } catch { reply = null; }
-  if (!reply?.ok) return problem('Could not load these questions.', 'Check your connection and try again.', ['', 'Try again'], ['/guest/practice', 'Pick a chapter']);
+  if (!reply?.ok) return problem('Could not load these questions.', 'Check your connection and try again.', ['', 'Try again'], [chapters, 'Pick a chapter']);
   const questions = await reply.json();
   if (retry) {
     const got = new Set(questions.map(q => String(q.id)));
@@ -108,7 +109,7 @@ async function start() {
       session = store.state().open?.[session.id] ?? { ...session, qids: [], answers: {} };
     }
   }
-  if (!questions.length) return problem('No questions here yet.', 'Try another chapter.', ['/guest/practice', 'Pick a chapter', 'btn btn-main']);
+  if (!questions.length) return problem('No questions here yet.', 'Try another chapter.', [chapters, 'Pick a chapter', 'btn btn-main']);
   state = store.read();
   const now = Date.now(), answers = {};
   for (const q of questions) {
@@ -122,7 +123,7 @@ async function start() {
   const stage = unit == null ? null : (islands(units, state.tries).find(o => o.unit_id === unit)?.stage ?? 0);
   const info = {
     id: session.id, unit_id: unit, stage_before: before, stage, questions, answers,
-    title: $('.practice-bar strong').textContent, map_url: '/guest', again_url: unit == null ? undefined : `/guest/practice?unit=${unit}`,
+    title: $('.practice-bar strong').firstChild.textContent.trim(), map_url: data.map_url, again_url: data.again_url, exam: data.exam,
   };
   runPractice(info, sinkFor(info));
 }

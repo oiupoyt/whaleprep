@@ -14,7 +14,7 @@ notice.hidden = !words;
 
 $('[data-next-title]').textContent = next ? `Next stop: ${next.unit}` : 'Pick a chapter';
 $('[data-next-reason]').textContent = next ? next.reason : '';
-$('[data-next-start]').href = next ? `/guest/practice?unit=${next.unit_id}` : '/guest/practice';
+$('[data-next-start]').href = next ? `/guest/practice?unit=${next.unit_id}` : `/guest/practice${location.search}`;
 
 const retry = $('[data-retry]'), note = $('[data-due-note]');
 if (count) {

@@ -299,13 +299,14 @@ const recall = () => { try { return localStorage.getItem(VIEW); } catch { return
 const remember = v => { try { localStorage.setItem(VIEW, v); } catch { /* storage is off; the switch still works for this visit */ } };
 
 // The whole panel: heading, lit count, map or list switch, and the scrolling sea.
-// Options are those of renderSea plus `subject`, `level` (the heading level, 1 unless set) and `tools` (an element for the heading row).
+// Options are those of renderSea plus `subject`, `level` (the heading level, 1 unless set) `tools` (an element for the heading row) and `exams` (one above it).
 export function mountSea(host, options) {
   let o = options, layout = null, map = null, list = recall() === 'list';
   host.classList.add('sea');
   host.replaceChildren();
   const head = html(host, 'div', { className: 'sea-head' }), words = html(head, 'div', {});
   const title = html(words, `h${o.level || 1}`, { className: 'sea-title' }), count = html(words, 'p', { className: 'sea-count' });
+  if (o.exams) host.prepend(o.exams); // the switch between JEE Main and Advanced
   if (o.tools) { head.classList.add('with-tools'); head.append(o.tools); }
   const flip = html(head, 'button', { type: 'button', className: 'btn sea-switch' });
   const scroller = html(host, 'div', { className: 'sea-scroll' }), frame = html(scroller, 'div', { className: 'sea-frame' });

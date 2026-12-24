@@ -8,7 +8,7 @@ const subjects = [...new Set(islands.map(o => o.subject))], subjectOf = id => is
 const WORDS = ['Not started. Ten questions will find land.', 'You have landed. Keep going to grow it.', 'Growing.', 'Nearly there. A few more good sessions light the lighthouse.', 'Lighthouse lit. A quick check now and then keeps it on.'];
 
 // What this tab last drew, so a session's result can be seen happening.
-const SEEN = 'wp-sea';
+const exams = $('[data-exams]'), SEEN = `wp-sea${new URLSearchParams(location.search).get('exam') === 'advanced' ? '-advanced' : ''}`;
 let seen = null;
 try { seen = JSON.parse(sessionStorage.getItem(SEEN)); } catch { /* nothing to compare with */ }
 try { sessionStorage.setItem(SEEN, JSON.stringify({ current, stages: Object.fromEntries(islands.map(o => [o.unit_id, o.stage])) })); } catch { /* the map just will not animate */ }
@@ -43,7 +43,7 @@ function pick(o) {
 mark();
 const before = seen && (grown.length || seen.current !== current);
 const old = before && islands.map(o => ({ ...o, stage: Math.min(o.stage, seen.stages[o.unit_id] ?? o.stage) }));
-const kit = mountSea($('#sea'), { ...(before ? view(old, seen.current) : view()), tools: tabs, onPick: pick });
+const kit = mountSea($('#sea'), { ...(before ? view(old, seen.current) : view()), tools: tabs, exams, onPick: pick });
 const settled = () => { $('#sea').dataset.settled = ''; };
 if (before) setTimeout(() => { kit.update(view()); settled(); }, 500); else settled();
 if (grown.length) {

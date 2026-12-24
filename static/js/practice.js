@@ -271,8 +271,8 @@ export function runPractice(data, sink) {
       buttons.append(b);
     } else if (data.unit_id != null) {
       buttons.append(data.again_url
-        ? make('a', { className: 'btn', href: data.again_url }, 'Do 10 more')
-        : make('form', { method: 'post', action: '/practice' }, make('input', { type: 'hidden', name: 'unit', value: data.unit_id }), make('button', { className: 'btn' }, 'Do 10 more')));
+        ? make('a', { className: 'btn', href: data.again_url }, data.exam === 'advanced' ? 'Do more' : 'Do 10 more')
+        : make('form', { method: 'post', action: '/practice' }, make('input', { type: 'hidden', name: 'unit', value: data.unit_id }), make('button', { className: 'btn' }, data.exam === 'advanced' ? 'Do more' : 'Do 10 more')));
     }
     main.append(buttons);
     $('.practice').classList.add('over');

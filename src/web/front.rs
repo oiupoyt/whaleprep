@@ -46,7 +46,6 @@ struct LandingPage<'a> {
     sample: &'a Sample,
     sample_from: &'a str,
     questions: &'a str,
-    #[allow(dead_code)]
     advanced: &'a str,
     papers: &'a str,
     years: &'a str,

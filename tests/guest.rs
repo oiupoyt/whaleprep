@@ -160,7 +160,7 @@ async fn a_number_is_marked_like_a_practice_answer() {
     let right: Value = mark(&t, 21, "20.5").await.json().await.unwrap();
     assert_eq!((&right["right"], &right["marks"], &right["unit_id"]), (&json!(true), &json!(4), &json!(1)));
     let wrong: Value = mark(&t, 21, "20").await.json().await.unwrap();
-    assert_eq!((&wrong["right"], &wrong["marks"]), (&json!(false), &json!(0)));
+    assert_eq!((&wrong["right"], &wrong["marks"]), (&json!(false), &json!(-1)));
     let near: Value = mark(&t, 21, "20.52").await.json().await.unwrap();
     assert_eq!((&near["right"], &near["marks"], &near["answer"]), (&json!(true), &json!(4), &json!("20.5")));
 }

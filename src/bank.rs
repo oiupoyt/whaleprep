@@ -64,6 +64,11 @@ pub struct Question {
 }
 
 impl Question {
+    /// Only JEE Advanced questions carry their own label.
+    pub fn is_advanced(&self) -> bool {
+        self.source_label.is_some()
+    }
+
     /// Where it was asked, such as "JEE Main, 7 April 2025, evening shift", "AIEEE 2010" or "JEE Advanced 2019, Paper 1".
     pub fn source(&self) -> String {
         if let Some(label) = self.source_label.as_deref() {

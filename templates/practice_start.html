@@ -4,11 +4,12 @@
 {% block main %}
 <div class="page">
   <h1>Practice</h1>
+  <nav class="exams" aria-label="Exam" data-exams><a href="/practice"{% if page.exam == "main" %} aria-current="page"{% endif %}>JEE Main</a><a href="/practice?exam=advanced"{% if page.exam == "advanced" %} aria-current="page"{% endif %}>Advanced</a></nav>
   <div class="starts">
     <form class="panel" method="post" action="/practice">
       <h2>Next stop: {{ next.unit }}</h2>
       <p class="mute">{{ next.reason }}</p>
-      <button class="btn btn-main" name="unit" value="{{ next.unit_id }}">Start 10 questions</button>
+      <button class="btn btn-main" name="unit" value="{{ next.unit_id }}">{% if page.exam == "advanced" %}Start practice{% else %}Start 10 questions{% endif %}</button>
     </form>
     <form class="panel" method="post" action="/practice">
       <h2>Mistakes</h2>
@@ -21,7 +22,7 @@
     </form>
   </div>
   <h2 class="gap">Or pick a chapter</h2>
-  <p class="mute">Each one starts 10 questions, marked as you go. No clock unless you want one.</p>
+  <p class="mute">Each one starts {% if page.exam == "advanced" %}up to {% endif %}10 questions, marked as you go. No clock unless you want one.</p>
   <nav class="jumps" aria-label="Subjects">{% for subject in subjects %}<a class="btn" href="#{{ subject.name }}">{{ subject.name }}</a>{% endfor %}</nav>
   <form class="subjects" method="post" action="/practice">
     {% for subject in subjects %}
