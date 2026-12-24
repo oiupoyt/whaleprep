@@ -14,7 +14,7 @@ class RealPaperSite(RealSite):
 
     def fill(self, bank):
         # B or 2.48 is right, one question of the 2025 paper is not marked, and a 2024 paper has questions missing.
-        for n, (qid, kind) in enumerate(bank.execute("SELECT id, kind FROM questions ORDER BY id").fetchall()):
+        for n, (qid, kind) in enumerate(bank.execute("SELECT id, kind FROM questions WHERE id<20001 ORDER BY id").fetchall()):
             bank.execute("UPDATE questions SET stem=?, options=?, answer=?, solution=?, year=? WHERE id=?",
                          (STEMS[n % 3], json.dumps(OPTIONS if kind == "MCQ" else []), "B" if kind == "MCQ" else "2.48", SOLUTION, 2024 + n % 2, qid))
         bank.execute("UPDATE questions SET answer=NULL WHERE id=125")

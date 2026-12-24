@@ -29,16 +29,16 @@
   <div class="top-slot">{% block top %}{% endblock %}</div>
   {% if let Some(user) = page.user %}
   <nav class="tabs" aria-label="Main">
-    <a href="/"{% if page.active == "voyage" %} aria-current="page"{% endif %}>Voyage</a>
-    <a href="/practice"{% if page.active == "practice" %} aria-current="page"{% endif %}>Practice</a>
+    <a href="/{% if page.exam == "advanced" %}?exam=advanced{% endif %}"{% if page.active == "voyage" %} aria-current="page"{% endif %}>Voyage</a>
+    <a href="/practice{% if page.exam == "advanced" %}?exam=advanced{% endif %}"{% if page.active == "practice" %} aria-current="page"{% endif %}>Practice</a>
     <a href="/papers"{% if page.active == "papers" %} aria-current="page"{% endif %}>Papers</a>
     <a class="desk" href="/mistakes"{% if page.active == "mistakes" %} aria-current="page"{% endif %}>Mistakes</a>
     <a class="last" href="/you"{% if page.active == "you" %} aria-current="page"{% endif %}>You<span class="hidden">, {{ user.name }}</span></a>
   </nav>
   {% else %}{% if page.guest %}
   <nav class="tabs" aria-label="Main">
-    <a href="/guest"{% if page.active == "voyage" %} aria-current="page"{% endif %}>Voyage</a>
-    <a href="/guest/practice"{% if page.active == "practice" %} aria-current="page"{% endif %}>Practice</a>
+    <a href="/guest{% if page.exam == "advanced" %}?exam=advanced{% endif %}"{% if page.active == "voyage" %} aria-current="page"{% endif %}>Voyage</a>
+    <a href="/guest/practice{% if page.exam == "advanced" %}?exam=advanced{% endif %}"{% if page.active == "practice" %} aria-current="page"{% endif %}>Practice</a>
     <a href="/guest/papers"{% if page.active == "papers" %} aria-current="page"{% endif %}>Papers</a>
     <a class="last" href="/sign-in">Sign in</a>
   </nav>

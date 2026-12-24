@@ -13,10 +13,10 @@ class RealLearnSite(RealSite):
 
     def fill(self, bank):
         # As in the mock: B or 2.48 is right, and every unit has nine MCQs and one number question.
-        for n, (qid, kind) in enumerate(bank.execute("SELECT id, kind FROM questions ORDER BY id").fetchall()):
+        for n, (qid, kind) in enumerate(bank.execute("SELECT id, kind FROM questions WHERE id<20001 ORDER BY id").fetchall()):
             bank.execute("UPDATE questions SET stem=?, options=?, answer=?, solution=? WHERE id=?",
                          (STEMS[n % 3], json.dumps(OPTIONS if kind == "MCQ" else []), "B" if kind == "MCQ" else "2.48", SOLUTION, qid))
-        bank.execute("UPDATE questions SET in_syllabus=0 WHERE (id-1)%25 NOT IN (0,1,2,3,4,5,6,7,8,20)")
+        bank.execute("UPDATE questions SET in_syllabus=0 WHERE id<20001 AND (id-1)%25 NOT IN (0,1,2,3,4,5,6,7,8,20)")
 
     def enter(self, page):
         self.page, self.context = page, page.context
