@@ -1,6 +1,6 @@
 # Practice without an account
 
-Status: practice, map and mistakes are live. Papers without an account come next.
+Status: practice, map and mistakes are live. Papers stay for students who sign in: the owner decided that on 24 December.
 
 Anyone can practise without signing in. Their progress stays in their browser. The server gives out questions and marks answers, and stores nothing about the student: no cookie, no row, no log line, no page counting on these pages.
 

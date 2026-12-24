@@ -67,7 +67,7 @@ class Person(Student):
         return self.page.locator("[data-share]").input_value().removeprefix(self.server.origin)
 
     # The account
-    def delete_account(self): self.click("Delete my account"); self.click("Delete everything")
+    def delete_account(self): self.click("Delete my account"); self.click("Continue"); self.page.get_by_label("Type DELETE to confirm").fill("DELETE"); self.click("Delete everything")
     def expect_url(self, path): self.page.wait_for_url(self.server.origin + path)
     def old_cookie_fails(self):
         self.page.context.add_cookies([{"name": "wp", "value": self.cookie, "url": self.server.origin}])
@@ -330,6 +330,22 @@ def test_answers_left_on_the_device_are_counted_and_cleared(student):
 
 # ---- Account ----
 
+def test_deleting_takes_two_steps(student):
+    page = student.page
+    student.open("/you"); student.click("Delete my account")
+    last, word = page.get_by_role("button", name="Delete everything"), page.get_by_label("Type DELETE to confirm")
+    expect(last).to_be_hidden(); expect(word).to_be_hidden()
+    student.click("Continue")
+    expect(word).to_be_focused(); expect(last).to_be_disabled()
+    for wrong in ("", "DELET", "yes"):
+        word.fill(wrong); expect(last).to_be_disabled(); word.press("Enter")
+        assert page.url.endswith("/you")
+    word.fill(" delete "); expect(last).to_be_enabled()
+    page.keyboard.press("Escape")
+    student.click("Delete my account")
+    expect(last).to_be_hidden(); student.click("Continue"); expect(word).to_have_value("")
+
+
 def test_deleting_can_be_called_off(student):
     student.open("/you"); student.click("Delete my account"); student.click("Keep my account")
     assert student.server.deleted == []
@@ -346,7 +362,7 @@ def test_a_failed_delete_keeps_unsent_answers(student):
     student.open("/you")
     student.page.evaluate("localStorage.setItem('wp-exam:a:1', 'x')")
     student.page.route("**/account/delete", lambda r: r.fulfill(status=500, body="Something went wrong"))
-    student.click("Delete my account"); student.click("Delete everything")
+    student.delete_account()
     student.page.wait_for_url("**/account/delete")
     student.open("/you")
     assert student.page.evaluate("localStorage.getItem('wp-exam:a:1')") == "x"

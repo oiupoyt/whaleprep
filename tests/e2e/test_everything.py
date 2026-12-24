@@ -175,7 +175,7 @@ def test_student_pages(site, browser, width, theme):
     still_open = v.exam()
     v.go("/papers"); page.locator(".paper summary").first.click(); v.check("papers"); page.keyboard.press("Tab")
     v.go("/you"); v.check("you")
-    page.click("text=Delete my account"); v.check("you, deleting")
+    page.click("text=Delete my account"); v.check("you, deleting"); page.click("text=Continue"); v.check("you, deleting, last step")
     follow(v)
     assert still_open
     report(v)

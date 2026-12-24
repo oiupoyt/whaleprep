@@ -3,9 +3,20 @@ import { setTheme } from './theme.js';
 import { postJson } from './post.js';
 
 const box = document.querySelector('#delete-dialog');
-document.querySelector('[data-delete]').addEventListener('click', () => box.showModal());
-document.querySelector('[data-keep]').addEventListener('click', () => box.close());
-document.querySelector('[data-delete-form]').addEventListener('submit', () => {
+const steps = box.querySelectorAll('[data-step]'), word = box.querySelector('[data-word]'), last = box.querySelector('[data-last]');
+const sure = () => word.value.trim().toUpperCase() === 'DELETE';
+// Always from the first step, so nothing typed earlier is still there.
+function step(n) {
+  steps.forEach(part => { part.hidden = part.dataset.step !== String(n); });
+  word.value = '';
+  last.disabled = true;
+}
+document.querySelector('[data-delete]').addEventListener('click', () => { step(1); box.showModal(); });
+box.querySelector('[data-continue]').addEventListener('click', () => { step(2); word.focus(); });
+word.addEventListener('input', () => { last.disabled = !sure(); });
+box.querySelectorAll('[data-keep]').forEach(b => b.addEventListener('click', () => box.close()));
+document.querySelector('[data-delete-form]').addEventListener('submit', e => {
+  if (!sure()) return e.preventDefault();
   // The front page clears this device once the account is really gone. If deleting fails, unsent answers are still here.
   try { sessionStorage.setItem('wp-deleting', Date.now()); } catch { /* nothing is stored */ }
 });

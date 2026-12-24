@@ -33,9 +33,16 @@
   </div>
   <dialog class="ask-dialog" id="delete-dialog" aria-labelledby="delete-title">
     <h2 id="delete-title">Delete your account?</h2>
-    <p>This removes your name, email address, answers, results, mistakes and progress straight away, and from the backups within 30 days. It cannot be undone.</p>
-    <p>Papers you made stay open to friends who have the link, without your name.</p>
-    <form method="post" action="/account/delete" data-delete-form><div class="btns"><button type="button" class="btn" data-keep>Keep my account</button><button class="btn danger">Delete everything</button></div></form>
+    <div data-step="1">
+      <p>This removes your name, email address, answers, results, mistakes and progress straight away, and from the backups within 30 days. It cannot be undone.</p>
+      <p>Papers you made stay open to friends who have the link, without your name.</p>
+      <div class="btns"><button type="button" class="btn" data-keep>Keep my account</button><button type="button" class="btn danger" data-continue>Continue</button></div>
+    </div>
+    <form method="post" action="/account/delete" data-step="2" data-delete-form hidden>
+      <p>This is the last step. Nobody can bring your account back afterwards, not even us.</p>
+      <label class="field"><span>Type DELETE to confirm</span><input type="text" data-word autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+      <div class="btns"><button type="button" class="btn" data-keep>Keep my account</button><button class="btn danger" data-last disabled>Delete everything</button></div>
+    </form>
   </dialog>
 </div>
 {% endblock %}
