@@ -1,5 +1,5 @@
 // The result page: every question, opened one at a time, with what was answered and the working.
-import { make, rich, figureCredit, optionButtons } from './question.js';
+import { make, rich, figureCredit, sourceLine, optionButtons } from './question.js';
 import { reveal } from './feedback.js';
 import { shareBox } from './share.js';
 
@@ -26,7 +26,7 @@ function verdict(q) {
 }
 
 function fill(box, q, i) {
-  const name = `ask-${q.id}`, card = make('div', { className: 'q', 'data-card': '' }, make('p', { className: 'q-name', id: name }, `${q.subject}, ${q.unit}`), rich(q.stem, 'q-stem'));
+  const name = `ask-${q.id}`, card = make('div', { className: 'q', 'data-card': '' }, make('p', { className: 'q-name', id: name }, `${q.subject}, ${q.unit}`), ...sourceLine(q), rich(q.stem, 'q-stem'));
   if (q.kind === 'mcq') card.append(optionButtons(q.options, name, () => {}));
   else card.append(make('p', {}, q.value ? `Your answer: ${q.value}` : 'No answer given.'));
   card.append(...figureCredit(q));

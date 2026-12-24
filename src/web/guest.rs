@@ -173,6 +173,7 @@ async fn questions(State(ctx): State<Ctx>, Query(query): Query<Ids>) -> Result<J
         .await?
         .into_iter()
         .map(|question| Asked {
+            source: question.source(),
             id: question.id,
             subject: question.subject,
             unit: question.unit,
@@ -201,8 +202,9 @@ struct Marked {
 
 async fn mark(State(ctx): State<Ctx>, Checked(Json(body)): Checked<Json<Given>>) -> Result<Json<Marked>, Error> {
     let question: Option<Question> = sqlx::query_as(
-        "SELECT q.id, u.id AS unit_id, u.name AS unit, u.subject, q.kind, q.stem, q.options, q.answer, q.solution, q.difficulty, q.year
+        "SELECT q.id, u.id AS unit_id, u.name AS unit, u.subject, q.kind, q.stem, q.options, q.answer, q.solution, q.difficulty, q.year, p.date, p.shift
          FROM bank.questions q JOIN bank.topics t ON t.id=q.topic_id JOIN bank.units u ON u.id=t.unit_id
+         LEFT JOIN bank.papers p ON p.id=q.paper_id
          WHERE q.id=? AND q.in_syllabus=1 AND q.answer IS NOT NULL",
     )
     .bind(body.qid)

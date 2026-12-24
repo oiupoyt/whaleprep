@@ -470,3 +470,19 @@ def test_a_typed_number_is_checked_not_skipped(student):
     button.click()
     page.wait_for_selector("[data-feedback]")
     page.wait_for_timeout(100)
+
+
+# ---- Where a question was asked ----
+
+def test_year_and_shift_can_be_shown_and_stay_shown(student):
+    student.start_with_options()
+    page, line = student.page, student.page.locator("[data-card] .q-source")
+    expect(line).to_have_text("Show year and shift")
+    page.get_by_role("button", name="Show year and shift").click()
+    expect(line).to_contain_text(re.compile(r"JEE Main,? .*20\d\d"))
+    student.pick(); student.next()
+    expect(line).to_contain_text(re.compile(r"JEE Main,? .*20\d\d"))
+    page.reload()
+    expect(line).to_contain_text(re.compile(r"JEE Main,? .*20\d\d"))
+    page.get_by_role("button", name="Hide year and shift").click()
+    expect(line).to_have_text("Show year and shift")

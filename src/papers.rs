@@ -276,12 +276,19 @@ impl RealPaper {
     }
 
     fn named(&self, words: impl Fn(chrono::NaiveDate) -> String) -> String {
-        let shift = if self.shift == 1 { "morning" } else { "evening" };
-        match chrono::NaiveDate::parse_from_str(&self.date, "%Y-%m-%d") {
-            Ok(date) => format!("{}, {shift} shift", words(date)),
-            Err(_) => self.title.clone(),
-        }
+        sitting(&self.date, self.shift, words).unwrap_or_else(|| self.title.clone())
     }
+}
+
+/// The day and shift of a paper in words, such as "7 April 2025, evening shift".
+pub(crate) fn when(date: &str, shift: i64) -> Option<String> {
+    sitting(date, shift, date_words)
+}
+
+fn sitting(date: &str, shift: i64, words: impl Fn(chrono::NaiveDate) -> String) -> Option<String> {
+    let shift = if shift == 1 { "morning" } else { "evening" };
+    let date = chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d").ok()?;
+    Some(format!("{}, {shift} shift", words(date)))
 }
 
 /// Published papers, newest first.

@@ -129,6 +129,28 @@ export function figureCredit({ stem, options }) {
   return theirs ? [make('p', { className: 'q-credit' }, 'Figure: National Testing Agency, Government of India')] : [];
 }
 
+// Where a question was asked. Hidden until the student wants it, then shown for every question on this device.
+const SOURCE = 'wp-source', sourceLines = new Set();
+let sourceShown = false;
+try { sourceShown = localStorage.getItem(SOURCE) === 'on'; } catch { /* hidden */ }
+export function sourceLine(q) {
+  if (!q.source) return [];
+  const words = make('span', {}), button = make('button', { type: 'button', className: 'q-source-switch' }), line = make('p', { className: 'q-source' }, words, button);
+  const draw = () => {
+    words.textContent = sourceShown ? q.source : '';
+    button.textContent = sourceShown ? 'Hide' : 'Show year and shift';
+    button.setAttribute('aria-label', sourceShown ? 'Hide year and shift' : 'Show year and shift');
+  };
+  button.addEventListener('click', () => {
+    sourceShown = !sourceShown;
+    try { localStorage.setItem(SOURCE, sourceShown ? 'on' : 'off'); } catch { /* it still works for this visit */ }
+    sourceLines.forEach(other => other());
+  });
+  sourceLines.add(draw);
+  draw();
+  return [line];
+}
+
 export function optionButtons(options, labelledBy, onPick) {
   const group = make('div', { className: 'opts', role: 'group', 'aria-labelledby': labelledBy });
   options.forEach((html, n) => {

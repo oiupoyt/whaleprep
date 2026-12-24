@@ -185,6 +185,7 @@ pub struct Session {
 #[derive(Serialize)]
 pub struct Asked {
     pub id: i64,
+    pub source: String,
     pub subject: String,
     pub unit: String,
     pub kind: Kind,
@@ -235,6 +236,7 @@ pub async fn session(app: &App, user: &str, id: &str) -> Result<Session, Error> 
     let mut maths = None;
     for question in held(&app.db, &qids).await? {
         let has_maths = has_maths(&question);
+        let source = question.source();
         let Some(answer) = question.answer else { continue };
         if let Some(tried) = tried.iter().find(|tried| tried.qid == question.id) {
             let feedback = Feedback {
@@ -250,6 +252,7 @@ pub async fn session(app: &App, user: &str, id: &str) -> Result<Session, Error> 
             maths.get_or_insert(has_maths);
         }
         questions.push(Asked {
+            source,
             id: question.id,
             subject: question.subject,
             unit: question.unit,

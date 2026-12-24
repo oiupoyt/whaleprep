@@ -78,6 +78,7 @@ enum Outcome {
 #[derive(Serialize)]
 struct Asked {
     id: i64,
+    source: String,
     #[serde(skip)]
     unit_id: Option<i64>,
     subject: String,
@@ -152,11 +153,12 @@ async fn asked(app: &App, attempt: &Attempt) -> Result<Vec<Asked>, Error> {
             let unit_id = tries.get(&id).map(|(.., unit)| *unit);
             let unit = unit_id.and_then(|unit| names.get(&unit).cloned()).unwrap_or_else(|| "No longer available".into());
             let (stem, subject) = (GONE.into(), subject.clone());
-            return Asked { id, unit_id, subject, unit, kind: Kind::Mcq, stem, options: Vec::new(), value, answer: None, outcome, marks, solution: String::new() };
+            return Asked { id, source: String::new(), unit_id, subject, unit, kind: Kind::Mcq, stem, options: Vec::new(), value, answer: None, outcome, marks, solution: String::new() };
         };
         subject.clone_from(&q.subject);
         Asked {
             id,
+            source: q.source(),
             unit_id: Some(q.unit_id),
             subject: q.subject,
             unit: q.unit,

@@ -8,6 +8,7 @@ use sqlx::sqlite::SqliteExecutor;
 
 use crate::App;
 use crate::error::Error;
+use crate::papers::when;
 use crate::figures::{Figure, Figures};
 use crate::papers::RealPaper;
 
@@ -36,6 +37,20 @@ pub struct Question {
     pub solution: String,
     pub difficulty: String,
     pub year: i64,
+    /// The day and shift of its paper. Older questions only have a year.
+    pub date: Option<String>,
+    pub shift: Option<i64>,
+}
+
+impl Question {
+    /// Where it was asked, such as "JEE Main, 7 April 2025, evening shift" or "AIEEE 2010".
+    pub fn source(&self) -> String {
+        match self.date.as_deref().zip(self.shift).and_then(|(date, shift)| when(date, shift)) {
+            Some(when) => format!("JEE Main, {when}"),
+            None if self.year < 2013 => format!("AIEEE {}", self.year),
+            None => format!("JEE Main {}", self.year),
+        }
+    }
 }
 
 /// Loads questions in the order of `ids`. An id missing from the bank is an error.
@@ -71,11 +86,12 @@ fn missing(ids: &[i64], found: &[Question]) -> Vec<i64> {
 /// Loads the questions the bank holds, in the order of `ids`.
 pub(crate) async fn held<'e>(db: impl SqliteExecutor<'e>, ids: &[i64]) -> Result<Vec<Question>, Error> {
     Ok(sqlx::query_as(
-        "SELECT q.id, u.id AS unit_id, u.name AS unit, u.subject, q.kind, q.stem, q.options, q.answer, q.solution, q.difficulty, q.year
+        "SELECT q.id, u.id AS unit_id, u.name AS unit, u.subject, q.kind, q.stem, q.options, q.answer, q.solution, q.difficulty, q.year, p.date, p.shift
          FROM json_each(?) want
          JOIN bank.questions q ON q.id=want.value
          JOIN bank.topics t ON t.id=q.topic_id
          JOIN bank.units u ON u.id=t.unit_id
+         LEFT JOIN bank.papers p ON p.id=q.paper_id
          ORDER BY want.key",
     )
     .bind(sqlx::types::Json(ids))
@@ -300,6 +316,16 @@ fn quote_safe(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_question_says_where_it_was_asked() {
+        let asked = |year, sitting: Option<(&str, i64)>| Question {
+            id: 1, unit_id: 1, unit: String::new(), subject: String::new(), kind: Kind::Mcq, stem: String::new(), options: vec![], answer: None, solution: String::new(), difficulty: String::new(),
+            year, date: sitting.map(|(date, _)| date.into()), shift: sitting.map(|(_, shift)| shift),
+        }.source();
+        assert_eq!(asked(2025, Some(("2025-04-07", 2))), "JEE Main, 7 April 2025, evening shift");
+        assert_eq!([asked(2013, None), asked(2012, None)], ["JEE Main 2013", "AIEEE 2012"]);
+    }
 
     fn rich(s: &str) -> String {
         super::rich(s, &Figures::default())
