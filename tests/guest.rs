@@ -228,3 +228,62 @@ async fn a_signed_in_cookie_changes_nothing() {
     assert_eq!(r.status(), 200);
     assert_eq!(snapshot(&t).await, before);
 }
+
+// Pages
+
+#[tokio::test]
+async fn guest_pages_are_open_and_have_guest_tabs() {
+    let t = spawn().await;
+    for path in ["/guest", "/guest/practice", "/guest/practice?unit=1", "/guest/practice?retry", "/guest/papers"] {
+        let r = t.get(path).await;
+        quiet(&r);
+        assert_eq!(r.status(), 200, "{path}");
+        let page = r.text().await.unwrap();
+        for name in ["Voyage", "Practice", "Papers", "Sign in"] {
+            assert!(page.contains(&format!(">{name}<")), "{path} lacks {name}");
+        }
+    }
+    let home = t.get("/guest").await.text().await.unwrap();
+    assert!(home.contains("data-stop") && home.contains("data-start") && home.contains("Delete my progress"), "{home}");
+    assert!(home.contains("Your progress is kept on this device only. Clearing the browser deletes it."));
+    assert!(home.contains("Signing in does not carry this progress over."));
+    let start = t.get("/guest/practice").await.text().await.unwrap();
+    assert!(start.contains("guest-data") && start.contains("/guest/practice?unit=1"), "{start}");
+    let session = t.get("/guest/practice?unit=1").await.text().await.unwrap();
+    assert!(session.contains("Unit 1") && session.contains("practice-body"), "{session}");
+    let papers = t.get("/guest/papers").await.text().await.unwrap();
+    assert!(papers.contains("Papers need an account for now."), "{papers}");
+    assert_eq!(t.get("/guest/practice?unit=999").await.status(), 404);
+}
+
+#[tokio::test]
+async fn visitor_links_to_guest_practice() {
+    let t = spawn().await;
+    let landing = t.get("/").await.text().await.unwrap();
+    assert!(landing.contains(r#"href="/guest">Practise without an account</a>"#), "{landing}");
+    let sign_in = t.get("/sign-in").await.text().await.unwrap();
+    assert!(sign_in.contains(r#"href="/guest">Practise without an account</a>"#), "{sign_in}");
+    let privacy = t.get("/privacy").await.text().await.unwrap();
+    assert!(
+        privacy.contains("Practice without an account keeps its progress in this browser only. The server marks answers but stores nothing about you, and those pages are not counted."),
+        "{privacy}"
+    );
+}
+
+#[tokio::test]
+async fn guest_pages_are_not_counted_and_signed_in_students_go_home() {
+    let t = common::spawn_with(|cfg| cfg.stats_origin = Some("https://stats.example".into())).await;
+    for path in ["/guest", "/guest/practice", "/guest/practice?unit=1", "/guest/practice?retry", "/guest/papers"] {
+        let page = t.get(path).await.text().await.unwrap();
+        assert!(!page.contains("count.js"), "{path} is counted");
+    }
+    let landing = t.get("/").await.text().await.unwrap();
+    assert!(landing.contains("count.js"));
+    let c = t.login("Asha").await;
+    for path in ["/guest", "/guest/practice", "/guest/practice?unit=1"] {
+        let r = c.get(path).await;
+        assert_eq!((r.status().as_u16(), r.headers()["location"].to_str().unwrap()), (303, "/"), "{path}");
+    }
+    let page = c.get("/papers").await.text().await.unwrap();
+    assert!(!page.contains("Papers need an account for now."));
+}

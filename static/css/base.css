@@ -139,7 +139,7 @@ main:focus { outline: 0; }
 .tabs a[aria-current] { background: var(--nav-on); }
 .tabs a:focus-visible { outline-color: var(--nav-focus); outline-offset: -5px; }
 .tabs .desk { display: none; }
-.app.member { padding-bottom: calc(52px + var(--inset-most)); }
+.app.member, .app.guest { padding-bottom: calc(52px + var(--inset-most)); }
 @media (prefers-color-scheme: dark) {
   [data-theme="auto"] .when-light { display: none; }
   [data-theme="auto"] .when-dark { display: inline; }
@@ -153,7 +153,7 @@ main:focus { outline: 0; }
   .opt:hover:not(:disabled, .good, .bad) { border-color: var(--pick-edge); }
   .row:hover b { text-decoration: underline; text-underline-offset: 3px; }
   .theme:hover { background: var(--pick); }
-  .member .theme:hover { color: var(--ink); }
+  .member .theme:hover, .guest .theme:hover { color: var(--ink); }
   .tabs a:hover { text-decoration: underline; text-underline-offset: 4px; }
 }
 
@@ -163,28 +163,28 @@ main:focus { outline: 0; }
   h1 { font-size: 44px; }
   h2 { font-size: 30px; }
   .page { padding: 36px 40px 48px; }
-  .member .page { max-width: 1560px; margin-left: 0; } /* one left edge, whatever the width of the page's content */
+  .member .page, .guest .page { max-width: 1560px; margin-left: 0; } /* one left edge, whatever the width of the page's content */
   .panel { padding: 24px; }
   .btn, .opt { font-size: 18px; }
   .btn-main { font-size: 20px; }
-  .app.member { display: grid; grid-template-columns: 200px minmax(0, 1fr); padding-bottom: 0; }
-  .member .shell { position: sticky; top: 0; height: 100vh; flex-direction: column; align-items: stretch; gap: 0; padding: 20px 0 12px; background: var(--nav); }
-  .member .brand { --mark: url("../whale-bright.webp"); margin: 0; padding: 0 16px 24px; font-size: 21px; color: var(--nav-ink); }
-  .member .shell a:focus-visible, .member .theme:focus-visible { outline-color: var(--nav-focus); outline-offset: -5px; }
-  .member .top-slot { display: none; }
-  .member .tabs { position: static; flex: 1; display: flex; flex-direction: column; padding: 0; }
-  .member .tabs a { padding: 13px 22px; font-size: 18px; text-align: left; }
+  .app.member, .app.guest { display: grid; grid-template-columns: 200px minmax(0, 1fr); padding-bottom: 0; }
+  .member .shell, .guest .shell { position: sticky; top: 0; height: 100vh; flex-direction: column; align-items: stretch; gap: 0; padding: 20px 0 12px; background: var(--nav); }
+  .member .brand, .guest .brand { --mark: url("../whale-bright.webp"); margin: 0; padding: 0 16px 24px; font-size: 21px; color: var(--nav-ink); }
+  .member .shell a:focus-visible, .member .theme:focus-visible, .guest .shell a:focus-visible, .guest .theme:focus-visible { outline-color: var(--nav-focus); outline-offset: -5px; }
+  .member .top-slot, .guest .top-slot { display: none; }
+  .member .tabs, .guest .tabs { position: static; flex: 1; display: flex; flex-direction: column; padding: 0; }
+  .member .tabs a, .guest .tabs a { padding: 13px 22px; font-size: 18px; text-align: left; }
   .member .tabs .desk { display: block; }
-  .member .tabs .last { margin-top: auto; }
-  .member .theme { margin: 4px 12px 0; color: var(--nav-ink); } /* the symbol lines up with the words above it */
+  .member .tabs .last, .guest .tabs .last { margin-top: auto; }
+  .member .theme, .guest .theme { margin: 4px 12px 0; color: var(--nav-ink); } /* the symbol lines up with the words above it */
 }
 
 /* Short screens: the tabs sit under the bar and scroll away, so they do not cover what is being read. */
 @media (max-height: 480px) and (max-width: 1099px) {
-  .member .shell { flex-wrap: wrap; padding-bottom: 0; }
-  .member .tabs { position: static; order: 1; flex: 1 0 100%; margin: 0 -16px; padding: 0; }
+  .member .shell, .guest .shell { flex-wrap: wrap; padding-bottom: 0; }
+  .member .tabs, .guest .tabs { position: static; order: 1; flex: 1 0 100%; margin: 0 -16px; padding: 0; }
   .tabs a { padding: 10px 4px; }
-  .app.member { padding-bottom: 0; }
+  .app.member, .app.guest { padding-bottom: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }

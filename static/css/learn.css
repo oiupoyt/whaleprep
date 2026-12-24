@@ -134,6 +134,22 @@
 .words ul { margin: 0 0 14px; padding-left: 20px; }
 .words li { margin-bottom: 9px; }
 
+/* Practice without an account */
+.guest-notice { margin: 12px 16px 0; }
+.guest-note { margin-top: 18px; padding-top: 14px; border-top: 2px solid var(--line); }
+.guest-note p { margin: 0 0 10px; }
+.guest-note .mute { margin: 0; }
+.guest-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-bottom: 8px; }
+.guest-actions .link, .guest-actions a { display: inline-flex; align-items: center; min-height: 44px; }
+.guest-actions .link { padding: 0; }
+.guest-delete { width: min(520px, calc(100vw - 32px)); padding: 22px 20px; color: var(--ink); background: var(--panel); border: 2px solid var(--strong-edge); }
+.guest-delete::backdrop { background: var(--abyss); opacity: 0.7; }
+.guest-delete h2 { margin-bottom: 12px; }
+.guest-delete .btns { margin-top: 20px; }
+.guest-delete .btn { flex: 1 1 180px; }
+.guest-delete .danger { color: var(--bad); border-color: var(--bad); }
+.guest-link { margin: 16px 0 0; }
+
 @media (max-height: 480px) { .practice-foot, .welcome-foot { position: static; } .practice-foot { margin-bottom: 0; } }
 
 /* Wide screens. The working goes beside the question, so nothing moves and nothing has to be scrolled to. */

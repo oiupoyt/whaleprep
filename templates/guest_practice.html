@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} | WhalePrep{% endblock %}
+{% block head %}{% for module in page.modules("js/guest-practice.js") %}<link rel="modulepreload" href="{{ module }}">{% endfor %}{% include "maths_head.html" %}<link rel="stylesheet" href="{{ page.asset("css/map.css") }}"><link rel="stylesheet" href="{{ page.asset("css/question.css") }}"><link rel="stylesheet" href="{{ page.asset("css/learn.css") }}">{% endblock %}
+{% block main %}
+<script type="application/json" id="guest-data">{{ data|json|safe }}</script>
+<p class="notice bad guest-notice" data-store-notice hidden></p>
+{% include "practice_shell.html" %}
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ page.asset("js/guest-practice.js") }}"></script>{% endblock %}

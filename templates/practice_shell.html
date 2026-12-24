@@ -1,0 +1,12 @@
+<noscript><p class="notice bad"><b>Practice needs JavaScript.</b> Turn it on in your browser settings and reload the page.</p></noscript>
+<div class="practice">
+  <header class="practice-bar">
+    <strong>{{ title }}</strong>
+    <span class="practice-clock" role="timer" data-clock hidden></span>
+    <button type="button" class="practice-link" data-do="clock">Show clock</button>
+    <span data-at></span>
+  </header>
+  <progress class="bar" data-bar aria-label="Questions done"></progress>
+  <div class="practice-body" data-slot></div>
+  <div class="practice-foot"><a class="btn" href="{% if page.guest %}/guest{% else %}/{% endif %}">Stop here</a><button type="button" class="btn" data-do="next">Skip</button></div>
+</div>

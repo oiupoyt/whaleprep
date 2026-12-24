@@ -34,6 +34,7 @@ pub struct Page<'a> {
     /// The tab to mark: voyage, practice, papers, mistakes, you, or empty.
     pub active: &'a str,
     pub user: Option<&'a User>,
+    pub guest: bool,
     pub stats_origin: Option<&'a str>,
     /// The public address, for link previews. Empty on error pages.
     pub origin: &'a str,

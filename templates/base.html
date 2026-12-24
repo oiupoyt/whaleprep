@@ -22,7 +22,7 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<div class="app{% if page.user.is_some() %} member{% endif %}"{% if let Some(user) = page.user %}{% if user.letter_keys %}{% else %} data-no-keys{% endif %}{% endif %}>
+<div class="app{% if page.user.is_some() %} member{% else %}{% if page.guest %} guest{% endif %}{% endif %}"{% if let Some(user) = page.user %}{% if user.letter_keys %}{% else %} data-no-keys{% endif %}{% endif %}>
 {% block shell %}
 <header class="shell">
   <a class="brand" href="/">WhalePrep</a>
@@ -35,14 +35,22 @@
     <a class="desk" href="/mistakes"{% if page.active == "mistakes" %} aria-current="page"{% endif %}>Mistakes</a>
     <a class="last" href="/you"{% if page.active == "you" %} aria-current="page"{% endif %}>You<span class="hidden">, {{ user.name }}</span></a>
   </nav>
+  {% else %}{% if page.guest %}
+  <nav class="tabs" aria-label="Main">
+    <a href="/guest"{% if page.active == "voyage" %} aria-current="page"{% endif %}>Voyage</a>
+    <a href="/guest/practice"{% if page.active == "practice" %} aria-current="page"{% endif %}>Practice</a>
+    <a href="/guest/papers"{% if page.active == "papers" %} aria-current="page"{% endif %}>Papers</a>
+    <a class="last" href="/sign-in">Sign in</a>
+  </nav>
+  {% endif %}
   {% endif %}
   <button type="button" class="theme" data-theme-switch>
     <span class="when-light" title="Use dark theme"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4a12 12 0 1 0 12 12a12 12 0 0 1-12-12z"/></svg><span class="hidden">Use dark theme</span></span>
     <span class="when-dark" title="Use light theme"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 9a7 7 0 0 1 0 14a7 7 0 0 1 0-14zM14 1h4v5h-4zM14 26h4v5h-4zM1 14h5v4H1zM26 14h5v4h-5zM4 4h5v5H4zM23 4h5v5h-5zM4 23h5v5H4zM23 23h5v5h-5z"/></svg><span class="hidden">Use light theme</span></span>
   </button>
-  {% if page.user.is_none() %}
+  {% if page.user.is_none() %}{% if !page.guest %}
   <a class="btn" href="/sign-in">Sign in</a>
-  {% endif %}
+  {% endif %}{% endif %}
 </header>
 {% endblock %}
 <main id="main" tabindex="-1">{% block main %}{% endblock %}</main>

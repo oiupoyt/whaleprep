@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Voyage | WhalePrep{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ page.asset("css/map.css") }}"><link rel="stylesheet" href="{{ page.asset("css/learn.css") }}">{% endblock %}
+{% block top %}<span class="week" data-week="short"></span>{% endblock %}
+{% block main %}
+<script type="application/json" id="guest-data">{{ data|json|safe }}</script>
+<p class="notice bad guest-notice" data-store-notice hidden></p>
+<div class="voyage">
+  <section class="sea" id="sea" aria-label="Your chapters">
+    <noscript><p class="notice">The map needs JavaScript. <a href="/guest/practice">Pick a chapter from the list instead</a>.</p></noscript>
+  </section>
+  <section class="voyage-next" aria-label="Next step">
+    <p class="week" data-week="full"></p>
+    <p class="notice good" role="status" data-grew hidden></p>
+    <div aria-live="polite">
+      <h2 data-stop>Next stop</h2>
+      <p class="mute" data-why></p>
+    </div>
+    <a class="btn btn-main btn-wide" href="/guest/practice" data-start>Start 10 questions</a>
+    <a class="row" href="/guest/practice?retry" data-mistakes><b data-mistakes-label>Mistakes</b><span data-mistakes-note>Nothing to retry today</span></a>
+    <div class="guest-note">
+      <p>Your progress is kept on this device only. Clearing the browser deletes it.</p>
+      <div class="guest-actions">
+        <button type="button" class="link" data-delete>Delete my progress</button>
+        <a href="/sign-in">Sign in to use it on every device</a>
+      </div>
+      <p class="mute">Signing in does not carry this progress over.</p>
+    </div>
+  </section>
+</div>
+<dialog class="guest-delete" id="delete-progress" aria-labelledby="delete-title">
+  <h2 id="delete-title">Delete your progress?</h2>
+  <p>This removes your answers, map and mistakes on this device. It cannot be undone.</p>
+  <div class="btns"><button type="button" class="btn" data-keep>Keep my progress</button><button type="button" class="btn danger" data-confirm>Delete my progress</button></div>
+</dialog>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ page.asset("js/guest.js") }}"></script>{% endblock %}

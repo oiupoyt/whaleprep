@@ -67,13 +67,18 @@ impl Viewer {
     }
 
     pub fn page<'a>(&'a self, app: &'a App, active: &'a str) -> Page<'a> {
-        Page { theme: &self.theme, active, user: self.user.as_ref(), stats_origin: app.cfg.stats_origin.as_deref(), origin: &app.cfg.origin, assets: &app.assets }
+        Page { theme: &self.theme, active, user: self.user.as_ref(), guest: false, stats_origin: app.cfg.stats_origin.as_deref(), origin: &app.cfg.origin, assets: &app.assets }
+    }
+
+    /// A page for someone without an account. It is not counted.
+    pub fn guest_page<'a>(&'a self, app: &'a App, active: &'a str) -> Page<'a> {
+        Page { theme: &self.theme, active, user: None, guest: true, stats_origin: None, origin: &app.cfg.origin, assets: &app.assets }
     }
 }
 
 impl User {
     pub fn page<'a>(&'a self, app: &'a App, active: &'a str) -> Page<'a> {
-        Page { theme: &self.theme, active, user: Some(self), stats_origin: app.cfg.stats_origin.as_deref(), origin: &app.cfg.origin, assets: &app.assets }
+        Page { theme: &self.theme, active, user: Some(self), guest: false, stats_origin: app.cfg.stats_origin.as_deref(), origin: &app.cfg.origin, assets: &app.assets }
     }
 }
 

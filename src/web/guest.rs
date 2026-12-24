@@ -1,23 +1,134 @@
+use askama::Template;
 use axum::Json;
 use axum::Router;
 use axum::extract::{Path, Query, State};
+use axum::response::{Html, IntoResponse, Redirect, Response};
 use axum::routing::{get, post};
 use serde::Deserialize;
 use serde::Serialize;
 use sqlx::types::Json as SqlJson;
 
 use crate::Ctx;
-use crate::bank::{held, rich};
+use crate::auth::Viewer;
+use crate::bank::{held, rich, units};
 use crate::error::{Checked, Error};
 use crate::practice::{Asked, mark_answer};
+use crate::web::{Page, Subject, by_subject};
 
 const QUESTIONS: usize = 10;
 
+#[derive(Serialize)]
+struct GuestUnit {
+    id: i64,
+    name: String,
+    subject: String,
+}
+
+#[derive(Serialize)]
+struct GuestData {
+    units: Vec<GuestUnit>,
+}
+
+struct Choice {
+    unit_id: i64,
+    name: String,
+}
+
+#[derive(Template)]
+#[template(path = "guest.html")]
+struct GuestHome<'a> {
+    page: Page<'a>,
+    data: GuestData,
+}
+
+#[derive(Template)]
+#[template(path = "guest_start.html")]
+struct GuestStart<'a> {
+    page: Page<'a>,
+    subjects: Vec<Subject<Choice>>,
+    data: GuestData,
+}
+
+#[derive(Serialize)]
+struct SessionData {
+    units: Vec<GuestUnit>,
+    unit: Option<i64>,
+    retry: bool,
+}
+
+#[derive(Template)]
+#[template(path = "guest_practice.html")]
+struct GuestSession<'a> {
+    page: Page<'a>,
+    title: String,
+    data: SessionData,
+}
+
+#[derive(Template)]
+#[template(path = "guest_papers.html")]
+struct GuestPapers<'a> {
+    page: Page<'a>,
+}
+
+#[derive(Deserialize, Default)]
+struct PracticeQuery {
+    unit: Option<String>,
+    retry: Option<String>,
+}
+
+fn catalogue(units: Vec<crate::bank::Unit>) -> Vec<GuestUnit> {
+    units.into_iter().map(|unit| GuestUnit { id: unit.id, name: unit.name, subject: unit.subject }).collect()
+}
+
 pub(super) fn routes() -> Router<Ctx> {
     Router::new()
+        .route("/guest", get(home_page))
+        .route("/guest/practice", get(practice_page))
+        .route("/guest/papers", get(papers_page))
         .route("/api/guest/units/{id}", get(unit_questions))
         .route("/api/guest/questions", get(questions))
         .route("/api/guest/mark", post(mark))
+}
+
+async fn home_page(State(ctx): State<Ctx>, viewer: Viewer) -> Result<Response, Error> {
+    if viewer.user.is_some() {
+        return Ok(Redirect::to("/").into_response());
+    }
+    let data = GuestData { units: catalogue(units(&ctx).await?) };
+    let page = GuestHome { page: viewer.guest_page(&ctx, "voyage"), data };
+    Ok(Html(page.render()?).into_response())
+}
+
+async fn papers_page(State(ctx): State<Ctx>, viewer: Viewer) -> Result<Response, Error> {
+    if viewer.user.is_some() {
+        return Ok(Redirect::to("/").into_response());
+    }
+    let page = GuestPapers { page: viewer.guest_page(&ctx, "papers") };
+    Ok(Html(page.render()?).into_response())
+}
+
+async fn practice_page(State(ctx): State<Ctx>, viewer: Viewer, Query(query): Query<PracticeQuery>) -> Result<Response, Error> {
+    if viewer.user.is_some() {
+        return Ok(Redirect::to("/").into_response());
+    }
+    let all = units(&ctx).await?;
+    if query.unit.is_none() && query.retry.is_none() {
+        let subjects = by_subject(all.iter().map(|unit| (unit.subject.clone(), Choice { unit_id: unit.id, name: unit.name.clone() })));
+        let data = GuestData { units: catalogue(all) };
+        let page = GuestStart { page: viewer.guest_page(&ctx, "practice"), subjects, data };
+        return Ok(Html(page.render()?).into_response());
+    }
+    let (unit, retry, title) = match query.unit.as_deref() {
+        Some(raw) => {
+            let id: i64 = raw.parse().map_err(|_| Error::NotFound)?;
+            let found = all.iter().find(|unit| unit.id == id).ok_or(Error::NotFound)?;
+            (Some(id), false, found.name.clone())
+        }
+        None => (None, true, "Mistakes".to_string()),
+    };
+    let data = SessionData { units: catalogue(all), unit, retry };
+    let page = GuestSession { page: viewer.guest_page(&ctx, "practice"), title, data };
+    Ok(Html(page.render()?).into_response())
 }
 
 async fn unit_questions(State(ctx): State<Ctx>, Path(id): Path<String>) -> Result<Json<Vec<i64>>, Error> {

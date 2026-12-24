@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Practice | WhalePrep{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ page.asset("css/learn.css") }}">{% endblock %}
+{% block main %}
+<script type="application/json" id="guest-data">{{ data|json|safe }}</script>
+<p class="notice bad guest-notice" data-store-notice hidden></p>
+<div class="page">
+  <h1>Practice</h1>
+  <div class="starts">
+    <section class="panel">
+      <h2 data-next-title>Next stop</h2>
+      <p class="mute" data-next-reason></p>
+      <a class="btn btn-main" href="/guest/practice" data-next-start>Start 10 questions</a>
+    </section>
+    <section class="panel">
+      <h2>Mistakes</h2>
+      <p class="mute" data-due-note>Nothing to retry today.</p>
+      <a class="btn btn-solid" href="/guest/practice?retry" data-retry hidden>Retry mistakes</a>
+    </section>
+  </div>
+  <h2 class="gap">Or pick a chapter</h2>
+  <p class="mute">Each one starts 10 questions, marked as you go. No clock unless you want one.</p>
+  <nav class="jumps" aria-label="Subjects">{% for subject in subjects %}<a class="btn" href="#{{ subject.name }}">{{ subject.name }}</a>{% endfor %}</nav>
+  <div class="subjects">
+    {% for subject in subjects %}
+    <section id="{{ subject.name }}">
+      <h3>{{ subject.name }}</h3>
+      {% for unit in subject.units %}<a class="row" href="/guest/practice?unit={{ unit.unit_id }}" data-unit="{{ unit.unit_id }}"><b>{{ unit.name }}</b><span data-progress></span></a>
+      {% endfor %}
+    </section>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ page.asset("js/guest-start.js") }}"></script>{% endblock %}
