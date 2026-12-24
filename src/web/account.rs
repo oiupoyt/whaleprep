@@ -7,6 +7,7 @@ use serde::Deserialize;
 
 use crate::Ctx;
 use crate::auth::{User, Viewer, known_theme};
+use crate::bank::Track;
 use crate::error::{Checked, Error};
 use crate::web::Page;
 
@@ -14,6 +15,7 @@ pub(super) fn routes() -> Router<Ctx> {
     Router::new()
         .route("/you", get(you))
         .route("/account/goal", post(set_goal))
+        .route("/account/track", post(set_track))
         .route("/api/theme", post(set_theme))
         .route("/api/keys", post(set_keys))
         .route("/privacy", get(privacy))
@@ -45,6 +47,23 @@ async fn set_goal(State(ctx): State<Ctx>, user: User, Checked(Form(goal)): Check
     }
     let mut tx = ctx.write().await?;
     sqlx::query("UPDATE users SET goal_days=? WHERE id=?").bind(goal.days).bind(&user.id).execute(&mut *tx).await?;
+    tx.commit().await?;
+    Ok(Redirect::to("/you"))
+}
+
+#[derive(Deserialize)]
+struct TrackChoice {
+    track: String,
+}
+
+async fn set_track(State(ctx): State<Ctx>, user: User, Checked(Form(choice)): Checked<Form<TrackChoice>>) -> Result<Redirect, Error> {
+    let track = match choice.track.as_str() {
+        "jee" => Track::Jee,
+        "neet" => Track::Neet,
+        _ => return Err(Error::BadInput("Choose JEE or NEET.".into())),
+    };
+    let mut tx = ctx.write().await?;
+    sqlx::query("UPDATE users SET track=? WHERE id=?").bind(track.name()).bind(&user.id).execute(&mut *tx).await?;
     tx.commit().await?;
     Ok(Redirect::to("/you"))
 }

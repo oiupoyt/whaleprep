@@ -13,7 +13,7 @@ use crate::auth::Viewer;
 use crate::bank::{Exam, Question, held, rich, units_for};
 use crate::error::{Checked, Error};
 use crate::practice::{Asked, mark_answer};
-use crate::web::{ExamQuery, Page, Subject, by_subject};
+use crate::web::{ExamQuery, NeetPapers, Page, Subject, by_subject};
 
 const QUESTIONS: usize = 10;
 
@@ -105,9 +105,14 @@ async fn home_page(State(ctx): State<Ctx>, viewer: Viewer, Query(query): Query<E
     Ok(Html(page.render()?).into_response())
 }
 
-async fn papers_page(State(ctx): State<Ctx>, viewer: Viewer) -> Result<Response, Error> {
+async fn papers_page(State(ctx): State<Ctx>, viewer: Viewer, Query(query): Query<ExamQuery>) -> Result<Response, Error> {
     if viewer.user.is_some() {
         return Ok(Redirect::to("/").into_response());
+    }
+    let exam = Exam::of(query.exam.as_deref());
+    if exam == Exam::Neet {
+        let page = NeetPapers { page: viewer.guest_page(&ctx, "papers").with_exam(exam) };
+        return Ok(Html(page.render()?).into_response());
     }
     let page = GuestPapers { page: viewer.guest_page(&ctx, "papers") };
     Ok(Html(page.render()?).into_response())
@@ -130,6 +135,7 @@ async fn practice_page(State(ctx): State<Ctx>, viewer: Viewer, Query(query): Que
             let id: i64 = raw.parse().map_err(|_| Error::NotFound)?;
             let mut all = units_for(&ctx, Exam::Main).await?;
             all.extend(units_for(&ctx, Exam::Advanced).await?);
+            all.extend(units_for(&ctx, Exam::Neet).await?);
             let found = all.iter().find(|unit| unit.id == id).ok_or(Error::NotFound)?;
             (Some(id), false, found.name.clone(), found.exam)
         }
@@ -139,10 +145,12 @@ async fn practice_page(State(ctx): State<Ctx>, viewer: Viewer, Query(query): Que
     let map_url = match exam {
         Exam::Main => "/guest".into(),
         Exam::Advanced => "/guest?exam=advanced".into(),
+        Exam::Neet => "/guest?exam=neet".into(),
     };
     let again_url = unit.map(|unit| match exam {
         Exam::Main => format!("/guest/practice?unit={unit}"),
         Exam::Advanced => format!("/guest/practice?unit={unit}&exam=advanced"),
+        Exam::Neet => format!("/guest/practice?unit={unit}&exam=neet"),
     });
     let data = SessionData { units: catalogue(all), unit, retry, exam, map_url, again_url };
     let page = GuestSession { page: viewer.guest_page(&ctx, "practice").with_exam(exam), title, data };

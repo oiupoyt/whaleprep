@@ -8,6 +8,13 @@
   <p class="lead">Your first session comes from chapters you have already studied. You can practise any chapter later.</p>
   {% if let Some(problem) = problem %}<p class="notice bad" role="alert">{{ problem }}</p>{% endif %}
   <fieldset>
+    <legend>What are you preparing for?</legend>
+    <div class="classes">
+      <label class="opt"><input type="radio" name="track" value="jee"><span>JEE</span></label>
+      <label class="opt"><input type="radio" name="track" value="neet"{% if page.track == "neet" %} checked{% endif %}><span>NEET</span></label>
+    </div>
+  </fieldset>
+  <fieldset>
     <legend>Which class are you in?</legend>
     <div class="classes">
       <label class="opt"><input type="radio" name="class" value="11"{% if class == "11" %} checked{% endif %}><span>Class 11</span></label>

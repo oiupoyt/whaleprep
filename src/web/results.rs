@@ -9,7 +9,7 @@ use serde::Serialize;
 
 use crate::attempts::{Attempt, GONE, exam_url, finished};
 use crate::auth::User;
-use crate::bank::{Kind, Question, held, rich, units};
+use crate::bank::{Kind, Question, Track, held, rich, units_for};
 use crate::error::Error;
 use crate::marking::CURRENT;
 use crate::papers::share_url;
@@ -112,7 +112,7 @@ async fn result_page(State(ctx): State<Ctx>, user: User, Path(id): Path<String>)
         wrong: total(Outcome::Wrong),
         blank: total(Outcome::Blank),
         not_marked: total(Outcome::NotMarked),
-        actions: actions(&ctx, &chapters).await?,
+        actions: actions(&ctx, &chapters, user.track).await?,
         subjects: rows(&questions, |q| (None, &q.subject)),
         chapters,
         share_url: share_url(&share),
@@ -202,8 +202,8 @@ fn rows(questions: &[Asked], group: impl Fn(&Asked) -> (Option<i64>, &String)) -
 }
 
 /// The three units that cost most marks, leaving out any that cannot be practised.
-async fn actions(app: &App, chapters: &[Row]) -> Result<Vec<Action>, Error> {
-    let offered: Vec<i64> = units(app).await?.iter().map(|unit| unit.id).collect();
+async fn actions(app: &App, chapters: &[Row], track: Track) -> Result<Vec<Action>, Error> {
+    let offered: Vec<i64> = units_for(app, track.default_exam()).await?.iter().map(|unit| unit.id).collect();
     let mut costly: Vec<(i64, &Row)> = chapters.iter().filter(|row| row.wrong > 0).filter_map(|row| Some((row.unit_id?, row))).collect();
     costly.retain(|(unit_id, _)| offered.contains(unit_id));
     costly.sort_by_key(|(_, row)| -row.lost);

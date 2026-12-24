@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Papers | WhalePrep{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ page.asset("css/learn.css") }}">{% endblock %}
+{% block main %}
+<div class="page narrow">
+  <h1>Papers</h1>
+  <div class="panel">
+    <p><b>NEET papers are not here yet.</b></p>
+    <p class="mute">Practise a chapter for now.</p>
+    <a class="btn btn-main" href="{% if page.guest %}/guest/practice?exam=neet{% else %}/practice{% endif %}">Practise a chapter</a>
+  </div>
+</div>
+{% endblock %}

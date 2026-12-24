@@ -30,15 +30,54 @@ pub enum Exam {
     #[default]
     Main,
     Advanced,
+    Neet,
 }
 
 impl Exam {
     pub fn of(name: Option<&str>) -> Self {
-        if name == Some("advanced") { Self::Advanced } else { Self::Main }
+        match name {
+            Some("advanced") => Self::Advanced,
+            Some("neet") => Self::Neet,
+            _ => Self::Main,
+        }
     }
 
     pub fn name(self) -> &'static str {
-        match self { Self::Main => "main", Self::Advanced => "advanced" }
+        match self { Self::Main => "main", Self::Advanced => "advanced", Self::Neet => "neet" }
+    }
+
+    pub fn track(self) -> Track {
+        match self { Self::Neet => Track::Neet, _ => Track::Jee }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, sqlx::Type)]
+#[serde(rename_all = "lowercase")]
+#[sqlx(rename_all = "lowercase")]
+pub enum Track {
+    #[default]
+    Jee,
+    Neet,
+}
+
+impl Track {
+    pub fn of(name: Option<&str>) -> Self {
+        if name == Some("neet") { Self::Neet } else { Self::Jee }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self { Self::Jee => "jee", Self::Neet => "neet" }
+    }
+
+    pub fn default_exam(self) -> Exam {
+        match self { Self::Jee => Exam::Main, Self::Neet => Exam::Neet }
+    }
+
+    pub fn exam(self, name: Option<&str>) -> Exam {
+        match self {
+            Self::Jee => match Exam::of(name) { Exam::Neet => Exam::Main, exam => exam },
+            Self::Neet => Exam::Neet,
+        }
     }
 }
 
@@ -64,9 +103,9 @@ pub struct Question {
 }
 
 impl Question {
-    /// Only JEE Advanced questions carry their own label.
+    /// Only JEE Advanced questions are marked as advanced.
     pub fn is_advanced(&self) -> bool {
-        self.source_label.is_some()
+        self.source_label.as_deref().is_some_and(|label| label.starts_with("JEE Advanced"))
     }
 
     /// Where it was asked, such as "JEE Main, 7 April 2025, evening shift", "AIEEE 2010" or "JEE Advanced 2019, Paper 1".

@@ -7,7 +7,6 @@ use serde::Deserialize;
 
 use crate::Ctx;
 use crate::auth::User;
-use crate::bank::Exam;
 use crate::error::{Checked, Error};
 use crate::practice::{Marked, Session, Source, answer, begin, give_reason, session};
 use crate::progress::{Next, due, overview_for};
@@ -41,13 +40,13 @@ struct StartPage<'a> {
 }
 
 async fn start_page(State(ctx): State<Ctx>, user: User, Query(query): Query<ExamQuery>) -> Result<Html<String>, Error> {
-    let exam = Exam::of(query.exam.as_deref());
+    let exam = user.track.exam(query.exam.as_deref());
     let map = overview_for(&ctx, &user.id, exam).await?;
     let choices = map.islands.into_iter().map(|island| {
         let stage_name = STAGES[usize::from(island.stage).min(STAGES.len() - 1)];
         (island.subject, Choice { unit_id: island.unit_id, name: island.name, stage_name, accuracy: island.accuracy })
     });
-    let page = StartPage { page: user.page(&ctx, "practice").with_exam(exam), subjects: by_subject(choices), next: map.next, due: due(&ctx, &user.id).await? };
+    let page = StartPage { page: user.page(&ctx, "practice").with_exam(exam), subjects: by_subject(choices), next: map.next, due: due(&ctx, &user.id, user.track).await? };
     Ok(Html(page.render()?))
 }
 
@@ -61,7 +60,7 @@ async fn start(State(ctx): State<Ctx>, user: User, Checked(Form(form)): Checked<
     let (source, count) = match (form.unit, form.source.as_deref()) {
         (Some(unit), _) => (Source::Unit(unit), QUESTIONS),
         (None, Some("next")) => (Source::Next, QUESTIONS),
-        (None, Some("retry")) => match due(&ctx, &user.id).await? {
+        (None, Some("retry")) => match due(&ctx, &user.id, user.track).await? {
             0 => return Ok(Redirect::to("/mistakes")),
             // The button promises every one of them.
             due => (Source::Retry, due as usize),

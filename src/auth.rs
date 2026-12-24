@@ -11,6 +11,7 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD as B64;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
+use crate::bank::Track;
 use crate::config::{host, is_loopback};
 use crate::error::{Checked, Error};
 use crate::google::{self, Fault};
@@ -35,6 +36,7 @@ pub struct User {
     pub goal_days: i64,
     /// Whether the option letters and numbers pick an answer from the keyboard.
     pub letter_keys: bool,
+    pub track: Track,
 }
 
 /// Whoever is looking at a page, signed in or not.
@@ -67,18 +69,19 @@ impl Viewer {
     }
 
     pub fn page<'a>(&'a self, app: &'a App, active: &'a str) -> Page<'a> {
-        Page { theme: &self.theme, active, user: self.user.as_ref(), guest: false, stats_origin: app.cfg.stats_origin.as_deref(), origin: &app.cfg.origin, assets: &app.assets, exam: "main" }
+        let track = self.user.as_ref().map_or(Track::Jee, |user| user.track);
+        Page { theme: &self.theme, active, user: self.user.as_ref(), guest: false, stats_origin: app.cfg.stats_origin.as_deref(), origin: &app.cfg.origin, assets: &app.assets, exam: track.default_exam().name(), track: track.name() }
     }
 
     /// A page for someone without an account. It is not counted.
     pub fn guest_page<'a>(&'a self, app: &'a App, active: &'a str) -> Page<'a> {
-        Page { theme: &self.theme, active, user: None, guest: true, stats_origin: None, origin: &app.cfg.origin, assets: &app.assets, exam: "main" }
+        Page { theme: &self.theme, active, user: None, guest: true, stats_origin: None, origin: &app.cfg.origin, assets: &app.assets, exam: "main", track: "jee" }
     }
 }
 
 impl User {
     pub fn page<'a>(&'a self, app: &'a App, active: &'a str) -> Page<'a> {
-        Page { theme: &self.theme, active, user: Some(self), guest: false, stats_origin: app.cfg.stats_origin.as_deref(), origin: &app.cfg.origin, assets: &app.assets, exam: "main" }
+        Page { theme: &self.theme, active, user: Some(self), guest: false, stats_origin: app.cfg.stats_origin.as_deref(), origin: &app.cfg.origin, assets: &app.assets, exam: self.track.default_exam().name(), track: self.track.name() }
     }
 }
 
@@ -336,7 +339,7 @@ async fn start_session(app: &App, google_sub: &str, name: &str, email: Option<&s
 
 async fn find_user(app: &App, token: &str) -> Result<Option<User>, Error> {
     let user = sqlx::query_as(
-        "SELECT u.id, u.name, u.theme, u.goal_days, u.letter_keys FROM sessions s JOIN users u ON u.id=s.user_id
+        "SELECT u.id, u.name, u.theme, u.goal_days, u.letter_keys, u.track FROM sessions s JOIN users u ON u.id=s.user_id
          WHERE s.token_hash=? AND s.expires_at>?",
     )
     .bind(hash(token))

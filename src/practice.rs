@@ -4,10 +4,10 @@ use serde::Serialize;
 use sqlx::types::Json;
 
 use crate::App;
-use crate::bank::{Exam, Kind, Question, has_maths, held, is_possible, is_right, multi_marks, rich};
+use crate::bank::{Exam, Kind, Question, Track, has_maths, held, is_possible, is_right, multi_marks, rich};
 use crate::error::Error;
 use crate::marking::CURRENT;
-use crate::progress::{in_days, next, record, unit_stage};
+use crate::progress::{in_days, next_for, record, unit_stage};
 use crate::time::ist_day;
 
 const SESSIONS_A_DAY: i64 = 200;
@@ -21,31 +21,48 @@ pub enum Source {
 /// Starts a session of up to `count` questions and gives its id. In a unit, questions the student has
 /// not tried come first, then those tried longest ago.
 pub async fn begin(app: &App, user: &str, source: Source, count: usize) -> Result<String, Error> {
+    let track: Track = sqlx::query_scalar("SELECT track FROM users WHERE id=?").bind(user).fetch_one(&app.db).await?;
     let unit = match source {
-        Source::Unit(unit) => Some(unit),
-        Source::Next => Some(next(app, user).await?.unit_id),
+        Source::Unit(unit) => {
+            let exam: Option<Exam> = sqlx::query_scalar("SELECT exam FROM bank.units WHERE id=?").bind(unit).fetch_optional(&app.db).await?;
+            if exam.map(Exam::track) != Some(track) {
+                return Err(Error::NotFound);
+            }
+            Some(unit)
+        }
+        Source::Next => Some(next_for(app, user, track.default_exam()).await?.unit_id),
         Source::Retry => None,
     };
     let qids: Vec<i64> = match unit {
-        Some(unit) => {
-            sqlx::query_scalar(
-                "SELECT q.id FROM bank.questions q JOIN bank.topics t ON t.id=q.topic_id
-                 LEFT JOIN (SELECT qid, max(at) AS last FROM main.tries WHERE user_id=?1 GROUP BY qid) seen ON seen.qid=q.id
-                 WHERE t.unit_id=?2 AND q.in_syllabus=1 AND q.answer IS NOT NULL ORDER BY seen.last, random() LIMIT ?3",
-            )
-            .bind(user)
-            .bind(unit)
-        }
-        None => sqlx::query_scalar(
-            "SELECT r.qid FROM main.retries r JOIN bank.questions q ON q.id=r.qid
-             WHERE r.user_id=?1 AND r.due_day<=?2 AND q.in_syllabus=1 AND q.answer IS NOT NULL ORDER BY r.due_day, random() LIMIT ?3",
+        Some(unit) => sqlx::query_scalar(
+            "SELECT q.id FROM bank.questions q JOIN bank.topics t ON t.id=q.topic_id
+             LEFT JOIN (
+               SELECT t.qid, max(t.at) AS last FROM main.tries t JOIN bank.units u ON u.id=t.unit_id
+               WHERE t.user_id=?1 AND ((?4='jee' AND u.exam IN('main','advanced')) OR (?4='neet' AND u.exam='neet'))
+               GROUP BY t.qid
+             ) seen ON seen.qid=q.id
+             WHERE t.unit_id=?2 AND q.in_syllabus=1 AND q.answer IS NOT NULL ORDER BY seen.last, random() LIMIT ?3",
         )
         .bind(user)
-        .bind(ist_day(app.clock.now())),
-    }
-    .bind(count as i64)
-    .fetch_all(&app.db)
-    .await?;
+        .bind(unit)
+        .bind(count as i64)
+        .bind(track.name())
+        .fetch_all(&app.db)
+        .await?,
+        None => sqlx::query_scalar(
+            "SELECT r.qid FROM main.retries r JOIN bank.questions q ON q.id=r.qid
+             JOIN bank.topics t ON t.id=q.topic_id JOIN bank.units u ON u.id=t.unit_id
+             WHERE r.user_id=?1 AND r.due_day<=?2 AND q.in_syllabus=1 AND q.answer IS NOT NULL
+             AND ((?4='jee' AND u.exam IN('main','advanced')) OR (?4='neet' AND u.exam='neet'))
+             ORDER BY r.due_day, random() LIMIT ?3",
+        )
+        .bind(user)
+        .bind(ist_day(app.clock.now()))
+        .bind(count as i64)
+        .bind(track.name())
+        .fetch_all(&app.db)
+        .await?,
+    };
     if qids.is_empty() {
         return Err(Error::NotFound);
     }
@@ -53,7 +70,24 @@ pub async fn begin(app: &App, user: &str, source: Source, count: usize) -> Resul
     let id = uuid::Uuid::new_v4().to_string();
     let now = app.clock.now();
     let mut tx = app.write().await?;
-    let today: i64 = sqlx::query_scalar("SELECT count(*) FROM practice WHERE user_id=? AND created_at>?").bind(user).bind(now - 24 * 3_600_000).fetch_one(&mut *tx).await?;
+    let today: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM practice p WHERE p.user_id=?1 AND p.created_at>?2
+         AND (
+           (p.source LIKE 'unit:%' AND CAST(substr(p.source, 6) AS INTEGER) IN (
+             SELECT u.id FROM bank.units u WHERE (?3='jee' AND u.exam IN('main','advanced')) OR (?3='neet' AND u.exam='neet')
+           ))
+           OR (p.source='retry' AND EXISTS (
+             SELECT 1 FROM json_each(p.qids) j JOIN bank.questions q ON q.id=j.value
+             JOIN bank.topics t ON t.id=q.topic_id JOIN bank.units u ON u.id=t.unit_id
+             WHERE (?3='jee' AND u.exam IN('main','advanced')) OR (?3='neet' AND u.exam='neet')
+           ))
+         )",
+    )
+    .bind(user)
+    .bind(now - 24 * 3_600_000)
+    .bind(track.name())
+    .fetch_one(&mut *tx)
+    .await?;
     if today >= SESSIONS_A_DAY {
         return Err(Error::TooMany("You have started a lot of practice today. Try again tomorrow.".into()));
     }
@@ -226,10 +260,19 @@ pub async fn session(app: &App, user: &str, id: &str) -> Result<Session, Error> 
             .fetch_optional(&app.db)
             .await?
             .unwrap_or_else(|| ("Practice".into(), Exam::Main)),
-        None => ("Mistakes".into(), Exam::Main),
+        None => {
+            let neet: bool = sqlx::query_scalar(
+                "SELECT EXISTS(SELECT 1 FROM json_each(?1) j JOIN bank.questions q ON q.id=j.value
+                 JOIN bank.topics t ON t.id=q.topic_id JOIN bank.units u ON u.id=t.unit_id WHERE u.exam='neet')",
+            )
+            .bind(sqlx::types::Json(&qids))
+            .fetch_one(&app.db)
+            .await?;
+            ("Mistakes".into(), if neet { Exam::Neet } else { Exam::Main })
+        }
     };
     let map_url = match exam {
-        Exam::Main => "/".into(),
+        Exam::Main | Exam::Neet => "/".into(),
         Exam::Advanced => "/?exam=advanced".into(),
     };
     let (stage_before, stage) = match unit_id {

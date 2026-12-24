@@ -6,7 +6,7 @@ use sqlx::sqlite::SqliteExecutor;
 use sqlx::types::Json;
 
 use crate::App;
-use crate::bank::{Exam, Unit, units_for};
+use crate::bank::{Exam, Track, Unit, units_for};
 use crate::error::Error;
 use crate::marking::CURRENT;
 use crate::time::{ist_day, ist_midnight};
@@ -111,17 +111,19 @@ pub async fn overview_for(app: &App, user: &str, exam: Exam) -> Result<Overview,
     let records: Vec<Record> = sqlx::query_as(
         "SELECT unit_id, count(*) AS tries, sum(n<=?1) AS recent, sum(n<=?1 AND is_right) AS recent_right,
            sum(CASE WHEN n<=?1 AND NOT is_right THEN ?2-marks ELSE 0 END) AS lost, max(at) AS last_at, max(id) AS last_id
-         FROM (SELECT *, row_number() OVER(PARTITION BY unit_id ORDER BY at DESC, id DESC) AS n FROM tries WHERE user_id=?3)
+         FROM (SELECT t.*, row_number() OVER(PARTITION BY t.unit_id ORDER BY t.at DESC, t.id DESC) AS n
+               FROM tries t JOIN bank.units u ON u.id=t.unit_id WHERE t.user_id=?3 AND u.exam=?4)
          GROUP BY unit_id",
     )
     .bind(RECENT as i64)
     .bind(CURRENT.right)
     .bind(user)
+    .bind(exam.name())
     .fetch_all(&app.db)
     .await?;
     let records: HashMap<i64, Record> = records.into_iter().map(|record| (record.unit_id, record)).collect();
 
-    let next = choose(app, user, &units, &records).await?;
+    let next = choose(app, user, &units, &records, exam.track()).await?;
     let current = units.iter().filter_map(|unit| records.get(&unit.id)).max_by_key(|record| (record.last_at, record.last_id)).map(|record| record.unit_id);
     let islands = units
         .into_iter()
@@ -148,12 +150,23 @@ pub async fn next(app: &App, user: &str) -> Result<Next, Error> {
     Ok(overview(app, user).await?.next)
 }
 
+pub async fn next_for(app: &App, user: &str, exam: Exam) -> Result<Next, Error> {
+    Ok(overview_for(app, user, exam).await?.next)
+}
+
 /// Goes through the units in this order: those whose lighthouse is not lit, by marks lost in their
 /// latest tries; those chosen at sign-up and not tried yet; the others not tried yet; then the rest,
 /// lit ones last, by how long they have been left. The unit of the last two sessions gives way to the
 /// next in line.
-async fn choose(app: &App, user: &str, units: &[Unit], records: &HashMap<i64, Record>) -> Result<Next, Error> {
-    let chosen: Vec<i64> = sqlx::query_scalar("SELECT unit_id FROM start_units WHERE user_id=?").bind(user).fetch_all(&app.db).await?;
+async fn choose(app: &App, user: &str, units: &[Unit], records: &HashMap<i64, Record>, track: Track) -> Result<Next, Error> {
+    let chosen: Vec<i64> = sqlx::query_scalar(
+        "SELECT s.unit_id FROM start_units s JOIN bank.units u ON u.id=s.unit_id
+         WHERE s.user_id=?1 AND ((?2='jee' AND u.exam IN('main','advanced')) OR (?2='neet' AND u.exam='neet'))",
+    )
+    .bind(user)
+    .bind(track.name())
+    .fetch_all(&app.db)
+    .await?;
     let class: Option<String> = sqlx::query_scalar("SELECT class FROM users WHERE id=?").bind(user).fetch_one(&app.db).await?;
     let today = ist_day(app.clock.now());
 
@@ -179,7 +192,7 @@ async fn choose(app: &App, user: &str, units: &[Unit], records: &HashMap<i64, Re
     let resting = resting.into_iter().map(|(unit, record)| (unit, format!("You last practised this {}.", days_ago(today - ist_day(record.last_at)))));
     let candidates: Vec<(&Unit, String)> = losing.chain(untried).chain(resting).collect();
 
-    let repeated = repeated_unit(app, user).await?;
+    let repeated = repeated_unit(app, user, track).await?;
     let (unit, reason) = candidates
         .iter()
         .find(|(unit, _)| Some(unit.id) != repeated)
@@ -190,12 +203,16 @@ async fn choose(app: &App, user: &str, units: &[Unit], records: &HashMap<i64, Re
 
 /// The unit of the student's last two sessions, if it was the same. Retry sessions and sessions left
 /// without an answer do not count.
-async fn repeated_unit(app: &App, user: &str) -> Result<Option<i64>, Error> {
+async fn repeated_unit(app: &App, user: &str, track: Track) -> Result<Option<i64>, Error> {
     let last: Vec<String> = sqlx::query_scalar(
-        "SELECT source FROM practice p WHERE user_id=? AND source LIKE 'unit:%' AND EXISTS(SELECT 1 FROM tries t WHERE t.practice_id=p.id)
-         ORDER BY created_at DESC, rowid DESC LIMIT 2",
+        "SELECT p.source FROM practice p JOIN bank.units u ON u.id=CAST(substr(p.source, 6) AS INTEGER)
+         WHERE p.user_id=?1 AND p.source LIKE 'unit:%'
+         AND ((?2='jee' AND u.exam IN('main','advanced')) OR (?2='neet' AND u.exam='neet'))
+         AND EXISTS(SELECT 1 FROM tries t WHERE t.practice_id=p.id AND t.unit_id=u.id)
+         ORDER BY p.created_at DESC, p.rowid DESC LIMIT 2",
     )
     .bind(user)
+    .bind(track.name())
     .fetch_all(&app.db)
     .await?;
     Ok(match &last[..] {
@@ -213,35 +230,49 @@ fn days_ago(days: i64) -> String {
 }
 
 /// Study days so far this week, from Monday, and how many the student aims for.
-pub async fn week(app: &App, user: &str) -> Result<(i64, i64), Error> {
+pub async fn week(app: &App, user: &str, track: Track) -> Result<(i64, i64), Error> {
     let today = ist_day(app.clock.now());
     // Day 0 was a Thursday.
     let monday = today - (today + 3).rem_euclid(7);
-    let done = sqlx::query_scalar("SELECT count(*) FROM (SELECT 1 FROM tries WHERE user_id=?1 AND at>=?2 GROUP BY (at-?2)/86400000 HAVING count(*)>=?3)")
-        .bind(user)
-        .bind(ist_midnight(monday))
-        .bind(STUDY_DAY)
-        .fetch_one(&app.db)
-        .await?;
+    let done = sqlx::query_scalar(
+        "SELECT count(*) FROM (
+           SELECT 1 FROM tries t JOIN bank.units u ON u.id=t.unit_id
+           WHERE t.user_id=?1 AND t.at>=?2
+           AND ((?4='jee' AND u.exam IN('main','advanced')) OR (?4='neet' AND u.exam='neet'))
+           GROUP BY (t.at-?2)/86400000 HAVING count(*)>=?3
+         )",
+    )
+    .bind(user)
+    .bind(ist_midnight(monday))
+    .bind(STUDY_DAY)
+    .bind(track.name())
+    .fetch_one(&app.db)
+    .await?;
     let goal = sqlx::query_scalar("SELECT goal_days FROM users WHERE id=?").bind(user).fetch_one(&app.db).await?;
     Ok((done, goal))
 }
 
 /// Mistakes by the day they are due, as (days from today, how many). Those that can no longer be
 /// practised are left out.
-pub async fn mistakes(app: &App, user: &str) -> Result<Vec<(i64, i64)>, Error> {
+pub async fn mistakes(app: &App, user: &str, track: Track) -> Result<Vec<(i64, i64)>, Error> {
     Ok(sqlx::query_as(
-        "SELECT max(r.due_day-?2, 0) AS days, count(*) FROM retries r JOIN bank.questions q ON q.id=r.qid
-         WHERE r.user_id=?1 AND q.in_syllabus=1 AND q.answer IS NOT NULL GROUP BY days ORDER BY days",
+        "SELECT max(r.due_day-?2, 0) AS days, count(*) FROM retries r
+         JOIN bank.questions q ON q.id=r.qid
+         JOIN bank.topics t ON t.id=q.topic_id
+         JOIN bank.units u ON u.id=t.unit_id
+         WHERE r.user_id=?1 AND q.in_syllabus=1 AND q.answer IS NOT NULL
+         AND ((?3='jee' AND u.exam IN('main','advanced')) OR (?3='neet' AND u.exam='neet'))
+         GROUP BY days ORDER BY days",
     )
     .bind(user)
     .bind(ist_day(app.clock.now()))
+    .bind(track.name())
     .fetch_all(&app.db)
     .await?)
 }
 
-pub async fn due(app: &App, user: &str) -> Result<i64, Error> {
-    Ok(mistakes(app, user).await?.first().filter(|(days, _)| *days == 0).map_or(0, |(_, count)| *count))
+pub async fn due(app: &App, user: &str, track: Track) -> Result<i64, Error> {
+    Ok(mistakes(app, user, track).await?.first().filter(|(days, _)| *days == 0).map_or(0, |(_, count)| *count))
 }
 
 /// Words that fit "is back ...".

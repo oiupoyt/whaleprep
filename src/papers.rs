@@ -12,11 +12,11 @@ use sqlx::sqlite::SqliteConnection;
 
 use crate::attempts::{GRACE, close_overdue_of, exam_url, start};
 use crate::auth::{User, Viewer};
-use crate::bank::{Kind, Unit, published, units};
+use crate::bank::{Kind, Track, Unit, published, units};
 use crate::error::{Checked, Error, sign_in_address};
 use crate::marking::CURRENT;
 use crate::time::{date_words, ist_date};
-use crate::web::{Page, Subject, by_subject};
+use crate::web::{NeetPapers, Page, Subject, by_subject};
 use crate::{App, Ctx};
 
 /// How many papers nobody has started are kept for each student.
@@ -50,7 +50,10 @@ macro_rules! matching {
               AND (json_array_length(?1)=0 OR u.id IN(SELECT value FROM json_each(?1)))
               AND (json_array_length(?2)=0 OR q.difficulty IN(SELECT value FROM json_each(?2)))
               AND (json_array_length(?3)=0 OR q.year IN(SELECT value FROM json_each(?3)))
-              AND (?4=0 OR q.id NOT IN(SELECT qid FROM main.tries WHERE user_id=?5))"
+              AND (?4=0 OR q.id NOT IN(
+                SELECT t.qid FROM main.tries t JOIN bank.units u2 ON u2.id=t.unit_id
+                WHERE t.user_id=?5 AND u2.exam IN('main','advanced')
+              ))"
         )
     };
 }
@@ -345,6 +348,9 @@ struct PastPaper {
 }
 
 async fn papers_page(State(ctx): State<Ctx>, user: User) -> Result<Html<String>, Error> {
+    if user.track == Track::Neet {
+        return Ok(Html(NeetPapers { page: user.page(&ctx, "papers") }.render()?));
+    }
     if close_overdue_of(&ctx, Some(&user.id)).await.is_err() {
         tracing::error!("an overdue paper of {} is left off the papers page", user.id);
     }
@@ -384,20 +390,32 @@ struct BuilderPage<'a> {
 }
 
 async fn builder_page(State(ctx): State<Ctx>, user: User) -> Result<Html<String>, Error> {
+    if user.track == Track::Neet {
+        return Ok(Html(NeetPapers { page: user.page(&ctx, "papers") }.render()?));
+    }
     let subjects = by_subject(units(&ctx).await?.into_iter().map(|unit| (unit.subject.clone(), unit)));
     Ok(Html(BuilderPage { page: user.page(&ctx, "papers"), subjects, years: year_choices(&ctx).await? }.render()?))
 }
 
 async fn take_real(State(ctx): State<Ctx>, user: User, Path(id): Path<String>) -> Result<Redirect, Error> {
+    if user.track == Track::Neet {
+        return Err(Error::NotFound);
+    }
     let paper = from_bank(&ctx, &user.id, id.parse().map_err(|_| Error::NotFound)?).await?;
     Ok(Redirect::to(&exam_url(&start(&ctx, &user.id, &paper).await?)))
 }
 
 async fn count(State(ctx): State<Ctx>, user: User, Checked(Json(want)): Checked<Json<Want>>) -> Result<Json<serde_json::Value>, Error> {
+    if user.track == Track::Neet {
+        return Err(Error::NotFound);
+    }
     Ok(Json(serde_json::json!({ "available": available(&ctx, &user.id, &want).await? })))
 }
 
 async fn create(State(ctx): State<Ctx>, user: User, Checked(Json(want)): Checked<Json<Want>>) -> Result<Json<serde_json::Value>, Error> {
+    if user.track == Track::Neet {
+        return Err(Error::NotFound);
+    }
     let paper = build(&ctx, &user.id, &want).await?;
     let share: String = sqlx::query_scalar("SELECT share FROM papers WHERE id=?").bind(&paper).fetch_one(&ctx.db).await?;
     Ok(Json(serde_json::json!({ "start_url": format!("/papers/{paper}/start"), "share_url": share_url(&share) })))

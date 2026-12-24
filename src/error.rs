@@ -144,7 +144,7 @@ mod tests {
     fn shown(e: Error) -> (u16, String) {
         let r = e.into_response();
         let assets = crate::assets::Assets::default();
-        let page = Page { theme: "auto", active: "", user: None, guest: false, stats_origin: None, origin: "", assets: &assets, exam: "main" };
+        let page = Page { theme: "auto", active: "", user: None, guest: false, stats_origin: None, origin: "", assets: &assets, exam: "main", track: "jee" };
         let html = r.extensions().get::<Shown>().unwrap().html(page).unwrap();
         (r.status().as_u16(), html)
     }

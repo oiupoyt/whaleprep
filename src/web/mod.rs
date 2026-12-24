@@ -44,8 +44,10 @@ pub struct Page<'a> {
     /// The public address, for link previews. Empty on error pages.
     pub origin: &'a str,
     pub assets: &'a Assets,
-    /// The exam the page shows: "main" or "advanced".
+    /// The exam the page shows: "main", "advanced" or "neet".
     pub exam: &'a str,
+    /// The track the page belongs to: "jee" or "neet".
+    pub track: &'a str,
 }
 
 impl Page<'_> {
@@ -61,8 +63,15 @@ impl Page<'_> {
 
     pub fn with_exam(mut self, exam: Exam) -> Self {
         self.exam = exam.name();
+        self.track = exam.track().name();
         self
     }
+}
+
+#[derive(askama::Template)]
+#[template(path = "neet_papers.html")]
+pub(crate) struct NeetPapers<'a> {
+    pub page: Page<'a>,
 }
 
 pub fn app(ctx: Ctx) -> Router {

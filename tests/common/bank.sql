@@ -3,7 +3,8 @@
 -- Units 4 and 6 have real names, one with a very long word and one very long, so a layout that cannot hold them fails a test.
 -- Units 1, 3 and 5 make up the published paper. Question 120 (MCQ) and 125 (NUM, its last) have no verified answer.
 -- Advanced units 1001 and 1005 hold questions 20001-20005, with no paper and no solution.
-CREATE TABLE units(id INTEGER PRIMARY KEY, subject TEXT NOT NULL CHECK(subject IN('Physics','Chemistry','Maths')), name TEXT NOT NULL, ord INTEGER NOT NULL, grade INTEGER NOT NULL CHECK(grade IN(11,12)), exam TEXT NOT NULL DEFAULT 'main' CHECK(exam IN('main','advanced')), UNIQUE(exam,subject,name));
+-- NEET units 2001 and 2101 hold questions 30001-30006, with no paper and no solution.
+CREATE TABLE units(id INTEGER PRIMARY KEY, subject TEXT NOT NULL CHECK(subject IN('Physics','Chemistry','Maths','Biology')), name TEXT NOT NULL, ord INTEGER NOT NULL, grade INTEGER NOT NULL CHECK(grade IN(11,12)), exam TEXT NOT NULL DEFAULT 'main' CHECK(exam IN('main','advanced','neet')), UNIQUE(exam,subject,name));
 CREATE TABLE topics(id INTEGER PRIMARY KEY, unit_id INTEGER NOT NULL REFERENCES units(id), name TEXT NOT NULL, UNIQUE(unit_id,name));
 CREATE TABLE papers(id INTEGER PRIMARY KEY, title TEXT UNIQUE NOT NULL, date TEXT NOT NULL, shift INTEGER NOT NULL, year INTEGER NOT NULL, minutes INTEGER NOT NULL, expected INTEGER NOT NULL, rules TEXT NOT NULL, published INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE questions(id INTEGER PRIMARY KEY, source_id TEXT UNIQUE NOT NULL, topic_id INTEGER NOT NULL REFERENCES topics(id), paper_id INTEGER REFERENCES papers(id), paper_ord INTEGER, kind TEXT NOT NULL CHECK(kind IN('MCQ','NUM','MULTI')), stem TEXT NOT NULL, options TEXT NOT NULL DEFAULT '[]', answer TEXT, solution TEXT NOT NULL, difficulty TEXT NOT NULL, year INTEGER NOT NULL, in_syllabus INTEGER NOT NULL, source_label TEXT);
@@ -47,3 +48,14 @@ INSERT INTO questions(id,source_id,topic_id,paper_id,paper_ord,kind,stem,options
   (20003,'advanced-20003',100001,NULL,NULL,'MULTI','<p>Advanced MULTI 20003: \(x_{2}\)</p>',json_array('Option A of 20003','Option B of 20003','Option C of 20003','Option D of 20003'),'ABD','','Hard',2020,1,'JEE Advanced 2020, Paper 2'),
   (20004,'advanced-20004',100005,NULL,NULL,'MCQ','<p>Advanced MCQ 20004: \(x_{3}\)</p>',json_array('Option A of 20004','Option B of 20004','Option C of 20004','Option D of 20004'),'C','','Hard',2016,1,'JEE Advanced 2016, Paper 1'),
   (20005,'advanced-20005',100005,NULL,NULL,'MULTI','<p>Advanced MULTI 20005: \(x_{4}\)</p>',json_array('Option A of 20005','Option B of 20005','Option C of 20005','Option D of 20005'),'AC','','Hard',2016,1,'JEE Advanced 2016, Paper 1');
+
+INSERT INTO units(id,subject,name,ord,grade,exam) VALUES
+  (2001,'Physics','Unit 1',1,11,'neet'),(2101,'Biology','Biology Unit 1',1,11,'neet');
+INSERT INTO topics(id,unit_id,name) VALUES (200001,2001,'Topic 2001'),(210001,2101,'Topic 2101');
+INSERT INTO questions(id,source_id,topic_id,paper_id,paper_ord,kind,stem,options,answer,solution,difficulty,year,in_syllabus,source_label) VALUES
+  (30001,'neet-30001',200001,NULL,NULL,'MCQ','<p>NEET MCQ 30001: \(x_{0}\)</p>',json_array('Option A of 30001','Option B of 30001','Option C of 30001','Option D of 30001'),'A','','Medium',2021,1,'NEET 2021'),
+  (30002,'neet-30002',200001,NULL,NULL,'MCQ','<p>NEET MCQ 30002: \(x_{1}\)</p>',json_array('Option A of 30002','Option B of 30002','Option C of 30002','Option D of 30002'),'B','','Medium',2021,1,'NEET 2021'),
+  (30003,'neet-30003',200001,NULL,NULL,'MCQ','<p>NEET MCQ 30003: \(x_{2}\)</p>',json_array('Option A of 30003','Option B of 30003','Option C of 30003','Option D of 30003'),'C','','Medium',2021,1,'NEET 2021'),
+  (30004,'neet-30004',210001,NULL,NULL,'MCQ','<p>NEET MCQ 30004: \(x_{3}\)</p>',json_array('Option A of 30004','Option B of 30004','Option C of 30004','Option D of 30004'),'D','','Medium',2021,1,'NEET 2021'),
+  (30005,'neet-30005',210001,NULL,NULL,'MCQ','<p>NEET MCQ 30005: \(x_{4}\)</p>',json_array('Option A of 30005','Option B of 30005','Option C of 30005','Option D of 30005'),'A','','Medium',2021,1,'NEET 2021'),
+  (30006,'neet-30006',210001,NULL,NULL,'MCQ','<p>NEET MCQ 30006: \(x_{5}\)</p>',json_array('Option A of 30006','Option B of 30006','Option C of 30006','Option D of 30006'),'B','','Medium',2021,1,'NEET 2021');

@@ -6,6 +6,15 @@
   <h1>{{ name }}</h1>
   {% if let Some(email) = email %}<p class="mute">Signed in with Google as {{ email }}</p>{% endif %}
   <div class="you-parts">
+  <form class="panel" method="post" action="/account/track">
+    <h2>Exam</h2>
+    <p>Your JEE and NEET progress are kept apart. Switching deletes nothing.</p>
+    <div class="classes">
+      <label class="opt"><input type="radio" name="track" value="jee"{% if page.track == "jee" %} checked{% endif %}><span>JEE</span></label>
+      <label class="opt"><input type="radio" name="track" value="neet"{% if page.track == "neet" %} checked{% endif %}><span>NEET</span></label>
+    </div>
+    <button class="btn">Save exam</button>
+  </form>
   <form class="panel" method="post" action="/account/goal">
     <h2>Weekly goal</h2>
     <p>A day counts once you have answered 10 questions. Missing one costs nothing.</p>
