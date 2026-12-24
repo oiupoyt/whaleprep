@@ -153,6 +153,14 @@ def test_less_than_survives(raw, want): assert clean(raw, "q1", {})[0] == want
 def test_maths_keeps_its_own_delimiters(raw, want): assert clean(raw, "q1", {})[0] == want
 
 
+@pytest.mark.parametrize("raw,want", [
+    (r"<table><tr><td>$$<br>\mathrm{ML}^2<br>$$<br></td><td>$x$</td></tr></table>", r"<table><tr><td>\(\mathrm{ML}^2\)<br></td><td>\(x\)</td></tr></table>"),
+    ("so $$<br/><br/>\n\\therefore a = b\n<br/>$$ holds", r"so \(\therefore a = b\) holds"),
+    (r"$$\int x<br>dx$$", r"\(\int x dx\)"),
+])
+def test_a_line_break_inside_a_formula_does_not_break_it(raw, want): assert clean(raw, "q1", {})[0] == want
+
+
 FRACTION = r"{\raise0.5ex\hbox{$\scriptstyle %s$}" "\n" r"\kern-0.1em/\kern-0.15em" "\n" r"\lower0.25ex\hbox{$\scriptstyle %s$}}"
 ARROWS = r"\mathbin{\lower.3ex\hbox{$\buildrel\textstyle\rightarrow\over" "\n" r" {\smash{\leftarrow}\vphantom{_{\vbox to.5ex{\vss}}}}$}}"
 
@@ -272,16 +280,26 @@ def test_mcq_is_unmarked_only_for_a_logged_reason(bank, built):
     unmarked = {r[0] for r in bank.execute("select source_id from questions where kind='MCQ' and answer is null")}
     logged = {f["source_id"] for f in built[1]["bad_figures"] if f["kind"] == "MCQ" and f["field"] != "solution"}
     disputed = json.loads(build_bank.DISPUTED.read_text())
-    assert len(disputed) == 52 and all(disputed.values())
-    assert unmarked == logged | disputed.keys() and len(unmarked) < 1300
+    assert len(disputed) == 57 and all(disputed.values())
+    assert unmarked == logged | disputed.keys() and len(unmarked) < 1305
 
 
 def test_answers_that_differ_from_ntas_key_are_not_marked(bank):
     reasons = json.loads(build_bank.DISPUTED.read_text()) | json.loads((build_bank.HERE / "numeric_disputed.json").read_text())
     differ = [sid for sid, reason in reasons.items() if reason.startswith("NTA's final key")]
-    assert len(differ) == 55
+    assert len(differ) == 65
     for sid in differ:
         assert bank.execute("select answer from questions where source_id=?", (sid,)).fetchone() == (None,), sid
+
+
+def test_no_formula_holds_a_tag_or_is_left_open(bank):
+    broken = []
+    for sid, *texts in bank.execute("select source_id,stem,options,solution from questions"):
+        for text in (texts[0], *json.loads(texts[1]), texts[2]):
+            formulas = ["".join(m) for m in re.findall(r"\$\$(.*?)\$\$|\\\((.*?)\\\)|\\\[(.*?)\\\]", text, flags=re.S)]
+            paired = text.count("$$") % 2 == 0 and text.count(r"\(") == text.count(r"\)")
+            if not paired or any(re.search(r"</?[a-zA-Z]+[^<>]*>", f) for f in formulas): broken.append(sid)
+    assert broken == []
 
 
 def content(text):
