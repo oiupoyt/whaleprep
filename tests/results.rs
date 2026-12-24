@@ -48,7 +48,7 @@ async fn the_result_shows_every_question_with_its_answer() {
     assert_eq!(
         q(1),
         json!({
-            "id": 2, "subject": "Physics", "unit": "Unit 1", "kind": "mcq", "stem": "<p>Question 2: \\(x_{1}\\)</p>",
+            "id": 2, "source": "JEE Main, 22 January 2025, morning shift", "subject": "Physics", "unit": "Unit 1", "kind": "mcq", "stem": "<p>Question 2: \\(x_{1}\\)</p>",
             "options": ["Option A of 2", "Option B of 2", "Option C of 2", "Option D of 2"],
             "value": "A", "answer": "B", "outcome": "wrong", "marks": -1, "solution": "<p>FIXTURE-SOLUTION 2</p>",
         })

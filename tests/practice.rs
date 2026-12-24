@@ -30,7 +30,7 @@ async fn a_session_has_ten_usable_questions_from_the_unit() {
     assert_eq!((&q["subject"], &q["unit"]), (&json!("Maths"), &json!("Unit 5")));
     let mut keys: Vec<_> = q.as_object().unwrap().keys().cloned().collect();
     keys.sort();
-    assert_eq!(keys, ["id", "kind", "options", "stem", "subject", "unit"]);
+    assert_eq!(keys, ["id", "kind", "options", "source", "stem", "subject", "unit"]);
 }
 
 #[tokio::test]
