@@ -14,8 +14,8 @@ CARD = """<div id="{id}" style="width:{w}px;height:{h}px;background:#06283d;disp
 <img src="/docs/brand/whale-for-dark.png" style="width:{i}px;display:block"></div>"""
 ICON = '<div id="{id}" style="width:{n}px;height:{n}px;background:#06283d;display:grid;place-items:center"><img src="/docs/brand/whale-for-dark.png" style="width:{i}px"></div>'
 PAGE = ("<!doctype html><meta charset=utf-8><link rel=stylesheet href=/static/css/base.css><style>body{margin:0}</style>"
-        + CARD.format(id="share", w=1200, h=630, pad=72, t=104, s=38, g=22, g2=40, m=500, u=32, p=20, p2=26, i=500)
-        + CARD.format(id="banner", w=1280, h=400, pad=72, t=92, s=32, g=16, g2=28, m=460, u=28, p=17, p2=22, i=480)
+        + CARD.format(id="share", w=1200, h=630, pad=72, t=104, s=38, g=22, g2=40, m=500, u=32, p=20, p2=26, i=490)
+        + CARD.format(id="banner", w=1280, h=400, pad=72, t=92, s=32, g=16, g2=28, m=460, u=28, p=17, p2=22, i=470)
         + ICON.format(id="touch", n=180, i=156) + ICON.format(id="tab", n=48, i=46))
 OUT = {"share": "static/share.png", "banner": "docs/images/banner.png", "touch": "static/apple-touch-icon.png", "tab": "static/favicon.png"}
 

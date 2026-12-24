@@ -129,7 +129,7 @@ main:focus { outline: 0; }
 /* The frame around every page. Phones: bar on top, tabs below. */
 .shell { display: flex; align-items: center; gap: 12px; padding: 9px 16px; background: var(--bar); }
 .brand { display: flex; align-items: center; gap: 8px; min-height: 40px; margin-right: auto; font: 800 20px/1 var(--head); color: var(--ink); text-decoration: none; }
-.brand::before { content: ""; width: 42px; height: 24px; background: var(--mark) center / contain no-repeat; }
+.brand::before { content: ""; width: 48px; height: 30px; background: var(--mark) center / contain no-repeat; }
 .theme { flex: none; width: 44px; height: 44px; padding: 10px; color: var(--ink); background: none; border: 0; }
 .theme svg { display: block; width: 24px; height: 24px; fill: currentColor; }
 .when-dark, [data-theme="dark"] .when-light { display: none; }
