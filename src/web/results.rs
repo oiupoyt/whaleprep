@@ -161,14 +161,14 @@ async fn asked(app: &App, attempt: &Attempt) -> Result<Vec<Asked>, Error> {
             subject: q.subject,
             unit: q.unit,
             kind: q.kind,
-            stem: rich(&q.stem),
-            options: q.options.iter().map(|option| rich(option)).collect(),
+            stem: rich(&q.stem, &app.figures),
+            options: q.options.iter().map(|option| rich(option, &app.figures)).collect(),
             value,
             // It may have been verified since, but it was not marked by this.
             answer: q.answer.filter(|_| outcome != Outcome::NotMarked),
             outcome,
             marks,
-            solution: rich(&q.solution),
+            solution: rich(&q.solution, &app.figures),
         }
     });
     Ok(asked.collect())
@@ -201,7 +201,7 @@ fn rows(questions: &[Asked], group: impl Fn(&Asked) -> (Option<i64>, &String)) -
 
 /// The three units that cost most marks, leaving out any that cannot be practised.
 async fn actions(app: &App, chapters: &[Row]) -> Result<Vec<Action>, Error> {
-    let offered: Vec<i64> = units(&app.db).await?.iter().map(|unit| unit.id).collect();
+    let offered: Vec<i64> = units(app).await?.iter().map(|unit| unit.id).collect();
     let mut costly: Vec<(i64, &Row)> = chapters.iter().filter(|row| row.wrong > 0).filter_map(|row| Some((row.unit_id?, row))).collect();
     costly.retain(|(unit_id, _)| offered.contains(unit_id));
     costly.sort_by_key(|(_, row)| -row.lost);

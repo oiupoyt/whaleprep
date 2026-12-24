@@ -1,4 +1,5 @@
 """The exam screen. The first twelve tests are the plan's. With WHALEPREP_BIN set they run on the real server."""
+import pytest
 from playwright.sync_api import expect
 from real import BINARY
 
@@ -355,3 +356,96 @@ def test_maths_in_one_option_never_takes_another_options_click(exam):
         wrong = exam.page.evaluate("""() => { const bad = new Set(); for (const b of document.querySelectorAll('.opt')) { const r = b.getBoundingClientRect();
           for (let x = r.left + 3; x < r.right; x += 6) for (let y = r.top + 3; y < r.bottom; y += 6) { const o = document.elementFromPoint(x, y)?.closest('.opt'); if (o && o !== b) bad.add(b.dataset.value + ' is under ' + o.dataset.value); } } return [...bad]; }""")
         assert wrong == [], width
+
+
+# ---- Maths that does not load. A formula without its styles reads wrong (1/2 as "21"), so nothing may be drawn. ----
+
+def break_maths(exam, file, how="abort"):
+    """Makes one of the maths files fail on a freshly loaded page, until the returned function is called."""
+    fail = {"abort": lambda r: r.abort(), "error": lambda r: r.fulfill(status=500, body=""), "empty": lambda r: r.fulfill(content_type="text/css", body=""), "empty script": lambda r: r.fulfill(content_type="text/javascript", body="")}[how]
+    state = {"broken": True}
+    exam.page.route(f"**/{file}*", lambda r: fail(r) if state["broken"] else r.fallback())
+    exam.page.reload()
+    exam.page.wait_for_selector(".q")
+    exam.go(maths_questions(exam)[0])
+    return lambda: state.update(broken=False)
+
+
+def maths_questions(exam):
+    """The numbers of the questions with a fraction in them."""
+    return exam.page.evaluate(r"JSON.parse(document.querySelector('#exam-data').textContent).questions.flatMap((q, i) => (q.options.length && /\\frac/.test(q.stem + q.options.join('')) ? [i + 1] : []))")
+
+
+@pytest.mark.parametrize("file, how", [("katex.min.css", "abort"), ("katex.min.css", "error"), ("katex.min.css", "empty"), ("katex.min.js", "abort"), ("katex.min.js", "error"), ("auto-render.min.js", "abort"), ("auto-render.min.js", "empty script")])
+def test_maths_that_does_not_load_is_said_and_can_be_tried_again(exam, file, how):
+    mend = break_maths(exam, file, how)
+    exam.expect_text("Maths did not load")
+    assert exam.page.locator(".katex").count() == 0
+    exam.pick("B")
+    mend()
+    exam.click("Try again")
+    exam.page.wait_for_selector(".q .katex")
+    expect(exam.page.get_by_text("Maths did not load")).to_have_count(0)
+    half = exam.page.locator(".q .mfrac").first.bounding_box()
+    assert half["height"] > half["width"] * 0.8, "drawn with its styles, one number above the other"
+    exam.expect_status("Saved"); assert exam.stored(maths_questions(exam)[0]) == "B"
+
+
+@pytest.mark.parametrize("file", ["katex.min.css", "katex.min.js"])
+def test_maths_that_never_loads_is_never_drawn_wrong(exam, file):
+    break_maths(exam, file)
+    exam.expect_text("Maths did not load")
+    exam.click("Try again")
+    exam.page.wait_for_timeout(600)
+    exam.expect_text("Maths did not load")
+    assert exam.page.locator(".katex").count() == 0
+
+
+def test_one_retry_mends_the_questions_drawn_ahead(exam):
+    mend = break_maths(exam, "katex.min.js")
+    exam.expect_text("Maths did not load")
+    exam.page.wait_for_timeout(700)  # the next question has been prepared meanwhile, without maths
+    mend()
+    exam.click("Try again")
+    exam.page.wait_for_selector(".q .katex")
+    exam.go(maths_questions(exam)[1])
+    exam.page.wait_for_selector(".q .katex")
+    assert exam.page.get_by_text("Maths did not load").count() == 0
+
+
+@pytest.mark.parametrize("key", ["b", "ArrowRight"])
+def test_keys_do_nothing_while_the_first_question_is_hidden(exam, key):
+    number = maths_questions(exam)[0]
+    exam.go(number)
+    exam.page.route("**/katex*.js*", lambda r: (exam.page.wait_for_timeout(1200), r.fallback()))
+    exam.page.goto(exam.page.url, wait_until="commit")
+    exam.page.reload(wait_until="commit")
+    exam.page.wait_for_selector(".settling .opt", state="attached")
+    exam.page.keyboard.press(key)
+    exam.page.wait_for_selector(".q", state="visible")
+    exam.page.wait_for_timeout(300)
+    assert exam.page.locator(".opt[aria-pressed=true]").count() == 0 and exam.question_number() == number
+    exam.page.keyboard.press("b")
+    exam.expect_status("Saved")
+    assert exam.stored(number) == "B"
+
+
+
+@pytest.mark.parametrize("name", ["Clear answer", "Mark for review", "Save and next"])
+def test_buttons_do_nothing_while_the_first_question_is_hidden(exam, name):
+    number = maths_questions(exam)[0]
+    exam.go(number); exam.pick("B"); exam.expect_status("Saved")
+    exam.page.route("**/katex*.js*", lambda r: (exam.page.wait_for_timeout(1200), r.fallback()))
+    exam.page.reload(wait_until="commit")
+    exam.page.wait_for_selector(".settling .opt", state="attached")
+    exam.page.evaluate("name => [...document.querySelectorAll('.exam-buttons button')].find(b => b.textContent.trim() === name).click()", name)
+    exam.page.wait_for_selector(".q", state="visible")
+    exam.page.wait_for_timeout(300)
+    assert exam.question_number() == number and exam.stored(number) == "B"
+    assert exam.page.locator(".opt[aria-pressed=true]").count() == 1
+    assert exam.page.locator("[data-do=mark]").get_attribute("aria-pressed") == "false"
+
+def test_exam_has_the_remaining_maths_fonts(exam):
+    exam.page.wait_for_timeout(3500)
+    there = exam.page.evaluate("[...document.fonts].filter(f => f.status === 'loaded').map(f => f.family.replace(/\"/g, '') + ' ' + f.weight)")
+    for font in ("KaTeX_Size3 400", "KaTeX_Size4 400", "KaTeX_AMS 400", "KaTeX_Main 700", "KaTeX_Caligraphic 400"): assert font in there, there

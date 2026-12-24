@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Your result | WhalePrep{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/question.css"><link rel="stylesheet" href="/static/css/learn.css"><link rel="stylesheet" href="/static/css/papers.css">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ page.asset("css/question.css") }}"><link rel="stylesheet" href="{{ page.asset("css/learn.css") }}"><link rel="stylesheet" href="{{ page.asset("css/papers.css") }}">{% endblock %}
 {% block main %}
 <script type="application/json" id="result-data">{{ data|json|safe }}</script>
 <div class="page">
@@ -29,14 +29,16 @@
       </ol>
       {% endif %}
     </section>
-  </div>
-
-  <h2 class="gap">Marks by subject</h2>
+    <section class="panel" aria-labelledby="by-subject">
+      <h2 id="by-subject">Marks by subject</h2>
   <div class="wide-table"><table class="table">
     <thead><tr><th scope="col">Subject</th><th scope="col">Right</th><th scope="col">Wrong</th><th scope="col">Blank</th><th scope="col">Marks</th></tr></thead>
     <tbody>{% for row in subjects %}<tr><th scope="row">{{ row.name }}</th><td>{{ row.right }}</td><td>{{ row.wrong }}</td><td>{{ row.blank }}</td><td>{{ row.marks }}</td></tr>{% endfor %}</tbody>
   </table></div>
-  <details class="year">
+    </section>
+  </div>
+
+  <details class="year result-chapters">
     <summary>Marks by chapter</summary>
     <div class="wide-table"><table class="table">
       <thead><tr><th scope="col">Chapter</th><th scope="col">Right</th><th scope="col">Wrong</th><th scope="col">Blank</th><th scope="col">Marks</th></tr></thead>
@@ -54,4 +56,4 @@
   <div data-share-box data-url="{{ share_url }}"></div>
 </div>
 {% endblock %}
-{% block scripts %}<script type="module" src="/static/js/result.js"></script>{% endblock %}
+{% block scripts %}<script type="module" src="{{ page.asset("js/result.js") }}"></script>{% endblock %}

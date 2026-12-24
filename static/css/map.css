@@ -41,7 +41,9 @@
 .roof { fill: var(--lit-roof); }
 .wake { fill: var(--wake); opacity: var(--wake-alpha); }
 .whale { transition: transform 1.1s cubic-bezier(0.3, 0, 0.2, 1); }
-.whale image { filter: drop-shadow(0 0 1px var(--whale-edge)); }
+.whale-body { fill: var(--whale-body); }
+.whale-belly { fill: var(--whale-belly); }
+.whale-eye { fill: var(--whale-eye); }
 
 .isle-label rect { fill: var(--sea-tag); }
 .isle-label text { font-family: var(--text); font-weight: 600; fill: var(--sea-tag-ink); }

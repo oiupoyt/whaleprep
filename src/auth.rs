@@ -1,4 +1,4 @@
-use axum::extract::{Form, FromRequestParts, Query, Request, State};
+use axum::extract::{FromRequestParts, Query, Request, State};
 use axum::http::header::{COOKIE, HOST, SET_COOKIE};
 use axum::http::request::Parts;
 use axum::http::{HeaderMap, HeaderName, StatusCode};
@@ -19,9 +19,11 @@ use crate::{App, Ctx};
 
 const SESSION: &str = "wp";
 const SESSION_SECONDS: i64 = 90 * 24 * 3600;
-/// Ties a full-page Google sign-in to the browser that began it.
-const FLOW: &str = "wp_google";
+/// Ties a sign-in to the browser that began it.
+const FLOW: &str = "wp_google_";
 const FLOW_SECONDS: i64 = 600;
+/// Clicks that never came back are forgotten beyond this many, or their cookies would add up.
+const MOST_FLOWS: usize = 5;
 
 /// The signed-in student. As a handler argument it turns everyone else away.
 #[derive(Clone, sqlx::FromRow)]
@@ -65,13 +67,13 @@ impl Viewer {
     }
 
     pub fn page<'a>(&'a self, app: &'a App, active: &'a str) -> Page<'a> {
-        Page { theme: &self.theme, active, user: self.user.as_ref(), stats_origin: app.cfg.stats_origin.as_deref() }
+        Page { theme: &self.theme, active, user: self.user.as_ref(), stats_origin: app.cfg.stats_origin.as_deref(), origin: &app.cfg.origin, assets: &app.assets }
     }
 }
 
 impl User {
     pub fn page<'a>(&'a self, app: &'a App, active: &'a str) -> Page<'a> {
-        Page { theme: &self.theme, active, user: Some(self), stats_origin: app.cfg.stats_origin.as_deref() }
+        Page { theme: &self.theme, active, user: Some(self), stats_origin: app.cfg.stats_origin.as_deref(), origin: &app.cfg.origin, assets: &app.assets }
     }
 }
 
@@ -102,14 +104,14 @@ pub(crate) fn known_theme(name: &str) -> Option<&'static str> {
 /// Gives `s` if it is a path on this site, otherwise the home page.
 pub fn safe_next(s: Option<&str>) -> &str {
     // Browsers drop tabs and newlines, and read a backslash as a slash.
-    s.filter(|s| s.starts_with('/') && !s.starts_with("//") && s.bytes().all(|b| b.is_ascii_graphic() && b != b'\\')).unwrap_or("/")
+    s.filter(|s| s.len() <= 1_000 && s.starts_with('/') && !s.starts_with("//") && s.bytes().all(|b| b.is_ascii_graphic() && b != b'\\')).unwrap_or("/")
 }
 
 pub fn routes(app: &App) -> Router<Ctx> {
     let routes = Router::new()
         .route("/sign-in", get(sign_in))
-        .route("/sign-in/google", post(from_popup))
-        .route("/sign-in/google/callback", get(from_full_page))
+        .route("/sign-in/google", get(go_to_google))
+        .route("/sign-in/google/callback", get(back_from_google))
         .route("/sign-out", post(sign_out))
         .route("/account/delete", post(delete_account));
     if !app.cfg.test_login {
@@ -130,29 +132,14 @@ async fn loopback_only(request: Request, next: Next) -> Result<Response, Error> 
 struct SignInPage<'a> {
     page: Page<'a>,
     problem: Option<&'a str>,
-    next: &'a str,
-    google: Option<GoogleButton<'a>>,
+    /// Where the button leads, or `None` when Google is not set up.
+    google: Option<&'a str>,
 }
 
-struct GoogleButton<'a> {
-    client_id: &'a str,
-    full_page: Option<String>,
-}
-
-/// Shows the page and begins a full-page flow, whose state and verifier stay in a cookie.
 fn sign_in_page(ctx: &App, viewer: &Viewer, next: &str, status: StatusCode, problem: Option<&str>) -> Result<Response, Error> {
-    let mut flow = None;
-    let google = ctx.google.as_ref().map(|google| {
-        let (state, verifier) = (google::random_token(), google::random_token());
-        let full_page = google.sign_in_url(&state, &verifier, &callback_url(ctx));
-        if full_page.is_some() {
-            flow = Some(set_cookie(ctx, FLOW, &format!("{state}.{verifier}.{}", B64.encode(next)), FLOW_SECONDS));
-        }
-        GoogleButton { client_id: google.client_id(), full_page }
-    });
-    let status = if google.is_none() && status != StatusCode::OK { StatusCode::SERVICE_UNAVAILABLE } else { status };
-    let page = SignInPage { page: viewer.page(ctx, ""), problem, next, google };
-    Ok((status, AppendHeaders(flow), Html(askama::Template::render(&page)?)).into_response())
+    let link = format!("/sign-in/google?{}", serde_urlencoded::to_string([("next", next)])?);
+    let page = SignInPage { page: viewer.page(ctx, ""), problem, google: ctx.google.is_some().then_some(link.as_str()) };
+    Ok((status, Html(askama::Template::render(&page)?)).into_response())
 }
 
 fn callback_url(app: &App) -> String {
@@ -172,63 +159,95 @@ async fn sign_in(State(ctx): State<Ctx>, viewer: Viewer, Query(query): Query<Sig
     sign_in_page(&ctx, &viewer, next, StatusCode::OK, None)
 }
 
-#[derive(Deserialize)]
-struct Credential {
-    #[serde(default)]
-    credential: String,
-    next: Option<String>,
-}
-
-async fn from_popup(State(ctx): State<Ctx>, viewer: Viewer, Checked(Form(form)): Checked<Form<Credential>>) -> Result<Response, Error> {
-    let next = safe_next(form.next.as_deref());
+/// Sends the student to Google. The state and the verifier are made here, at the click, so a page left
+/// open does not go stale. They wait in a cookie of their own, so two tabs do not disturb each other.
+async fn go_to_google(State(ctx): State<Ctx>, viewer: Viewer, headers: HeaderMap, Query(query): Query<SignInQuery>) -> Result<Response, Error> {
+    let next = safe_next(query.next.as_deref());
+    if viewer.user.is_some() {
+        return Ok(Redirect::to(next).into_response());
+    }
     let Some(google) = &ctx.google else {
         return sign_in_page(&ctx, &viewer, next, StatusCode::SERVICE_UNAVAILABLE, None);
     };
-    finish(&ctx, &viewer, next, google.verify(&form.credential).await).await
+    let (state, verifier) = (google::random_token(), google::random_token());
+    let mut cookies = vec![set_cookie(&ctx, &flow_name(&state), &format!("{state}.{verifier}.{}", B64.encode(next)), FLOW_SECONDS)];
+    let waiting = flows(&ctx, &headers);
+    if waiting.len() >= MOST_FLOWS {
+        cookies.extend(waiting.iter().map(|name| set_cookie(&ctx, name, "", 0)));
+    }
+    Ok((AppendHeaders(cookies), Redirect::to(&google.sign_in_url(&state, &verifier, &callback_url(&ctx)))).into_response())
+}
+
+/// Each click's cookie is named after the start of its state.
+fn flow_name(state: &str) -> String {
+    format!("{FLOW}{}", state.get(..8).unwrap_or_default())
+}
+
+/// The names of this browser's sign-ins that have not come back.
+fn flows(app: &App, headers: &HeaderMap) -> Vec<String> {
+    let names = headers.get_all(COOKIE).iter().filter_map(|line| line.to_str().ok()).flat_map(|line| line.split(';'));
+    names.filter_map(|pair| pair.trim().split('=').next()?.strip_prefix(prefix(app))).filter(|name| name.starts_with(FLOW)).map(Into::into).collect()
 }
 
 #[derive(Deserialize)]
 struct Callback {
     code: Option<String>,
     state: Option<String>,
+    error: Option<String>,
 }
 
-async fn from_full_page(State(ctx): State<Ctx>, viewer: Viewer, headers: HeaderMap, Query(query): Query<Callback>) -> Result<Response, Error> {
-    let mut flow = own_cookie(&ctx, &headers, FLOW).unwrap_or_default().splitn(3, '.');
-    let (state, verifier) = (flow.next().unwrap_or_default(), flow.next().unwrap_or_default());
+const TOO_LATE: &str = "This sign-in took too long, or it began in another browser. Please try again.";
+
+async fn back_from_google(State(ctx): State<Ctx>, viewer: Viewer, headers: HeaderMap, Query(query): Query<Callback>) -> Result<Response, Error> {
+    let Some(google) = &ctx.google else {
+        return sign_in_page(&ctx, &viewer, "/", StatusCode::SERVICE_UNAVAILABLE, None);
+    };
+    let state = query.state.unwrap_or_default();
+    let name = flow_name(&state);
+    let mut flow = own_cookie(&ctx, &headers, &name).unwrap_or_default().splitn(3, '.');
+    if state.is_empty() || flow.next() != Some(state.as_str()) {
+        // A student who is already in has reloaded this address, or gone back to it.
+        return match viewer.user {
+            Some(_) => Ok(Redirect::to("/").into_response()),
+            None => sign_in_page(&ctx, &viewer, "/", StatusCode::BAD_REQUEST, Some(TOO_LATE)),
+        };
+    }
+    let verifier = flow.next().unwrap_or_default();
     let next = flow.next().and_then(|next| B64.decode(next).ok()).and_then(|next| String::from_utf8(next).ok());
     let next = safe_next(next.as_deref());
 
-    let Some(google) = &ctx.google else {
-        return sign_in_page(&ctx, &viewer, next, StatusCode::SERVICE_UNAVAILABLE, None);
+    let (status, problem) = match (query.code, query.error.as_deref()) {
+        (Some(code), None) => match google.exchange_code(&code, verifier, &callback_url(&ctx)).await {
+            Ok(claims) => {
+                let session = start_session(&ctx, &claims.sub, &claims.display_name(), Some(&claims.email)).await?;
+                return Ok((AppendHeaders([session, set_cookie(&ctx, &name, "", 0)]), Redirect::to(next)).into_response());
+            }
+            Err(fault) => explain(&fault),
+        },
+        (_, Some("access_denied")) => (StatusCode::OK, "You did not finish signing in with Google. Nothing has changed."),
+        (_, error) => {
+            tracing::warn!("Google sent a student back without a code: {error:?}");
+            (StatusCode::BAD_REQUEST, "Google could not finish signing you in. Please try again.")
+        }
     };
-    if state.is_empty() || query.state.as_deref() != Some(state) {
-        let problem = "That sign-in expired or began in another browser. Try again.";
-        return sign_in_page(&ctx, &viewer, next, StatusCode::BAD_REQUEST, Some(problem));
-    }
-    let Some(code) = query.code else {
-        return sign_in_page(&ctx, &viewer, next, StatusCode::BAD_REQUEST, Some("Google sign-in was not completed. Try again."));
-    };
-    finish(&ctx, &viewer, next, google.exchange_code(&code, verifier, &callback_url(&ctx)).await).await
+    let page = sign_in_page(&ctx, &viewer, next, status, Some(problem))?;
+    Ok((AppendHeaders([set_cookie(&ctx, &name, "", 0)]), page).into_response())
 }
 
-async fn finish(ctx: &App, viewer: &Viewer, next: &str, checked: Result<google::Claims, Fault>) -> Result<Response, Error> {
-    let (status, problem) = match checked {
-        Ok(claims) => {
-            let session = start_session(ctx, &claims.sub, &claims.display_name(), Some(&claims.email)).await?;
-            let cookies = AppendHeaders([session, set_cookie(ctx, FLOW, "", 0)]);
-            return Ok((cookies, Redirect::to(next)).into_response());
-        }
-        Err(Fault::Unreachable(why)) => {
-            tracing::warn!("cannot reach Google: {why}");
-            (StatusCode::SERVICE_UNAVAILABLE, "Google cannot be reached right now. Try again in a minute.")
-        }
-        Err(Fault::Refused(why)) => {
-            tracing::warn!("Google sign-in refused: {why}");
-            (StatusCode::UNAUTHORIZED, "Google could not confirm that account. Try again or use another one.")
-        }
-    };
-    sign_in_page(ctx, viewer, next, status, Some(problem))
+/// What the student is told. Google's own words go to the log only.
+fn explain(fault: &Fault) -> (StatusCode, &'static str) {
+    if let Fault::Misconfigured(why) = fault {
+        tracing::error!("Google does not accept this site's id, secret or address: {why}");
+    } else {
+        tracing::warn!("a Google sign-in failed: {fault:?}");
+    }
+    match fault {
+        Fault::Unreachable(_) => (StatusCode::SERVICE_UNAVAILABLE, "Google cannot be reached right now. Please try again in a minute."),
+        Fault::Expired(_) => (StatusCode::BAD_REQUEST, TOO_LATE),
+        Fault::Misconfigured(_) => (StatusCode::SERVICE_UNAVAILABLE, "Signing in is broken at the moment. That is our fault, not yours. Please try again later."),
+        Fault::Unconfirmed(_) => (StatusCode::UNAUTHORIZED, "That Google account has no confirmed email address. Confirm it with Google, or use another account."),
+        Fault::Refused(_) => (StatusCode::UNAUTHORIZED, "Google could not confirm that account. Please try again, or use another account."),
+    }
 }
 
 async fn sign_out(State(ctx): State<Ctx>, headers: HeaderMap) -> Result<Response, Error> {

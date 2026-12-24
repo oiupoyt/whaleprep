@@ -108,8 +108,8 @@ class Exam:
     def offline(self, on): self.context.set_offline(on)
     def break_figures(self): self.page.route("**/static/qimg/**", lambda r: r.abort()); self.page.reload(); self.page.wait_for_selector(".q")
     def mend_figures(self):
-        self.page.unroute("**/static/qimg/**")
-        self.page.route("**/static/qimg/**", lambda r: r.fulfill(path=str(ROOT / "static/whale.webp")))
+        # The newest route wins. Removing the old one could catch a background request half way through it.
+        self.page.route("**/static/qimg/**", lambda r: r.fulfill(path=str(ROOT / "tests/e2e/figure.webp")))
     def open_question_with_figure(self): self.go(3)
     def jump_to_deadline(self): self.server.advance(self.server.deadline - self.server.now() + 500); self.wake()
     def sleep_past_deadline(self): self.server.advance(self.server.deadline - self.server.now() + 600_000); self.wake()
@@ -135,7 +135,7 @@ def exam(browser, request):
     server = RealExamSite() if BINARY else ExamSite()
     width = request.getfixturevalue("width") if "width" in request.fixturenames else 1440
     context = browser.new_context(viewport={"width": width, "height": 844 if width < 900 else 900})
-    context.route("**/static/qimg/**", lambda r: r.fulfill(path=str(ROOT / "static/whale.webp")))
+    context.route("**/static/qimg/**", lambda r: r.fulfill(path=str(ROOT / "tests/e2e/figure.webp")))
     server.enter(context)
     e = Exam(server, context)
     yield e
@@ -207,7 +207,7 @@ def learner(tab, request):
         servers.append(server)
         width = width or (request.getfixturevalue("width") if "width" in request.fixturenames else 1440)
         page = tab(server.origin + "/healthz", width, 844 if width < 900 else 900)
-        page.context.route("**/static/qimg/**", lambda r: r.fulfill(path=str(ROOT / "static/whale.webp")))
+        page.context.route("**/static/qimg/**", lambda r: r.fulfill(path=str(ROOT / "tests/e2e/figure.webp")))
         if BINARY: server.enter(page)
         return Student(server, page)
     yield go

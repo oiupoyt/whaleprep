@@ -1,6 +1,5 @@
 // A practice session: one question at a time, marked at once.
-import { make, readNumber, figureCredit, optionButtons, optionForKey, singleKeys, numberBox, rich, stemStart, drawMaths } from './question.js';
-import { drawStage, growth, STAGES } from './sea.js';
+import { make, readNumber, figureCredit, optionButtons, optionForKey, singleKeys, numberBox, rich, stemStart, drawMaths, showWhenDrawn, isHidden, whenIdle, loadForLater } from './question.js';
 import { reveal } from './feedback.js';
 import { postJson as post } from './post.js';
 
@@ -24,7 +23,7 @@ function trouble(...content) {
 
 async function answer(value) {
   const q = questions[at], mine = card;
-  if (sending || done(q)) return;
+  if (sending || done(q) || isHidden(slot)) return;
   sending = true;
   trouble();
   for (const b of card.querySelectorAll('.opt')) b.setAttribute('aria-pressed', b.dataset.value === value);
@@ -129,30 +128,48 @@ function drawBar() {
   $('[data-bar]').value = questions.filter(done).length;
 }
 
-function open(i, focus = true) {
+// The next question is drawn ahead, so that moving on is instant.
+const ahead = new Map();
+function ready(i) {
+  if (!ahead.has(i)) { const c = build(questions[i], i); ahead.set(i, { c, drawn: drawMaths(c) }); }
+  return ahead.get(i);
+}
+
+let settled = false;
+async function open(i, focus = true) {
   at = i;
-  const q = questions[i];
-  card = build(q, i);
+  const { c, drawn } = ready(i);
+  ahead.delete(i);
+  card = c;
   slot.replaceChildren(card);
   drawBar(); drawNext();
   shownAt = performance.now();
   scrollTo(0, 0);
   if (focus) $('.q-name', card).focus();
-  drawMaths(card);
+  if (settled) await drawn;
+  else { settled = true; await showWhenDrawn(slot, drawn); }
+  if (card !== c) return;
+  const following = nextOpen(i);
+  whenIdle(() => { if (following > 0 && card === c) ready(following); else loadSea(); });
 }
 
 function next() {
-  if (sending) return;
+  if (sending || isHidden(slot)) return;
   const q = questions[at];
   if (!done(q)) skipped.add(q.id);
   const i = nextOpen(at);
   if (i < 0) summary(); else open(i);
 }
 
-// The chapter's island as it was before this session, and as it is now.
-function island() {
+// The chapter's island as it was before this session, and as it is now. Its drawing is only fetched for the end.
+let sea;
+const loadSea = () => (sea ??= import('./sea.js').catch(() => { sea = undefined; }));
+async function island() {
   const { unit_id: id, stage_before: before, stage: now } = data;
   if (id == null || before == null || now == null || !now) return null;
+  const drawing = await loadSea();
+  if (!drawing) return null; // no connection: the score matters more than the picture
+  const { drawStage, growth, STAGES } = drawing;
   const one = (stage, when) => {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     drawStage(svg, stage, id);
@@ -182,12 +199,13 @@ function comingBack(got) {
 }
 
 const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
-function summary() {
+async function summary() {
   card = null;
   const got = questions.filter(done).map(q => [q, answers.get(String(q.id))]), right = got.filter(([, a]) => a.right).length, left = questions.filter(q => !done(q));
   const main = make('div', { className: 'summary-main' }, make('h1', { tabIndex: -1 }, got.length ? `${right} of ${got.length} right` : 'Nothing answered yet'));
-  const sea = island(), back = comingBack(got);
-  if (sea) main.append(sea);
+  const picture = await island(), back = comingBack(got);
+  if (card) return; // moved on to a skipped question meanwhile
+  if (picture) main.append(picture);
   if (got.length && right === got.length) main.append(make('p', {}, 'No new mistakes.'));
   const box = make('section', { className: 'summary', 'data-summary': '' }, main);
   if (back.length) box.append(make('div', { className: 'summary-side' }, ...back));
@@ -226,7 +244,7 @@ setInterval(() => { if (clockOn) drawClock(); }, 1000);
 
 nextButton.addEventListener('click', next);
 document.addEventListener('keydown', e => {
-  if (e.ctrlKey || e.altKey || e.metaKey || !card) return;
+  if (e.ctrlKey || e.altKey || e.metaKey || !card || isHidden(slot)) return;
   // Enter on a reason already given moves on, like Enter anywhere else.
   if (e.key === 'Enter' && e.target.matches('.reasons [aria-pressed=true]')) { e.preventDefault(); return next(); }
   if (e.target.matches('input, button, a, .figure, table')) return;
@@ -237,4 +255,4 @@ document.addEventListener('keydown', e => {
 
 drawClock();
 const first = questions.findIndex(q => !done(q));
-if (first < 0) summary(); else open(first, false);
+if (first < 0) summary(); else open(first, false).then(() => whenIdle(loadForLater));

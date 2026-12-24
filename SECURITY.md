@@ -18,7 +18,7 @@ Email kat@oiupoyt.space, or use "Report a vulnerability" on the Security tab of 
 - Each student can start 30 papers and 200 practice sessions in 24 hours, and make 120 changes a minute. An answer refused for this stays on the device and is sent again.
 - Browsers are told to keep nothing except static files, so Back after signing out does not show the last student's pages.
 - Templates escape text. Question HTML is cut down to a short list of tags without attributes when the bank is built, and again each time it is shown.
-- The content security policy allows only the site's own scripts, plus the page counter if it is set. The sign-in page also allows Google's script, inline styles and `data:` images, which its button needs.
+- The content security policy allows only the site's own scripts, plus the page counter if it is set. Nothing from Google loads on our pages: signing in happens on Google's own page.
 - A student's papers, answers and sessions give "not found" to everyone else. A shared paper shows its questions, but never who made it or how anyone did.
 - Answers and solutions reach the browser only after the student has answered or finished. The sample question on the front page is the exception.
 

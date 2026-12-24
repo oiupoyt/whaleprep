@@ -90,7 +90,7 @@ journalctl -u svc-whaleprep -n 20 --no-pager             # "listening on ...", a
 curl -s -o /dev/null -w '%{http_code}\n' -X POST -H 'origin: https://whaleprep.oiupoyt.space' https://whaleprep.oiupoyt.space/test-login
 ```
 
-In a browser at <https://whaleprep.oiupoyt.space>, sign in with Google using the button, sign out, and sign in again using the link under it. Then make a 5-question paper, answer it, submit it and open the result. If any of this fails, go back.
+In a browser at <https://whaleprep.oiupoyt.space>, sign in with Google, sign out, and sign in again. Start once more and press Cancel on Google's page: you should come back to a page that says so. Then make a 5-question paper, answer it, submit it and open the result. If any of this fails, go back.
 
 ### 6. Backups
 
@@ -140,7 +140,7 @@ mv ../bin/whaleprep-new ../bin/whaleprep
 sudo systemctl restart svc-whaleprep
 ```
 
-Send changed files from `static/` to `assets/` before the restart, never the rest of `qimg/`. A restart takes about a second, and an open exam page keeps its answers and sends them again.
+Send changed files from `static/` to `assets/` before the restart, never the rest of `qimg/`. The program reads them once at start, so students get the new files together with the pages that use them. A restart takes about a second, and an open exam page keeps its answers and sends them again.
 
 To undo an update that added a file to `migrations/`, restore the database too, because an older program refuses a newer database. This loses what students did since the update:
 

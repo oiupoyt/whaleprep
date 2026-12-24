@@ -310,3 +310,14 @@ def test_every_control_is_reached_by_keyboard(site, browser, width):
               (e.type === 'radio' ? document.querySelector(`[name="${e.name}"][data-want]`) : e).dataset.got = [s, box].some(x => x.outlineStyle !== 'none' && parseFloat(x.outlineWidth) > 0) ? 'ring' : 'no ring'; }""")
         missed += [f"{path}: {x}" for x in page.evaluate("[...document.querySelectorAll('[data-want]')].filter(e => e.dataset.got !== 'ring').map(e => `${(e.getAttribute('aria-label') || e.textContent || e.name).trim().slice(0, 40)} (${e.dataset.got || 'not reached'})`)")]
     assert missed == [] and v.problems == []
+
+
+def test_a_sideways_scroll_names_the_question(site, browser):
+    """The check itself: it must find the culprit and its question, also inside the exam's own scrolling box."""
+    v = Visitor(site, browser, 1024, name="Wide")
+    welcome(v)
+    v.go(v.exam(), ".q .q-stem")
+    number = v.page.evaluate("document.querySelector('.q-name').id.match(/\\d+$/)[0]")
+    v.page.evaluate("document.querySelector('.q-stem').append(Object.assign(document.createElement('p'), { textContent: 'far too wide', className: 'far' })); document.querySelector('.far').style.width = '3000px'")
+    found = [p for p in v.page.evaluate(CHECKS) if "sideways" in p]
+    assert len(found) == 1 and "far too wide" in found[0] and found[0].endswith(f"in question {number}"), found

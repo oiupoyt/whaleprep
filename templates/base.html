@@ -5,13 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{% block title %}WhalePrep{% endblock %}</title>
 <meta name="theme-color" content="#06283d">
-<link rel="icon" type="image/png" href="/static/favicon.png">
-<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
-<link rel="preload" href="/static/fonts/source-sans-3-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/static/fonts/jost-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/static/css/tokens.css">
-<link rel="stylesheet" href="/static/css/base.css">
-<script type="module" src="/static/js/theme.js"></script>
+<link rel="icon" type="image/svg+xml" href="{{ page.asset("favicon.svg") }}">
+<link rel="icon" type="image/png" sizes="48x48" href="{{ page.asset("favicon.png") }}">
+<link rel="apple-touch-icon" href="{{ page.asset("apple-touch-icon.png") }}">
+<link rel="preload" href="{{ page.asset("fonts/source-sans-3-latin-wght-normal.woff2") }}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{ page.asset("fonts/jost-latin-wght-normal.woff2") }}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{ page.asset("css/tokens.css") }}">
+<link rel="stylesheet" href="{{ page.asset("css/base.css") }}">
+<script type="module" src="{{ page.asset("js/theme.js") }}"></script>{% if page.user.is_some() %}<script type="module" src="{{ page.asset("js/ahead.js") }}"></script>{% endif %}
+{% if page.origin != "" %}<meta property="og:site_name" content="WhalePrep">
+<meta property="og:image" content="{{ page.origin }}{{ page.asset("share.png") }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">{% endif %}
 {% block head %}{% endblock %}
 {% if let Some(stats) = page.stats_origin %}<script async src="{{ stats }}/count.js" data-goatcounter="{{ stats }}/count"></script>{% endif %}
 </head>
@@ -20,7 +26,7 @@
 <div class="app{% if page.user.is_some() %} member{% endif %}"{% if let Some(user) = page.user %}{% if user.letter_keys %}{% else %} data-no-keys{% endif %}{% endif %}>
 {% block shell %}
 <header class="shell">
-  <a class="brand" href="/"><img src="/static/whale.webp" alt="" width="38" height="22">WhalePrep</a>
+  <a class="brand" href="/"><img src="{{ page.asset("logo.svg") }}" alt="" width="36" height="36">WhalePrep</a>
   <div class="top-slot">{% block top %}{% endblock %}</div>
   {% if let Some(user) = page.user %}
   <nav class="tabs" aria-label="Main">
@@ -31,7 +37,10 @@
     <a class="last" href="/you"{% if page.active == "you" %} aria-current="page"{% endif %}>You<span class="hidden">, {{ user.name }}</span></a>
   </nav>
   {% endif %}
-  <button type="button" class="theme" data-theme-switch><span class="when-light">Dark<span class="long"> theme</span></span><span class="when-dark">Light<span class="long"> theme</span></span></button>
+  <button type="button" class="theme" data-theme-switch>
+    <span class="when-light" title="Use dark theme"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4a12 12 0 1 0 12 12a12 12 0 0 1-12-12z"/></svg><span class="hidden">Use dark theme</span></span>
+    <span class="when-dark" title="Use light theme"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 9a7 7 0 0 1 0 14a7 7 0 0 1 0-14zM14 1h4v5h-4zM14 26h4v5h-4zM1 14h5v4H1zM26 14h5v4h-5zM4 4h5v5H4zM23 4h5v5h-5zM4 23h5v5H4zM23 23h5v5h-5z"/></svg><span class="hidden">Use light theme</span></span>
+  </button>
   {% if page.user.is_none() %}
   <a class="btn" href="/sign-in">Sign in</a>
   {% endif %}

@@ -309,7 +309,7 @@ def test_sample_question_without_an_account(page):
     page.student.expect_text("Not quite. The answer is B.")
     page.student.expect_solution()
     assert page.student.server.posts == []
-    assert page.get_by_role("link", name="Sign in with Google").first.get_attribute("href") == "/sign-in"
+    assert page.get_by_role("link", name="Sign in to start").first.get_attribute("href") == "/sign-in"
 
 
 def test_front_page_counts_come_from_the_server(page):
@@ -363,3 +363,37 @@ def test_a_long_formula_at_the_end_of_a_session_fits(learner, monkeypatch):
         for _ in range(9): s.next(); s.pick()
         s.next(); s.page.wait_for_selector("[data-back] .katex"); s.page.wait_for_timeout(200)
         assert sideways(s.page) <= 0, width
+
+
+def slow_maths(page, ms=1200):
+    """Maths files arrive late, so the first question stays hidden for a while."""
+    page.route("**/katex*.js*", lambda r: (page.wait_for_timeout(ms), r.fallback()))
+
+
+@pytest.mark.parametrize("key", ["b", "2", "Enter", "ArrowRight"])
+def test_keys_do_nothing_while_the_question_is_hidden(student, key):
+    """An answer in practice is marked for good, so it must not come from a key pressed before the question can be read."""
+    student.start_with_options()
+    where = student.page.url
+    slow_maths(student.page)
+    student.page.goto(where, wait_until="commit")
+    student.page.wait_for_selector(".settling .opt", state="attached")
+    at = student.page.locator("[data-at]").inner_text()
+    student.page.keyboard.press(key)
+    student.page.wait_for_selector(".q", state="visible")
+    student.page.wait_for_timeout(400)
+    assert student.page.locator("[data-feedback]").count() == 0 and student.page.locator(".opt[aria-pressed=true]").count() == 0
+    assert student.page.locator("[data-at]").inner_text() == at
+    if student.page.locator(".opt").count():
+        student.press("b")
+        student.page.wait_for_selector("[data-feedback]")
+
+
+def test_remaining_maths_fonts_are_there_before_they_are_needed(student):
+    """Large brackets, bold and symbols have fonts of their own. They must not be missing if the connection drops later."""
+    student.start()
+    student.page.wait_for_timeout(3500)
+    student.page.context.set_offline(True)
+    there = student.page.evaluate("[...document.fonts].filter(f => f.status === 'loaded').map(f => f.family.replace(/\"/g, '') + ' ' + f.weight)")
+    for font in ("KaTeX_Size3 400", "KaTeX_Size4 400", "KaTeX_AMS 400", "KaTeX_Main 700", "KaTeX_Caligraphic 400"): assert font in there, there
+    student.page.context.set_offline(False)

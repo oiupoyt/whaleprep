@@ -198,7 +198,7 @@ async fn answering_with_keys_can_be_turned_off() {
 async fn the_account_page_shows_whose_it_is() {
     let t = common::spawn_with_google().await;
     let token = common::google::token("g1", "asha@example.com", "Asha <b>");
-    let r = t.post_form("/sign-in/google", &[("credential", &token)]).await;
+    let r = t.sign_in(&token, "/").await;
     let c = t.with_cookie(&common::set_cookie(&r, "wp").unwrap());
     let page = c.page("/you").await;
     assert!(page.contains("<h1>Asha &#60;b&#62;</h1>") && page.contains("Signed in with Google as asha@example.com"), "{page}");
@@ -265,7 +265,7 @@ async fn a_busy_student() -> (TestApp, Client, Vec<String>) {
 async fn no_page_has_a_dead_link() {
     let (t, c, pages) = a_busy_student().await;
     let (seen, forms) = crawl(&c, &pages).await;
-    assert!(seen.len() > 25 && seen.iter().any(|path| path.ends_with(".css")), "{seen:?}");
+    assert!(seen.len() > 25 && seen.iter().any(|path| path.contains(".css?v=")), "{seen:?}");
 
     let visitor = t.with_cookie("");
     let (_, more) = crawl(&visitor, &pages).await;

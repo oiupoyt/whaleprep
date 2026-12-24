@@ -67,7 +67,7 @@ class ExamSite(Site):
             if self.submitted:
                 return self.reply(handler, "", status=303, headers=[("Location", f"/result/{ATTEMPT}")])
             data = {"attempt": ATTEMPT, "now": self.now(), "deadline_at": self.deadline, "num_max": self.num_max, "questions": self.questions, "answers": self.rows}
-            return self.reply(handler, self.render((ROOT / "templates/exam.html").read_text(), title="JEE Main, 7 April 2025, evening shift", data=data))
+            return self.reply(handler, self.render((ROOT / "templates/exam.html").read_text(), title="JEE Main, 7 April 2025, evening shift", data=data, maths=True))
         if path == "/sign-in":
             self.signed_in = True
             return self.reply(handler, "<title>Sign in</title>")

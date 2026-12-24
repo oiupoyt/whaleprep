@@ -1,9 +1,11 @@
+pub mod assets;
 pub mod attempts;
 pub mod auth;
 pub mod bank;
 pub mod config;
 pub mod db;
 pub mod error;
+pub mod figures;
 pub mod google;
 mod limit;
 pub mod marking;
@@ -20,7 +22,9 @@ use tokio::sync::{Mutex, OnceCell};
 
 pub use web::app;
 
+use assets::Assets;
 use config::Config;
+use figures::Figures;
 use google::Google;
 use limit::Limiter;
 use time::Clock;
@@ -30,7 +34,10 @@ pub struct App {
     pub cfg: Config,
     pub google: Option<Google>,
     pub clock: Clock,
+    pub assets: Assets,
+    pub figures: Figures,
     pub(crate) front: OnceCell<web::front::Front>,
+    pub(crate) facts: Mutex<Option<Arc<bank::Facts>>>,
     writing: Arc<Mutex<()>>,
     pub(crate) limiter: Limiter,
 }
@@ -41,16 +48,12 @@ impl App {
     pub async fn open(cfg: Config, clock: Clock) -> anyhow::Result<Self> {
         cfg.check()?;
         let db = db::open(&cfg).await?;
-        let google = cfg.google_id.as_deref().map(|id| {
-            if cfg.google_secret.is_none() {
-                tracing::warn!("GOOGLE_CLIENT_SECRET is unset: only the popup can sign students in");
-            }
-            Google::new(id, cfg.google_secret.as_deref().unwrap_or_default())
-        });
+        let google = cfg.google_id.as_deref().zip(cfg.google_secret.as_deref()).map(|(id, secret)| Google::new(id, secret));
         if google.is_none() {
-            tracing::warn!("GOOGLE_CLIENT_ID is unset: nobody can sign in with Google");
+            tracing::warn!("nobody can sign in with Google: GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must both be set");
         }
-        Ok(Self { db, cfg, google, clock, front: OnceCell::new(), writing: Arc::default(), limiter: Limiter::default() })
+        let (assets, figures) = (Assets::load(&cfg.static_dir)?, Figures::new(&cfg.static_dir));
+        Ok(Self { db, cfg, google, clock, assets, figures, front: OnceCell::new(), facts: Mutex::default(), writing: Arc::default(), limiter: Limiter::default() })
     }
 
     /// Begins a change to the student database. It takes the write lock at once, so whatever is read

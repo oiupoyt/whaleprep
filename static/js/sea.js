@@ -2,7 +2,11 @@
 // Colours live in tokens.css and map.css; shapes here only carry class names.
 
 const NS = 'http://www.w3.org/2000/svg';
-const WHALE = new URL('../whale.webp', import.meta.url).href;
+// The logo's outline, from docs/brand/make.py, moved to 0,0. It is 96 by 100.
+const WHALE = [
+  ['body', 'M0 36H56A16 16 0 0 0 72 20H56V0A20 20 0 0 1 76 20A20 20 0 0 1 96 0V20H80V36A64 64 0 0 1 16 100H0Z'],
+  ['belly', 'M0 68H48A32 32 0 0 1 16 100H0Z'],
+];
 export const STAGES = ['Not started', 'Sandbar', 'Greenery', 'Hills', 'Lighthouse lit'];
 
 // What a session did to a chapter's island. '' when there is nothing to say.
@@ -16,19 +20,19 @@ export function growth(name, before, after) {
 // Sizes are in sea units; the phone sea is 390 units wide, the wide sea 760.
 const SEAS = {
   phone: {
-    width: 390, whale: 84, font: 16, line: 19, label: 168, gap: 20,
+    width: 390, whale: 60, font: 16, line: 19, label: 168, gap: 20,
     x: [[80, 306], [86, 311], [79, 302], [84, 309]],
     drop: [[0, 16], [12, 0], [0, 10], [18, 0]],
     r: [36, 38, 40, 42, 44],
   },
   wide: {
-    width: 760, whale: 100, font: 16, line: 19, label: 210, gap: 22,
+    width: 760, whale: 72, font: 16, line: 19, label: 210, gap: 22,
     x: [[112, 378, 642], [122, 384, 650], [108, 374, 640]],
     drop: [[52, 0, 14], [0, 40, 8], [30, 0, 44]],
     r: [42, 45, 48, 51, 54],
   },
 };
-const LOGO_RATIO = 0.575;
+const LOGO_RATIO = 100 / 96;
 
 export const seaLayoutFor = width => (width >= 640 ? 'wide' : 'phone');
 
@@ -251,8 +255,11 @@ export function renderSea(svg, { islands, current, next, layout, onPick, selecte
     const place = s => `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px)`;
     const moved = before?.spot && before.layout === layout && islands.some(o => o.unit_id === before.current) && before.current !== islands[at].unit_id;
     const whale = el(svg, 'g', { class: 'whale' }), { w, h } = spot;
-    el(whale, 'ellipse', { cx: w * 0.5, cy: h * 0.87, rx: w * 0.52, ry: w * 0.13, class: 'wake' });
-    el(whale, 'image', { href: WHALE, width: w, height: h, ...(spot.flip && { transform: `translate(${w} 0) scale(-1 1)` }) });
+    // The water it rests in, centred under the flat of its belly.
+    el(whale, 'ellipse', { cx: w * (spot.flip ? 0.64 : 0.36), cy: h * 0.97, rx: w * 0.56, ry: w * 0.1, class: 'wake' });
+    const body = el(whale, 'g', { transform: spot.flip ? `translate(${w} 0) scale(${-w / 96} ${w / 96})` : `scale(${w / 96})` });
+    for (const [part, d] of WHALE) el(body, 'path', { d, class: `whale-${part}` });
+    el(body, 'circle', { cx: 18, cy: 52, r: 4.5, class: 'whale-eye' });
     if (moved) { whale.style.transform = place(before.spot); whale.getBoundingClientRect(); }
     whale.style.transform = place(spot);
   }

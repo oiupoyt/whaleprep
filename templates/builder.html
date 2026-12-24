@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Make a paper | WhalePrep{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/learn.css"><link rel="stylesheet" href="/static/css/papers.css">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ page.asset("css/learn.css") }}"><link rel="stylesheet" href="{{ page.asset("css/papers.css") }}">{% endblock %}
 {% block main %}
 <div class="page">
   <h1>Make your own paper</h1>
@@ -9,20 +9,20 @@
     <div class="builder-set">
       <div class="field"><label for="count">Questions</label><input type="number" id="count" name="count" min="5" max="90" value="30" inputmode="numeric" aria-describedby="count-help"><small id="count-help">5 to 90</small></div>
       <div class="field"><label for="minutes">Minutes</label><input type="number" id="minutes" name="minutes" min="5" max="180" value="60" inputmode="numeric" aria-describedby="minutes-help"><small id="minutes-help">5 to 180</small></div>
-      <fieldset><legend>Difficulty</legend><p class="mute">Leave all empty for a mix.</p><div class="picks">
+      <fieldset class="builder-hard"><legend>Difficulty</legend><p class="mute">Leave all empty for a mix.</p><div class="picks">
         <label class="pickbox"><input type="checkbox" name="difficulty" value="Easy">Easy</label><label class="pickbox"><input type="checkbox" name="difficulty" value="Medium">Medium</label><label class="pickbox"><input type="checkbox" name="difficulty" value="Hard">Hard</label>
       </div></fieldset>
-      <fieldset><legend>Year</legend><p class="mute">Leave all empty for every year.</p><div class="picks">
+      <fieldset class="builder-years"><legend>Year</legend><p class="mute">Leave all empty for every year.</p><div class="picks">
         {% for year in years %}<label class="pickbox"><input type="checkbox" name="years" value="{{ year }}">{{ year }}</label>{% endfor %}
       </div></fieldset>
-      <label class="pickbox"><input type="checkbox" name="unseen_only">Only questions I have not tried yet</label>
+      <label class="pickbox builder-new"><input type="checkbox" name="unseen_only">Only questions I have not tried yet</label>
     </div>
     <fieldset class="builder-units"><legend>Chapters</legend><p class="mute">Leave all empty for every chapter. The number beside a chapter is how many questions we have.</p>
       <div class="subjects">
         {% for subject in subjects %}
         <section data-subject>
           <label class="pickbox whole"><input type="checkbox" data-whole>All of {{ subject.name }}</label>
-          {% for unit in subject.units %}<label class="pickbox"><input type="checkbox" name="units" value="{{ unit.id }}"><span>{{ unit.name }} <small>{{ unit.questions }}</small></span></label>
+          {% for unit in subject.units %}<label class="pickbox"><input type="checkbox" name="units" value="{{ unit.id }}"><span>{{ unit.name }}</span> <small>{{ unit.questions }}</small></label>
           {% endfor %}
         </section>
         {% endfor %}
@@ -45,4 +45,4 @@
   </section>
 </div>
 {% endblock %}
-{% block scripts %}<script type="module" src="/static/js/builder.js"></script>{% endblock %}
+{% block scripts %}<script type="module" src="{{ page.asset("js/builder.js") }}"></script>{% endblock %}

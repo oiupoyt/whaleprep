@@ -1,9 +1,17 @@
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
+use std::time::SystemTime;
 
+use anyhow::Context;
 use serde::Serialize;
 use sqlx::sqlite::SqliteExecutor;
 
+use crate::App;
 use crate::error::Error;
+use crate::figures::{Figure, Figures};
+use crate::papers::RealPaper;
+
+const FIGURES: &str = "/static/qimg/";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, sqlx::Type)]
 #[serde(rename_all = "lowercase")]
@@ -76,7 +84,7 @@ pub(crate) async fn held<'e>(db: impl SqliteExecutor<'e>, ids: &[i64]) -> Result
 }
 
 /// A unit with something to ask.
-#[derive(sqlx::FromRow)]
+#[derive(Clone, sqlx::FromRow)]
 pub struct Unit {
     pub id: i64,
     pub name: String,
@@ -86,16 +94,55 @@ pub struct Unit {
     pub questions: i64,
 }
 
-/// Units in teaching order. Those on topics NTA has removed have no usable question, so they are left out.
-pub async fn units<'e>(db: impl SqliteExecutor<'e>) -> Result<Vec<Unit>, Error> {
-    Ok(sqlx::query_as(
+/// What the bank holds, counted once: it means reading every question, and most pages need it.
+pub(crate) struct Facts {
+    file: (SystemTime, u64),
+    units: Vec<Unit>,
+    papers: Vec<RealPaper>,
+}
+
+/// The file's date and length tell when to count again. In use the bank never changes, but tests edit it.
+async fn facts(app: &App) -> Result<Arc<Facts>, Error> {
+    let about = tokio::fs::metadata(&app.cfg.bank_db).await.context("cannot find the question bank")?;
+    let file = (about.modified().context("the bank's file has no date")?, about.len());
+    let mut known = app.facts.lock().await;
+    if let Some(facts) = known.as_ref().filter(|facts| facts.file == file) {
+        return Ok(facts.clone());
+    }
+    let units = sqlx::query_as(
         "SELECT u.id, u.name, u.subject, u.grade, count(*) AS questions
          FROM bank.units u JOIN bank.topics t ON t.unit_id=u.id JOIN bank.questions q ON q.topic_id=t.id
          WHERE q.in_syllabus=1 AND q.answer IS NOT NULL
          GROUP BY u.id ORDER BY CASE u.subject WHEN 'Physics' THEN 0 WHEN 'Chemistry' THEN 1 ELSE 2 END, u.ord",
     )
-    .fetch_all(db)
-    .await?)
+    .fetch_all(&app.db)
+    .await?;
+    let papers = sqlx::query_as(
+        "SELECT p.id, p.title, p.date, p.shift, p.year, p.minutes, p.expected, count(q.id) AS held, count(q.id)-count(q.answer) AS unmarked
+         FROM bank.papers p JOIN bank.questions q ON q.paper_id=p.id
+         WHERE p.published=1 GROUP BY p.id ORDER BY p.date DESC, p.shift DESC",
+    )
+    .fetch_all(&app.db)
+    .await?;
+    let facts = Arc::new(Facts { file, units, papers });
+    *known = Some(facts.clone());
+    Ok(facts)
+}
+
+/// Units in teaching order. Those on topics NTA has removed have no usable question, so they are left out.
+pub async fn units(app: &App) -> Result<Vec<Unit>, Error> {
+    Ok(facts(app).await?.units.clone())
+}
+
+/// Published papers, newest first.
+pub(crate) async fn published(app: &App) -> Result<Vec<RealPaper>, Error> {
+    Ok(facts(app).await?.papers.clone())
+}
+
+/// Whether a question's text or options hold maths, which needs KaTeX.
+pub(crate) fn has_maths(q: &Question) -> bool {
+    let maths = |text: &str| [r"\(", r"\[", "$$"].iter().any(|mark| text.contains(mark));
+    maths(&q.stem) || q.options.iter().any(|option| maths(option))
 }
 
 /// Whether a student could have given this as an answer. A blank is possible.
@@ -132,7 +179,7 @@ pub fn is_right(kind: Kind, answer: &str, given: &str) -> bool {
 
 /// Cleans question HTML for display: keeps the tags below without attributes and figures from
 /// /static/qimg/, and escapes the rest. The importer cleans too; this guards against edited rows.
-pub fn rich(s: &str) -> String {
+pub fn rich(s: &str, figures: &Figures) -> String {
     const ALLOWED: &[&str] = &[
         "br", "p", "sup", "sub", "b", "strong", "i", "em", "u", "ol", "ul",
         "li", "table", "tbody", "thead", "tr", "th", "td", "span",
@@ -160,7 +207,7 @@ pub fn rich(s: &str) -> String {
         }
         if after_lt.get(..3).is_some_and(|name| name.eq_ignore_ascii_case("img"))
             && !after_lt[3..].starts_with(|c: char| c.is_alphanumeric())
-            && let Some((clean, after_tag)) = image(&after_lt[3..])
+            && let Some((clean, after_tag)) = image(&after_lt[3..], figures)
         {
             o.push_str(&clean.unwrap_or_default());
             rest = after_tag;
@@ -199,9 +246,9 @@ pub fn rich(s: &str) -> String {
     o
 }
 
-/// Reads an img tag from just after `<img`. Gives a tag rebuilt from its src and alt, or `None` if
+/// Reads an img tag from just after `<img`. Gives a tag rebuilt from its src and alt, with its version and size, or `None` if
 /// it is not a plain local figure, and the text after it. An unfinished tag gives `None` overall.
-fn image(tag: &str) -> Option<(Option<String>, &str)> {
+fn image<'a>(tag: &'a str, figures: &Figures) -> Option<(Option<String>, &'a str)> {
     let (mut src, mut alt): (Option<&str>, Option<&str>) = (None, None);
     let mut has_handler = false;
     let mut rest = tag;
@@ -210,7 +257,12 @@ fn image(tag: &str) -> Option<(Option<String>, &str)> {
         if let Some(after_tag) = rest.strip_prefix('>') {
             let src = src.filter(|src| !has_handler && is_figure(src));
             let alt = alt.map(|alt| format!(r#" alt="{}""#, quote_safe(alt))).unwrap_or_default();
-            return Some((src.map(|src| format!(r#"<img src="{src}"{alt}>"#)), after_tag));
+            let tag = src.map(|src| match src.strip_prefix(FIGURES).and_then(|name| figures.get(name)) {
+                Some(Figure { version, size: Some((width, height)) }) => format!(r#"<img src="{src}?v={version}"{alt} width="{width}" height="{height}">"#),
+                Some(Figure { version, size: None }) => format!(r#"<img src="{src}?v={version}"{alt}>"#),
+                None => format!(r#"<img src="{src}"{alt}>"#),
+            });
+            return Some((tag, after_tag));
         }
         let end = rest.find(|c: char| c.is_ascii_whitespace() || matches!(c, '/' | '>' | '='))?;
         let name = rest[..end].to_ascii_lowercase();
@@ -233,8 +285,8 @@ fn image(tag: &str) -> Option<(Option<String>, &str)> {
 }
 
 /// Figures lie in /static/qimg/, and those from NTA's own papers in nta/ inside it.
-fn is_figure(src: &str) -> bool {
-    src.strip_prefix("/static/qimg/").is_some_and(|path| {
+pub(crate) fn is_figure(src: &str) -> bool {
+    src.strip_prefix(FIGURES).is_some_and(|path| {
         let file = path.strip_prefix("nta/").unwrap_or(path);
         file.starts_with(|c: char| c != '.') && file.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
     })
@@ -248,6 +300,10 @@ fn quote_safe(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn rich(s: &str) -> String {
+        super::rich(s, &Figures::default())
+    }
 
     #[test]
     fn option_letters_ignore_case_and_spaces() {

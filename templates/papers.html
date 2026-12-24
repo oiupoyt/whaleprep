@@ -1,11 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Papers | WhalePrep{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/learn.css"><link rel="stylesheet" href="/static/css/papers.css">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ page.asset("css/learn.css") }}"><link rel="stylesheet" href="{{ page.asset("css/papers.css") }}">{% endblock %}
 {% block main %}
 <div class="page">
   <h1>Papers</h1>
   {% for attempt in open %}<div class="notice carry"><p><b>{{ attempt.title }}</b> is still open and its clock is running.</p><a class="btn btn-solid" href="/exam/{{ attempt.attempt }}">Carry on</a></div>
   {% endfor %}
+  <div class="papers-parts">
+  <div>
   <section class="panel own">
     <div><h2>Make your own paper</h2><p class="mute">Choose the chapters, how many questions and how long. It is different every time.</p></div>
     <a class="btn btn-main" href="/papers/new">Make a paper</a>
@@ -30,7 +32,9 @@
   <p class="notice">No real papers are ready yet. You can make your own above.</p>
   {% endfor %}
 
-  <h2 class="gap">Your results</h2>
+  </div>
+  <section class="papers-past" aria-labelledby="past">
+  <h2 id="past">Your results</h2>
   {% if past.is_empty() %}
   <p class="notice">Papers you finish appear here, with your score and every solution.</p>
   {% else %}
@@ -39,5 +43,7 @@
     {% endfor %}
   </ul>
   {% endif %}
+  </section>
+  </div>
 </div>
 {% endblock %}

@@ -50,13 +50,13 @@ The source has no answer field for numerical questions, only a worked solution.
 | Total | 2,671 | 2,421 | 19 | 36 |
 
 The table shows step 2. One rounded value from 2025 was dropped later, because
-NTA's 0 for a time of 0.01 s teaches nothing. Seven more, five of them from 2020,
+NTA's 0 for a time of 0.01 s teaches nothing. Twelve more, five of them from 2020,
 were dropped when questions were compared with NTA's keys one by one (next section).
 `tools/import/numeric_disputed.json` gives every reason.
 
-This leaves 2,620 marked numerical questions, 183 of them from 2020. The other
-643 are shown but not marked: 398 were not read because the question figure is
-missing or NTA dropped the question, and 245 are unsure.
+This leaves 2,615 marked numerical questions, 183 of them from 2020. The other
+648 are shown but not marked: 398 were not read because the question figure is
+missing or NTA dropped the question, and 250 are unsure.
 
 "Rounded per NTA key" means the solution stops at a value such as 45.75 and the
 key has 46. It is used only when exactly one official answer fits and no other
@@ -78,16 +78,18 @@ solution, apart from last-digit differences in three of them.
 Both 2022 keys are titled "Provisional Final Key". They do not name subjects, so
 the subject order of each shift was worked out from the readings.
 
-## Answers compared with NTA's keys (23 December 2026)
+## Answers compared with NTA's keys (December 2026)
 
 NTA's question papers were matched to ours question by question, by their text.
-That ties each question to NTA's own id, and so to its final answer. 55 answers
-that did not fit the key are no longer marked: 48 to multiple choice questions and
-7 to numerical ones. NTA had dropped 24 of these questions, five of them from 2020.
+That ties each question to NTA's own id, and so to its final answer. 77 answers
+that did not fit the key are no longer marked: 65 to multiple choice questions and
+12 to numerical ones. NTA had dropped 28 of these questions, and accepted more than one
+answer to ten others.
 `tools/import/disputed.json` and `numeric_disputed.json` give NTA's value for each.
 A key can be wrong too, and the entry says so where we worked it out again. Many
-options are formulas or pictures that could not be compared this way, so an answer
-that is still marked has not always been checked.
+options are formulas or pictures that could not be compared by their text. Another
+1,373 of those questions were compared by eye, by readers who saw neither our answer
+nor NTA's. Marked answers from papers we could not match to NTA's have not been checked.
 
 **The 2020 keys are copies from other sites.** NTA's own copies were not found.
 

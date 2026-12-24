@@ -2,7 +2,7 @@
 import { createStore } from './exam-store.js';
 import { createClock, show, notice } from './exam-clock.js';
 import { postJson } from './post.js';
-import { make, readNumber, rich, figureCredit, optionButtons, optionForKey, singleKeys, numberBox, drawMaths } from './question.js';
+import { make, readNumber, rich, figureCredit, optionButtons, optionForKey, singleKeys, numberBox, drawMaths, showWhenDrawn, isHidden, whenIdle, loadForLater } from './question.js';
 
 const $ = (sel, from = document) => from.querySelector(sel);
 const readData = doc => JSON.parse($('#exam-data', doc).textContent);
@@ -174,33 +174,36 @@ function drawAnswer() {
   $('[data-do=next]').textContent = at === questions.length - 1 ? 'Review and submit' : 'Save and next';
 }
 
+// Drawn once. The next question is drawn ahead, so that moving on is instant.
+function ready(i) {
+  const q = questions[i];
+  if (!cards.has(q.id)) cards.set(q.id, build(q, i));
+  const card = cards.get(q.id);
+  card.drawn ??= drawMaths(card);
+  return card;
+}
+
 let settled = false;
 async function open(i, focus = false) {
   if (i < 0 || i >= questions.length) return;
   bankTime();
   at = i;
   const q = questions[i];
-  if (!cards.has(q.id)) cards.set(q.id, build(q, i));
-  const card = cards.get(q.id);
-  // The first question waits a moment for the maths files, so raw TeX does not flash.
-  if (!settled) { body.classList.add('settling'); setTimeout(settle, 1500); }
+  const card = ready(i);
   slot.replaceChildren(card);
   history.replaceState(null, '', `#q${q.id}`);
   $('[data-at]').textContent = `Question ${i + 1} of ${questions.length}`;
   drawAnswer(); drawMap();
   body.scrollTop = 0; scrollTo(0, 0);
   if (focus) $('.q-name', card).focus(); else if (settled) say(`Question ${i + 1}, ${q.subject}`);
-  if (!card.dataset.maths) {
-    card.dataset.maths = '1';
-    await drawMaths(card);
-  }
-  settle();
+  if (settled) await card.drawn;
+  else { settled = true; await showWhenDrawn(body, card.drawn); }
+  if (at === i && i + 1 < questions.length) whenIdle(() => ready(i + 1));
 }
-function settle() { settled = true; body.classList.remove('settling'); }
 
 // ---- Question map ----
 
-const cells = new Map();
+const cells = new Map(), wide = matchMedia('(min-width: 900px)');
 for (const subject of new Set(questions.map(q => q.subject))) {
   const list = make('ol', { className: 'pal' }), id = `group-${cells.size}`;
   list.setAttribute('aria-labelledby', id);
@@ -221,6 +224,7 @@ function drawMap() {
     b.setAttribute('aria-label', `Question ${i + 1}, ${[a.value ? 'answered' : 'not answered', a.marked && 'marked'].filter(Boolean).join(', ')}`);
     if (i === at) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
   });
+  if (!wide.matches && !map.classList.contains('open')) return; // not on the screen, and measuring it takes time
   const box = $('[data-groups]'), cell = cells.get(at).getBoundingClientRect(), view = box.getBoundingClientRect();
   if (cell.height && (cell.top < view.top || cell.bottom > view.bottom)) box.scrollTop += cell.top - view.top - view.height / 2;
 }
@@ -238,7 +242,7 @@ function closeMap(refocus = true) {
   behind.forEach(e => { e.inert = false; });
   if (refocus) $('[data-do=map]').focus();
 }
-matchMedia('(min-width: 900px)').addEventListener('change', () => closeMap(false));
+wide.addEventListener('change', () => { closeMap(false); drawMap(); });
 
 // ---- Submitting ----
 
@@ -288,10 +292,11 @@ const actions = {
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-do]');
+  if (b && isHidden(body) && ['mark', 'clear', 'back', 'next'].includes(b.dataset.do)) return;
   if (b && (b.dataset.do === 'send' || b.getAttribute('aria-disabled') !== 'true')) actions[b.dataset.do](b);
 });
 document.addEventListener('keydown', e => {
-  if (e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog[open]')) return;
+  if (e.ctrlKey || e.altKey || e.metaKey || isHidden(body) || document.querySelector('dialog[open]')) return;
   if (map.classList.contains('open')) { if (e.key === 'Escape') closeMap(); return; }
   if (e.target.matches('input, textarea, select, .figure, table')) return; // arrow keys slide a wide figure or table
   if (e.key === 'ArrowRight') return void open(at + 1);
@@ -326,11 +331,16 @@ drawStatus();
 tick();
 await open(at);
 
-// Fetch the figures one by one, so the paper still works if the connection drops later.
+// The figures of later questions come one at a time once the page is quiet, so the paper still works if the connection
+// drops. The open question and the next one have loaded theirs already.
 const figures = [];
-for (const q of questions) for (const [, src] of [q.stem, ...(q.options || [])].join(' ').matchAll(/<img[^>]*\ssrc="([^"]+)"/g)) {
-  const img = new Image();
-  figures.push(img);
-  img.src = src.replaceAll('&amp;', '&');
-  await img.decode().catch(() => {});
-}
+whenIdle(async () => {
+  await loadForLater();
+  for (const q of questions) for (const [, src] of [q.stem, ...(q.options || [])].join(' ').matchAll(/<img[^>]*\ssrc="([^"]+)"/g)) {
+    const img = new Image();
+    img.fetchPriority = 'low';
+    figures.push(img);
+    img.src = src.replaceAll('&amp;', '&');
+    await img.decode().catch(() => {});
+  }
+});

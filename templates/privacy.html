@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Privacy | WhalePrep{% endblock %}
-{% block head %}<link rel="stylesheet" href="/static/css/learn.css">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ page.asset("css/learn.css") }}">{% endblock %}
 {% block main %}
 <article class="page narrow words">
   <h1>Privacy</h1>
@@ -17,9 +17,9 @@
   <h2>What other people can see</h2>
   <p>Nothing about you. A friend who opens a paper you shared sees its questions, but not your name, answers or score.</p>
   <h2>On your device</h2>
-  <p>Two cookies: one keeps you signed in, the other remembers your theme. Signing in uses a third for up to ten minutes, and Google may set its own, named g_state, to remember whether you closed its sign-in window. Your browser also keeps exam answers until they reach the server, and small settings such as whether you use the list or the map.</p>
+  <p>Two cookies: one keeps you signed in, the other remembers your theme. Signing in uses a third for up to ten minutes. Your browser also keeps exam answers until they reach the server, and small settings such as whether you use the list or the map.</p>
   <h2>Signing in with Google</h2>
-  <p>On the sign-in page your browser contacts Google. Google confirms who you are and sends your name, email address and account ID. WhalePrep never sees your password and sends nothing about your practice to Google. Google keeps its own record of the sign-in, under its own privacy policy.</p>
+  <p>Your browser contacts Google only when you press the sign-in button, which takes you to Google's own page. Google confirms who you are and sends your name, email address and account ID. WhalePrep never sees your password and sends nothing about your practice to Google. Google keeps its own record of the sign-in, under its own privacy policy.</p>
   {% if page.stats_origin.is_some() %}
   <h2>Counting page views</h2>
   <p>Pages are counted with GoatCounter, which runs on our own server. It records the page, the page you came from, your browser, system and screen size, and your country, worked out from your IP address. It sets no cookies and does not store your IP address.</p>

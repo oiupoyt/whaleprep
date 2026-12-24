@@ -16,6 +16,7 @@
   --note: #f7e2ac; --on-note: #06283d;
   --nav: #06283d; --nav-on: #0b5388; --nav-ink: #ffffff; --bar: #ffffff; --plate: #ffffff;
   --focus: #0b5388; --nav-focus: #ffc93c;
+  --google: #ffffff; --google-edge: #747775; --google-ink: #1f1f1f; --google-plate: #ffffff; /* set by Google for its button */
 
   /* The sea by day */
   --sea-top: #a5e3e2; --sea-mid: #5cc3cb; --sea-low: #2490b0;
@@ -26,13 +27,24 @@
   --isle-hill: #2d8c65; --isle-hill-light: #5cc093; --isle-trunk: #9a6a3c;
   --isle-leaf: #2a8a62; --isle-leaf-light: #48b083; --isle-leaf-dark: #1f7250;
   --lit-tower: #ffffff; --lit-stripe: #e4573d; --lit-roof: #06283d; --lit-beam: #ffe9a3; --beam-alpha: 0.75;
-  --wake: #ffffff; --wake-alpha: 0.55; --whale-edge: rgb(255 255 255 / 0);
+  --wake: #ffffff; --wake-alpha: 0.55; --whale-body: #0b5388; --whale-belly: #f1fafa; --whale-eye: #f1fafa;
 }
 
 :root {
   --head: "Jost", "Futura", "Century Gothic", system-ui, sans-serif;
   --text: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --google-type: var(--text); /* Google asks for its own font on its button: use "Google Sans" here if a review insists */
 }
+
+/* Bars at the bottom of a phone. The gesture area's inset (env) changes while the browser's own bar slides in or out. A bar
+   whose padding followed it would change size in mid-scroll and make the page jump. So bars always have room for the
+   largest inset, and are pushed down by whatever part of it is not in use. */
+:root {
+  --inset-most: env(safe-area-max-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --inset-unused: calc(env(safe-area-inset-bottom, 0px) - var(--inset-most)); /* zero or negative */
+}
+/* Safari does not know the largest inset. On iPhones it is 34px. */
+@supports (-webkit-touch-callout: none) { :root { --inset-most: env(safe-area-max-inset-bottom, 34px); } }
 
 [data-theme="dark"] {
   color-scheme: dark;
@@ -45,6 +57,7 @@
   --note: #3a3524; --on-note: #f7e2ac;
   --nav: #03131e; --nav-on: #0b5388; --bar: #0b2a3e;
   --focus: #ffc93c; --nav-focus: #ffc93c;
+  --google: #131314; --google-edge: #8e918f; --google-ink: #e3e3e3;
 
   /* The same sea at night */
   --sea-top: #0f4a63; --sea-mid: #0a3650; --sea-low: #052233;
@@ -55,7 +68,7 @@
   --isle-hill: #1b6048; --isle-hill-light: #3c9271; --isle-trunk: #6e4f31;
   --isle-leaf: #1f6f50; --isle-leaf-light: #338a68; --isle-leaf-dark: #134f3b;
   --lit-tower: #f1fafa; --lit-roof: #03131e; --beam-alpha: 0.92;
-  --wake: #bdeceb; --wake-alpha: 0.4; --whale-edge: #bdeceb;
+  --wake: #bdeceb; --wake-alpha: 0.4; --whale-body: #f1fafa; --whale-belly: #5cc3cb; --whale-eye: #0b5388;
 }
 
 /* Keep this the same as the block above; a test compares them. */
@@ -71,6 +84,7 @@
     --note: #3a3524; --on-note: #f7e2ac;
     --nav: #03131e; --nav-on: #0b5388; --bar: #0b2a3e;
     --focus: #ffc93c; --nav-focus: #ffc93c;
+    --google: #131314; --google-edge: #8e918f; --google-ink: #e3e3e3;
 
     /* The same sea at night */
     --sea-top: #0f4a63; --sea-mid: #0a3650; --sea-low: #052233;
@@ -81,6 +95,6 @@
     --isle-hill: #1b6048; --isle-hill-light: #3c9271; --isle-trunk: #6e4f31;
     --isle-leaf: #1f6f50; --isle-leaf-light: #338a68; --isle-leaf-dark: #134f3b;
     --lit-tower: #f1fafa; --lit-roof: #03131e; --beam-alpha: 0.92;
-    --wake: #bdeceb; --wake-alpha: 0.4; --whale-edge: #bdeceb;
+    --wake: #bdeceb; --wake-alpha: 0.4; --whale-body: #f1fafa; --whale-belly: #5cc3cb; --whale-eye: #0b5388;
   }
 }
