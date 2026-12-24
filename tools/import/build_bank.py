@@ -62,6 +62,17 @@ REPAIRS = {
     "YOHWYHPs42eHgxmoAW7k9k2k5hhd3jm": [(r"Q<subh>", "Q<sub>H</sub>")],
     "YgHkasDCKsJtSxFH": [(r"<po>", "<p>")],
     "1t1lV3VVbYNVWnJEu8jgy2xukf49l5v7": [(r'<b \$\$\$\$\\beta="-".*?<br="">', r"<br>$$\\beta = - {1 \\over 3}$$<br>")],
+    # formulas that lost a mark, or whose "_" became a tag
+    "1p4U7IKhG25B9jE6nSjgy2xukfakf6tf": [(r"=\$\$ \$\$ Y<sub>1", "=$$ Y<sub>1")],
+    "8XBpeSuAbU3N3i9RH5jgy2xukf0x1fao": [(r"\$\$\$\$<br><br>=", "$$<br><br>$$=")],
+    "m9ghxm2m": [(r"=4</p>\s*<p>\$\$So", "=4$$</p>\n<p>So")],
+    "lvc5838s": [(r"\\\(v_\{avg\} = ", "$$v_{avg} = ")],
+    "m09Dh9Fy3uo4ADUI": [(r"1 \\<br>3", r"1 \\over 3")],
+    "1krub3sh2": [(r"\(1\) \$ \(2\)", "(1) (2)"), (r"\^2\}\$ = 4", "^2}$$ = 4")],
+    "1lguyv1k7": [(r"([Pf])</em>", r"\1_"), (r"([Pf])\\text\{", r"\1_\\text{")],
+    "1lh2zrxuq": [(r"</em>(?=\{)", "_")],
+    "1lh31ibiq": [(r"</em>(?=\{)", "_")],
+    "1lgoxwkg1": [(r"</em>(?=\{)", "_")],
     "Vs7hwvcmskHCHu42F9jgy2xukg4m6vst": [(r'<td class="tg-baqh" 11<="" td="">', "<td>")],
 }
 
@@ -77,6 +88,7 @@ ARROWS = re.compile(r"\\mathbin\{\\lower\.3ex\\hbox\{\$\\buildrel\\textstyle\\ri
 THIN_SPACE = "\ue004"
 FIGURE_TOKEN = re.compile("\ue000(\\d+)\ue001")
 MATHS_TOKEN = re.compile("\ue002(\\d+)\ue003")
+LINE_BREAKS = re.compile(r"\s*(?:<br\s*/?>\s*)+", re.I)
 
 
 def bad_figures():
@@ -116,7 +128,7 @@ def _lift_maths(text):
             opened, end = m[0], m.end()
             continue
         if opened == "$$" and m[0] == "$": continue  # as in \\text{$x$}
-        body = text[end:m.start()]
+        body = LINE_BREAKS.sub(" ", text[end:m.start()])
         if REAL_TAG.search(body): return text, []
         end = m.end()
         if opened == m[0]: opened = None  # otherwise "$a$$b$": one closes, the next opens
