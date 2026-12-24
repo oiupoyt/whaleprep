@@ -13,7 +13,7 @@ def added():
     con = sqlite3.connect(":memory:")
     con.executescript(build_bank.SCHEMA)
     build_bank._load_units()
-    build_bank.add_advanced(con)
+    build_bank.add_exam(con, advanced, "advanced", build_bank.FIRST_ADVANCED_TOPIC)
     return con
 
 

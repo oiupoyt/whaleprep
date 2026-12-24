@@ -17,6 +17,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 import advanced
+import neet
 from fix_math import fix_matrix, fix_tex_isms
 from load import SOURCE, parse_title, read_source
 from nta_figures import read_list, uses
@@ -40,6 +41,7 @@ RANK = {"Physics": 0, "Chemistry": 1, "Maths": 2}
 LETTER = {"1": "A", "2": "B", "3": "C", "4": "D"}  # one question numbers its options
 MIN_MARKABLE = 0.8
 FIRST_ADVANCED_TOPIC = 100000  # far from the ids Main topics get
+FIRST_NEET_TOPIC = 200000
 SHOW_SOURCE_FIGURES = False  # True shows the source's undamaged figures again where NTA's papers have no replacement
 
 SCHEMA = """
@@ -268,14 +270,20 @@ def _drop_reason(q):
     return None
 
 
-def add_advanced(con):
-    """JEE Advanced questions, in units of their own so that nothing about JEE Main changes."""
-    units, rows = advanced.questions({u["id"]: u for u in _UNITS})
-    step = advanced.UNIT_STEP
-    con.executemany("INSERT INTO units VALUES(?,?,?,?,?,'advanced')", [(u["id"] + step, u["subject"], u["name"], u["ord"], u["grade"]) for u in units])
-    con.executemany("INSERT INTO topics VALUES(?,?,?)", [(FIRST_ADVANCED_TOPIC + u["id"], u["id"] + step, u["name"]) for u in units])
-    con.executemany("INSERT INTO questions(id,source_id,topic_id,kind,stem,options,answer,solution,difficulty,year,in_syllabus,source_label) VALUES(?,?,?,?,?,?,?,'','Hard',?,1,?)", [
-        (q["id"], q["source_id"], FIRST_ADVANCED_TOPIC + q["unit"], q["kind"], q["stem"], json.dumps(q["options"], ensure_ascii=False), q["answer"], q["year"], q["label"]) for q in rows])
+def add_exam(con, source, exam, first_topic):
+    """The questions of another exam, in units of their own so that nothing about JEE Main changes."""
+    units, rows = source.questions({u["id"]: u for u in _UNITS})
+    step = source.UNIT_STEP
+    con.executemany("INSERT INTO units VALUES(?,?,?,?,?,?)", [(u["id"] + step, u["subject"], u["name"], u["ord"], u["grade"], exam) for u in units])
+    con.executemany("INSERT INTO topics VALUES(?,?,?)", [(first_topic + u["id"], u["id"] + step, u["name"]) for u in units])
+    con.executemany("INSERT INTO questions(id,source_id,topic_id,kind,stem,options,answer,solution,difficulty,year,in_syllabus,source_label) VALUES(?,?,?,?,?,?,?,'',?,?,?,?)", [
+        (q["id"], q["source_id"], first_topic + q["unit"], q["kind"], q["stem"], json.dumps(q["options"], ensure_ascii=False), q["answer"],
+         "Hard" if exam == "advanced" else "Medium", q["year"], q.get("in_syllabus", 1), q["label"]) for q in rows])
+
+
+def add_exams(con):
+    add_exam(con, advanced, "advanced", FIRST_ADVANCED_TOPIC)
+    add_exam(con, neet, "neet", FIRST_NEET_TOPIC)
 
 
 def build(source, out, ids_path=IDS, numeric=None, strict_figures=False):
@@ -366,7 +374,7 @@ def build(source, out, ids_path=IDS, numeric=None, strict_figures=False):
              ids["papers"][r["paper"]] if r["paper"] else None, r["ord"], r["kind"], r["stem"],
              json.dumps(r["options"], ensure_ascii=False), r["answer"], r["solution"], r["difficulty"], r["year"], r["in_syllabus"])
             for r in rows))
-        add_advanced(con)
+        add_exams(con)
         con.commit()
     finally:
         con.close()
