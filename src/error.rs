@@ -115,7 +115,9 @@ pub(crate) async fn show_errors(State(ctx): State<Ctx>, request: Request, next: 
         tracing::error!("cannot tell who is viewing the error page: {e:?}");
         Viewer::default()
     });
-    match shown.html(viewer.page(&ctx, "")) {
+    let guest = uri.path() == "/guest" || uri.path().starts_with("/guest/");
+    let page = if guest { viewer.guest_page(&ctx, "") } else { viewer.page(&ctx, "") };
+    match shown.html(page) {
         Ok(html) => (status, Html(html)).into_response(),
         Err(e) => {
             tracing::error!("cannot render the error page: {e}");

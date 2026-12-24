@@ -2,7 +2,7 @@
 export const KEY = 'whaleprep-guest';
 export const NOTICE = 'This browser is not keeping your progress.';
 
-const MAX_TRIES = 5000, RECENT = 20, STUDY_DAY = 10, IST_OFFSET = 330 * 60_000, DAY = 24 * 3_600_000;
+const MAX_TRIES = 5000, MAX_OPEN = 5, RECENT = 20, STUDY_DAY = 10, IST_OFFSET = 330 * 60_000, DAY = 24 * 3_600_000;
 const mod = (n, m) => ((n % m) + m) % m;
 const uid = unit => unit.id ?? unit.unit_id;
 
@@ -165,40 +165,114 @@ export function dueIds(retries, now, count = 10) {
     .map(Number);
 }
 
-export const empty = (goal = 5) => ({ v: 1, tries: [], retries: {}, open: null, goal });
+export const empty = (goal = 5) => ({ v: 1, tries: [], retries: {}, open: {}, goal });
 
 export function begin(state, unit, qids, now, id = String(now)) {
-  return { ...state, open: { id, unit, qids: [...qids], answers: {} } };
+  const key = String(id), open = { ...(state.open || {}) };
+  delete open[key];
+  open[key] = { id: key, unit, qids: [...qids], answers: {} };
+  const keys = Object.keys(open);
+  for (const old of keys.slice(0, Math.max(0, keys.length - MAX_OPEN))) delete open[old];
+  return { ...state, open };
 }
 
-export function answer(state, qid, value) {
-  const open = state.open, key = String(qid);
+function sessionOf(state, id) {
+  return state.open?.[String(id)] || null;
+}
+
+export function answer(state, sessionId, qid, value) {
+  const id = String(sessionId), open = sessionOf(state, id), key = String(qid);
   if (!open || open.answers[key] || !open.qids.some(id => String(id) === key)) return state;
-  return { ...state, open: { ...open, answers: { ...open.answers, [key]: { value, pending: true } } } };
+  return { ...state, open: { ...state.open, [id]: { ...open, answers: { ...open.answers, [key]: { value, pending: true } } } } };
 }
 
-export function pending(state) {
-  if (!state.open) return [];
-  return Object.entries(state.open.answers).filter(([, entry]) => entry.pending).map(([qid, entry]) => ({ qid: Number(qid), value: entry.value }));
+export function pending(state, sessionId) {
+  const sessions = sessionId == null ? Object.values(state.open || {}) : [sessionOf(state, sessionId)].filter(Boolean);
+  const out = [];
+  for (const open of sessions) {
+    for (const [qid, entry] of Object.entries(open.answers || {})) {
+      if (entry.pending === true) out.push({ session: open.id, qid: Number(qid), value: entry.value });
+    }
+  }
+  return out;
 }
 
-export function mark(state, qid, reply, now) {
-  const open = state.open, key = String(qid), entry = open?.answers?.[key];
+export function mark(state, sessionId, qid, reply, now) {
+  const id = String(sessionId), open = sessionOf(state, id), key = String(qid), entry = open?.answers?.[key];
   if (!open || !entry || entry.pending !== true) return state;
   const session = open.unit == null ? null : open.id;
   if (session !== null && state.tries.some(row => String(row[0]) === key && row[5] === session)) return state;
   const tries = [...state.tries, [Number(qid), reply.unit_id, reply.right, reply.marks, now, session]].slice(-MAX_TRIES);
   const retries = record(state.retries, Number(qid), reply.right, istDay(now));
   const done = { value: entry.value, right: reply.right, answer: reply.answer, solution_html: reply.solution_html, marks: reply.marks, unit_id: reply.unit_id };
-  return { ...state, tries, retries, open: { ...open, answers: { ...open.answers, [key]: done } } };
+  return { ...state, tries, retries, open: { ...state.open, [id]: { ...open, answers: { ...open.answers, [key]: done } } } };
 }
 
-const valid = state => state && typeof state === 'object' && state.v === 1 && Array.isArray(state.tries)
-  && state.retries && typeof state.retries === 'object' && !Array.isArray(state.retries)
-  && (state.open === null || (state.open && typeof state.open === 'object' && Array.isArray(state.open.qids) && state.open.answers && typeof state.open.answers === 'object'))
-  && typeof state.goal === 'number';
+const finished = open => open.qids.every(id => { const entry = open.answers[String(id)]; return entry && entry.pending !== true; });
 
-const normalize = state => ({ ...state, tries: state.tries.slice(-MAX_TRIES) });
+export function resume(state, unit) {
+  const matching = Object.values(state.open || {}).filter(open => (unit == null ? open.unit == null : open.unit === unit));
+  for (let i = matching.length - 1; i >= 0; i--) if (!finished(matching[i])) return matching[i];
+  return null;
+}
+
+export function forget(state, sessionId, ids) {
+  const gone = new Set(ids.map(String));
+  if (!gone.size) return state;
+  const retries = { ...state.retries };
+  let changed = false;
+  for (const id of gone) if (Object.hasOwn(retries, id)) { delete retries[id]; changed = true; }
+  const id = String(sessionId), open = sessionOf(state, id);
+  let nextOpen = state.open;
+  if (open && (open.qids.some(qid => gone.has(String(qid))) || Object.keys(open.answers).some(qid => gone.has(qid)))) {
+    nextOpen = { ...state.open, [id]: {
+      ...open,
+      qids: open.qids.filter(qid => !gone.has(String(qid))),
+      answers: Object.fromEntries(Object.entries(open.answers).filter(([qid]) => !gone.has(qid))),
+    } };
+    changed = true;
+  }
+  return changed ? { ...state, retries, open: nextOpen } : state;
+}
+
+const plain = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const finite = value => typeof value === 'number' && Number.isFinite(value);
+const rowValid = row => Array.isArray(row) && row.length === 6 && finite(row[0]) && finite(row[1])
+  && typeof row[2] === 'boolean' && finite(row[3]) && finite(row[4]) && (row[5] === null || typeof row[5] === 'string');
+const retryValid = row => Array.isArray(row) && row.length === 3 && row.every(finite);
+const answerValid = entry => plain(entry) && typeof entry.value === 'string'
+  && (entry.pending === true || (typeof entry.right === 'boolean' && typeof entry.answer === 'string'
+    && typeof entry.solution_html === 'string' && finite(entry.marks) && finite(entry.unit_id)));
+const sessionValid = (key, open) => plain(open) && open.id === key && (open.unit === null || finite(open.unit))
+  && Array.isArray(open.qids) && open.qids.every(finite) && plain(open.answers);
+
+function normalize(state) {
+  const open = state.open || {};
+  const keys = Object.keys(open);
+  const recent = keys.length > MAX_OPEN ? Object.fromEntries(keys.slice(-MAX_OPEN).map(key => [key, open[key]])) : open;
+  return { ...state, tries: state.tries.slice(-MAX_TRIES), open: recent };
+}
+
+function clean(parsed) {
+  if (!plain(parsed) || parsed.v !== 1 || !Array.isArray(parsed.tries) || !plain(parsed.retries)
+    || !(parsed.open === null || plain(parsed.open)) || !finite(parsed.goal)) return { state: empty(), bad: true };
+  let bad = false;
+  const tries = parsed.tries.filter(row => { if (rowValid(row)) return true; bad = true; return false; });
+  const retries = {};
+  for (const [qid, row] of Object.entries(parsed.retries)) {
+    if (/^\d+$/.test(qid) && retryValid(row)) retries[qid] = row; else bad = true;
+  }
+  const open = {};
+  for (const [id, session] of Object.entries(parsed.open || {})) {
+    if (!sessionValid(id, session)) { bad = true; continue; }
+    const answers = {};
+    for (const [qid, entry] of Object.entries(session.answers)) {
+      if (/^\d+$/.test(qid) && answerValid(entry)) answers[qid] = entry; else bad = true;
+    }
+    open[id] = { ...session, answers };
+  }
+  return { state: normalize({ v: 1, tries, retries, open, goal: parsed.goal }), bad };
+}
 
 export function createStore(storage = globalThis.localStorage) {
   let state = empty(), kept = true, synced = true;
@@ -207,21 +281,36 @@ export function createStore(storage = globalThis.localStorage) {
     try {
       const raw = storage.getItem(KEY);
       if (raw == null) { state = empty(); synced = true; return true; }
-      const parsed = JSON.parse(raw);
-      if (!valid(parsed)) throw new Error();
-      state = normalize(parsed);
+      const { state: cleaned, bad } = clean(JSON.parse(raw));
+      state = cleaned;
+      if (bad) { kept = false; synced = false; return false; }
       synced = true;
       return true;
     } catch {
+      state = empty();
       kept = false;
       synced = false;
       return false;
     }
   }
 
+  function probe() {
+    if (!kept) return;
+    const slot = `${KEY}:probe`;
+    try {
+      storage.setItem(slot, '1');
+      storage.removeItem(slot);
+    } catch {
+      kept = false;
+      synced = false;
+    }
+  }
+
   function write(change) {
     if (synced) load();
-    state = normalize(change(state));
+    const next = change(state);
+    if (next === state) return state;
+    state = normalize(next);
     if (kept) {
       try {
         storage.setItem(KEY, JSON.stringify(state));
@@ -234,12 +323,14 @@ export function createStore(storage = globalThis.localStorage) {
   }
 
   load();
+  probe();
   return {
     state: () => state,
     read: () => { if (synced) load(); return state; },
     begin: (unit, qids, now, id) => write(current => begin(current, unit, qids, now, id)),
-    answer: (qid, value) => write(current => answer(current, qid, value)),
-    mark: (qid, reply, now) => write(current => mark(current, qid, reply, now)),
+    answer: (sessionId, qid, value) => write(current => answer(current, sessionId, qid, value)),
+    mark: (sessionId, qid, reply, now) => write(current => mark(current, sessionId, qid, reply, now)),
+    forget: (sessionId, ids) => write(current => forget(current, sessionId, ids)),
     clear: () => {
       state = empty();
       kept = true;

@@ -189,7 +189,7 @@ const blank = () => empty();
 
 test('the store has the one key and starts at version one with goal five', () => {
   assert.equal(KEY, 'whaleprep-guest');
-  assert.deepEqual(blank(), { v: 1, tries: [], retries: {}, open: null, goal: 5 });
+  assert.deepEqual(blank(), { v: 1, tries: [], retries: {}, open: {}, goal: 5 });
   assert.equal(NOTICE, 'This browser is not keeping your progress.');
 });
 
@@ -197,12 +197,12 @@ test('a session keeps its questions and answers across a reload', () => {
   const st = mem();
   const a = createStore(st);
   a.begin(1, [1, 2], 1000, 's');
-  a.answer(1, 'A');
-  a.mark(1, reply(true), 2000);
-  assert.deepEqual(JSON.parse(st.getItem(KEY)).open, { id: 's', unit: 1, qids: [1, 2], answers: { 1: { value: 'A', right: true, answer: 'A', solution_html: '<p>FIXTURE-SOLUTION 1</p>', marks: 4, unit_id: 1 } } });
+  a.answer('s', 1, 'A');
+  a.mark('s', 1, reply(true), 2000);
+  assert.deepEqual(JSON.parse(st.getItem(KEY)).open.s, { id: 's', unit: 1, qids: [1, 2], answers: { 1: { value: 'A', right: true, answer: 'A', solution_html: '<p>FIXTURE-SOLUTION 1</p>', marks: 4, unit_id: 1 } } });
   const b = createStore(st);
-  assert.deepEqual(b.state().open.qids, [1, 2]);
-  assert.equal(b.state().open.answers[1].right, true);
+  assert.deepEqual(b.state().open.s.qids, [1, 2]);
+  assert.equal(b.state().open.s.answers[1].right, true);
   assert.deepEqual(b.state().tries, [[1, 1, true, 4, 2000, 's']]);
   assert.deepEqual(b.state().retries, {});
 });
@@ -211,12 +211,12 @@ test('a failed answer can be sent again and is counted once', () => {
   const st = mem();
   const a = createStore(st), day10 = 10 * DAY;
   a.begin(1, [1], 1000, 's');
-  a.answer(1, 'B');
-  assert.deepEqual(pending(a.state()), [{ qid: 1, value: 'B' }]);
+  a.answer('s', 1, 'B');
+  assert.deepEqual(pending(a.state()), [{ session: 's', qid: 1, value: 'B' }]);
   const b = createStore(st);
-  assert.deepEqual(pending(b.state()), [{ qid: 1, value: 'B' }], 'pending survives a reload');
-  b.mark(1, reply(false), day10);
-  b.mark(1, reply(false), day10 + 1000);
+  assert.deepEqual(pending(b.state()), [{ session: 's', qid: 1, value: 'B' }], 'pending survives a reload');
+  b.mark('s', 1, reply(false), day10);
+  b.mark('s', 1, reply(false), day10 + 1000);
   const c = createStore(st);
   assert.equal(c.state().tries.length, 1);
   assert.deepEqual(c.state().retries, { 1: [0, 11, 10] });
@@ -227,18 +227,18 @@ test('a retry session goes into the device and updates the mistake list', () => 
   const st = mem();
   const a = createStore(st);
   a.begin(null, [7], 1000, 'r');
-  a.answer(7, 'A');
-  a.mark(7, reply(true, 4, 4), ist('2026-12-23T12:00'));
+  a.answer('r', 7, 'A');
+  a.mark('r', 7, reply(true, 4, 4), ist('2026-12-23T12:00'));
   assert.deepEqual(a.state().tries, [[7, 4, true, 4, ist('2026-12-23T12:00'), null]]);
   assert.deepEqual(a.state().retries, {});
 });
 
 test('only the latest five thousand tries are kept', () => {
   const st = mem();
-  st.setItem(KEY, JSON.stringify({ v: 1, tries: Array.from({ length: 5000 }, (_, i) => [i + 1, 1, true, 4, i, 'old']), retries: {}, open: { id: 's', unit: 1, qids: [7], answers: {} }, goal: 5 }));
+  st.setItem(KEY, JSON.stringify({ v: 1, tries: Array.from({ length: 5000 }, (_, i) => [i + 1, 1, true, 4, i, 'old']), retries: {}, open: { s: { id: 's', unit: 1, qids: [7], answers: {} } }, goal: 5 }));
   const a = createStore(st);
-  a.answer(7, 'A');
-  a.mark(7, reply(true), 9000);
+  a.answer('s', 7, 'A');
+  a.mark('s', 7, reply(true), 9000);
   const tries = JSON.parse(st.getItem(KEY)).tries;
   assert.equal(tries.length, 5000);
   assert.equal(tries[0][0], 2);
@@ -249,11 +249,11 @@ test('two tabs read the store again before each write', () => {
   const st = mem();
   const a = createStore(st), b = createStore(st);
   a.begin(1, [1, 2], 1000, 's');
-  b.answer(2, 'B');
-  a.answer(1, 'A');
-  assert.deepEqual(Object.keys(JSON.parse(st.getItem(KEY)).open.answers).sort(), ['1', '2']);
-  a.mark(1, reply(true), 2000);
-  b.mark(2, reply(false), 2000);
+  b.answer('s', 2, 'B');
+  a.answer('s', 1, 'A');
+  assert.deepEqual(Object.keys(JSON.parse(st.getItem(KEY)).open.s.answers).sort(), ['1', '2']);
+  a.mark('s', 1, reply(true), 2000);
+  b.mark('s', 2, reply(false), 2000);
   const tries = JSON.parse(st.getItem(KEY)).tries;
   assert.deepEqual(tries.map(row => row[0]), [1, 2]);
 });
@@ -265,10 +265,10 @@ test('corrupt storage says so and practice still works', () => {
   assert.equal(a.kept(), false);
   assert.equal(a.notice(), NOTICE);
   a.begin(1, [1], 1000, 's');
-  a.answer(1, 'A');
-  a.mark(1, reply(true), 2000);
+  a.answer('s', 1, 'A');
+  a.mark('s', 1, reply(true), 2000);
   assert.equal(a.state().tries.length, 1);
-  assert.equal(a.state().open.answers[1].right, true);
+  assert.equal(a.state().open.s.answers[1].right, true);
   assert.equal(st.getItem(KEY), '{broken');
 });
 
@@ -278,10 +278,10 @@ test('full storage says so and practice still works', () => {
   st.setItem = () => { throw new Error('full'); };
   const a = createStore(st);
   a.begin(1, [1, 2], 1000, 's');
-  a.answer(1, 'A');
-  a.mark(1, reply(true), 2000);
-  a.answer(2, 'B');
-  a.mark(2, reply(false), 3000);
+  a.answer('s', 1, 'A');
+  a.mark('s', 1, reply(true), 2000);
+  a.answer('s', 2, 'B');
+  a.mark('s', 2, reply(false), 3000);
   assert.equal(a.kept(), false);
   assert.equal(a.notice(), NOTICE);
   assert.equal(a.state().tries.length, 2);
@@ -295,8 +295,8 @@ test('blocked storage says so and practice still works', () => {
   assert.equal(a.kept(), false);
   assert.equal(a.notice(), NOTICE);
   a.begin(1, [1], 1000, 's');
-  a.answer(1, 'A');
-  a.mark(1, reply(true), 2000);
+  a.answer('s', 1, 'A');
+  a.mark('s', 1, reply(true), 2000);
   assert.equal(a.state().tries.length, 1);
 });
 
@@ -304,8 +304,8 @@ test('delete my progress clears the device', () => {
   const st = mem();
   const a = createStore(st);
   a.begin(1, [1], 1000, 's');
-  a.answer(1, 'A');
-  a.mark(1, reply(true), 2000);
+  a.answer('s', 1, 'A');
+  a.mark('s', 1, reply(true), 2000);
   a.clear();
   assert.equal(st.has(KEY), false);
   assert.deepEqual(a.state(), blank());
@@ -315,7 +315,7 @@ test('delete my progress clears the device', () => {
 test('mark keeps the latest five thousand tries', () => {
   const tries = Array.from({ length: 5000 }, (_, i) => t(1, true, i, `old${i}`, 1));
   const state = { ...begin(empty(), 1, [1], 5001, 's'), tries };
-  const next = mark(answer(state, 1, 'A'), 1, reply(true), 9000);
+  const next = mark(answer(state, 's', 1, 'A'), 's', 1, reply(true), 9000);
   assert.equal(next.tries.length, 5000);
   assert.equal(next.tries[0][4], 1);
   assert.deepEqual(next.tries.at(-1), [1, 1, true, 4, 9000, 's']);

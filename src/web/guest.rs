@@ -10,7 +10,7 @@ use sqlx::types::Json as SqlJson;
 
 use crate::Ctx;
 use crate::auth::Viewer;
-use crate::bank::{held, rich, units};
+use crate::bank::{Question, held, rich, units};
 use crate::error::{Checked, Error};
 use crate::practice::{Asked, mark_answer};
 use crate::web::{Page, Subject, by_subject};
@@ -200,7 +200,15 @@ struct Marked {
 }
 
 async fn mark(State(ctx): State<Ctx>, Checked(Json(body)): Checked<Json<Given>>) -> Result<Json<Marked>, Error> {
-    let question = held(&ctx.db, &[body.qid]).await?.pop().ok_or(Error::NotFound)?;
+    let question: Option<Question> = sqlx::query_as(
+        "SELECT q.id, u.id AS unit_id, u.name AS unit, u.subject, q.kind, q.stem, q.options, q.answer, q.solution, q.difficulty, q.year
+         FROM bank.questions q JOIN bank.topics t ON t.id=q.topic_id JOIN bank.units u ON u.id=t.unit_id
+         WHERE q.id=? AND q.in_syllabus=1 AND q.answer IS NOT NULL",
+    )
+    .bind(body.qid)
+    .fetch_optional(&ctx.db)
+    .await?;
+    let question = question.ok_or(Error::NotFound)?;
     let answer = question.answer.clone().ok_or(Error::NotFound)?;
     let (right, marks) = mark_answer(&question, &body.value)?;
     Ok(Json(Marked { right, answer, solution_html: rich(&question.solution, &ctx.figures), marks, unit_id: question.unit_id }))

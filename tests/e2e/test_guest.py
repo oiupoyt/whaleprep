@@ -1,5 +1,6 @@
 """Practice without an account. Needs WHALEPREP_BIN."""
 import re
+import sqlite3
 from datetime import datetime, timedelta
 
 import pytest
@@ -65,6 +66,13 @@ class Guest:
 
     def state(self):
         return self.page.evaluate(f"JSON.parse(localStorage.getItem('{KEY}'))")
+
+    def other(self):
+        page = self.context.new_page()
+        page.set_default_timeout(10_000)
+        page.on("pageerror", lambda e: self.problems.append(str(e)))
+        page.on("console", lambda m: self.problems.append(m.text) if m.type == "error" and "Failed to load resource" not in m.text else None)
+        return page
 
     def sideways(self):
         return self.page.evaluate("document.documentElement.scrollWidth - innerWidth")
@@ -178,7 +186,7 @@ def test_a_failed_answer_is_sent_again_once(guest):
     g.page.click(".opt[data-value=B]")
     expect(g.page.locator("[data-trouble]")).to_contain_text("Could not reach WhalePrep")
     state = g.state()
-    assert state["tries"] == [] and state["open"]["answers"]["1"]["pending"] is True
+    assert state["tries"] == [] and any(open["answers"]["1"]["pending"] is True for open in state["open"].values())
     g.page.unroute("**/api/guest/mark")
     g.page.locator("[data-trouble] button").click()
     g.page.wait_for_selector("[data-feedback]")
@@ -202,6 +210,7 @@ def test_blocked_storage_still_practises_with_a_notice(guest):
 def test_full_storage_still_practises_with_a_notice(guest):
     g = guest(init="Storage.prototype.setItem = function () { throw new DOMException('full', 'QuotaExceededError'); };")
     g.go("/guest")
+    expect(g.page.locator("[data-store-notice]")).to_have_text("This browser is not keeping your progress.")
     g.page.get_by_role("link", name="Start 10 questions").click()
     g.page.wait_for_selector(".q")
     g.answer(right=True)
@@ -220,6 +229,16 @@ def test_corrupt_storage_still_practises_with_a_notice(guest):
     g.page.wait_for_selector(".q")
     g.answer(right=True)
     expect(g.page.locator("[data-feedback]")).to_contain_text("Correct.")
+
+
+def test_corrupt_rows_still_show_the_map_with_a_notice(guest):
+    g = guest()
+    g.go("/guest")
+    g.page.evaluate(f"localStorage.setItem('{KEY}', JSON.stringify({{v:1,tries:[null],retries:{{'1':null}},open:{{}},goal:5}}))")
+    g.page.reload()
+    expect(g.page.locator("[data-store-notice]")).to_have_text("This browser is not keeping your progress.")
+    expect(g.page.locator("[data-stop]")).to_have_text("Next stop: Unit 1")
+    expect(g.page.locator("[data-mistakes]")).to_contain_text("Nothing to retry today")
 
 
 def test_delete_progress_asks_once(guest):
@@ -322,3 +341,73 @@ def test_guest_pages_fit_and_read(guest, width, theme):
     g.page.wait_for_selector(".opt")
     g.page.wait_for_timeout(150)
     assert g.sideways() <= 0 and g.page.evaluate(CHECKS) == []
+
+
+def answer_on(page, right=True):
+    box = page.locator(".q-number input")
+    if box.count():
+        box.fill("2.48" if right else "7")
+        page.get_by_role("button", name="Check answer").click()
+    else:
+        page.click(f".opt[data-value={'B' if right else 'A'}]")
+    page.wait_for_selector("[data-feedback]")
+
+
+def test_two_tabs_on_different_chapters_keep_their_answers(guest):
+    g = guest()
+    g.start(1)
+    g.answer(right=True)
+    g.next()
+    other = g.other()
+    other.goto(g.server.origin + "/guest/practice?unit=2")
+    other.wait_for_selector(".q")
+    answer_on(other, right=True)
+    other.locator("[data-do=next]").click()
+    assert len(g.state()["open"]) == 2
+    g.answer(right=True)
+    g.next()
+    state = g.state()
+    assert len(state["tries"]) == 3
+    assert len({row[5] for row in state["tries"]}) == 2
+    expect(g.page.locator("[data-at]")).to_have_text("3 of 10")
+    g.page.reload()
+    g.page.wait_for_selector(".q")
+    expect(g.page.locator("[data-at]")).to_have_text("3 of 10")
+    assert len(g.state()["open"]) == 2
+
+
+def test_delete_in_another_tab_is_not_undone(guest):
+    g = guest()
+    g.start()
+    g.answer(right=True)
+    g.next()
+    other = g.other()
+    other.goto(g.server.origin + "/guest")
+    other.wait_for_selector("#sea[data-settled]")
+    other.get_by_role("button", name="Delete my progress").click()
+    other.locator("#delete-progress [data-confirm]").click()
+    expect(other.locator("#delete-progress")).to_be_hidden()
+    assert other.evaluate(f"localStorage.getItem('{KEY}')") is None
+    box = g.page.locator(".q-number input")
+    if box.count():
+        box.fill("7")
+        g.page.get_by_role("button", name="Check answer").click()
+    else:
+        g.page.click(".opt[data-value=A]")
+    expect(g.page.locator("[data-trouble]")).to_contain_text("deleted in another tab")
+    assert g.page.locator("[data-feedback]").count() == 0
+    assert g.state() is None
+
+
+def test_a_retry_drops_questions_no_longer_in_practice(guest):
+    g = guest()
+    g.go("/guest")
+    g.page.evaluate(f"localStorage.setItem('{KEY}', JSON.stringify({{v:1,tries:[],retries:{{'1':[0,0,0],'2':[0,0,0]}},open:{{}},goal:5}}))")
+    bank = sqlite3.connect(g.server.bank_file)
+    bank.execute("UPDATE questions SET in_syllabus=0 WHERE id=1")
+    bank.commit()
+    bank.close()
+    g.go("/guest/practice?retry")
+    g.page.wait_for_selector(".q")
+    state = g.state()
+    assert "1" not in state["retries"] and "2" in state["retries"]

@@ -271,6 +271,31 @@ async fn visitor_links_to_guest_practice() {
 }
 
 #[tokio::test]
+async fn marking_a_question_out_of_practice_is_not_found() {
+    let t = spawn().await;
+    t.edit_bank("UPDATE questions SET in_syllabus=0 WHERE id=1; UPDATE questions SET answer=NULL WHERE id=2").await;
+    for qid in [1, 2] {
+        let r = mark(&t, qid, "A").await;
+        quiet(&r);
+        assert_eq!(r.status(), 404, "{qid}");
+        assert_eq!(r.json::<Value>().await.unwrap()["code"], "not_found");
+    }
+}
+
+#[tokio::test]
+async fn guest_error_pages_are_not_counted_and_show_guest_tabs() {
+    let t = common::spawn_with(|cfg| cfg.stats_origin = Some("https://stats.example".into())).await;
+    let r = t.get("/guest/practice?unit=999").await;
+    quiet(&r);
+    assert_eq!(r.status(), 404);
+    let page = r.text().await.unwrap();
+    assert!(!page.contains("count.js"), "{page}");
+    for name in ["Voyage", "Practice", "Papers", "Sign in"] {
+        assert!(page.contains(&format!(">{name}<")), "{page} lacks {name}");
+    }
+}
+
+#[tokio::test]
 async fn guest_pages_are_not_counted_and_signed_in_students_go_home() {
     let t = common::spawn_with(|cfg| cfg.stats_origin = Some("https://stats.example".into())).await;
     for path in ["/guest", "/guest/practice", "/guest/practice?unit=1", "/guest/practice?retry", "/guest/papers"] {

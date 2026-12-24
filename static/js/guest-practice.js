@@ -2,7 +2,7 @@
 import { runPractice } from './practice.js';
 import { make } from './question.js';
 import { postJson as post } from './post.js';
-import { createStore, choose, dueIds, pending, islands, current, inDays, istDay } from './guest-store.js';
+import { createStore, choose, dueIds, pending, resume, islands, current, inDays, istDay } from './guest-store.js';
 
 const $ = sel => document.querySelector(sel);
 const data = JSON.parse($('#guest-data').textContent), units = data.units;
@@ -26,16 +26,16 @@ function problem(title, words, ...links) {
   $('h1', box).focus();
 }
 
-async function mark(qid, value) {
+async function mark(session, qid, value) {
   const reply = await post('/api/guest/mark', { qid, value });
-  if (reply.status === 200 && reply.body) store.mark(qid, reply.body, Date.now());
+  if (reply.status === 200 && reply.body) store.mark(session, qid, reply.body, Date.now());
   drawNotice();
   return reply;
 }
 
 async function flush() {
-  for (const { qid, value } of pending(store.read())) {
-    try { await mark(qid, value); } catch { /* it stays pending */ }
+  for (const { session, qid, value } of pending(store.read())) {
+    try { await mark(session, qid, value); } catch { /* it stays pending */ }
   }
 }
 
@@ -46,17 +46,22 @@ function saveBaseline(state) {
   } catch { /* the map just will not animate */ }
 }
 
+const GONE = 'Your progress was deleted in another tab.';
+
 function sinkFor(session) {
   return {
     async answer(q, value) {
-      store.answer(q.id, value);
+      if (!store.read().open?.[session.id]) return { status: 409, body: { error: GONE } };
+      store.answer(session.id, q.id, value);
       drawNotice();
       const reply = await post('/api/guest/mark', { qid: q.id, value });
       if (reply.status !== 200 || !reply.body) return reply;
       const now = Date.now();
-      store.mark(q.id, reply.body, now);
+      store.mark(session.id, q.id, reply.body, now);
       drawNotice();
-      const state = store.read(), row = state.retries[String(q.id)];
+      const state = store.read(), mine = state.open?.[session.id], entry = mine?.answers?.[String(q.id)];
+      if (!mine || !entry || entry.pending === true) return { status: 409, body: { error: GONE } };
+      const row = state.retries[String(q.id)];
       const body = { ...reply.body, back_on: row ? inDays(row[1] - istDay(now)) : null };
       if (session.unit_id != null) body.stage = islands(units, state.tries).find(o => o.unit_id === session.unit_id)?.stage ?? 0;
       return { status: 200, body };
@@ -70,10 +75,7 @@ async function start() {
   await flush();
   let state = store.read();
   const retry = data.retry, wanted = data.unit;
-  const open = state.open;
-  const same = open && (retry ? open.unit == null : open.unit === wanted);
-  const complete = same && open.qids.every(id => { const a = open.answers[String(id)]; return a && !a.pending; });
-  let session = same && !complete ? open : null;
+  let session = resume(state, retry ? null : wanted);
   if (!session) {
     let ids;
     if (retry) ids = dueIds(state.retries, Date.now(), 10);
@@ -88,14 +90,24 @@ async function start() {
       return problem('No questions here yet.', 'Try another chapter.', ['/guest/practice', 'Pick a chapter', 'btn btn-main']);
     }
     saveBaseline(state);
-    store.begin(retry ? null : wanted, ids, Date.now());
+    const now = Date.now(), id = `${now}-${Math.random().toString(36).slice(2, 8)}`;
+    store.begin(retry ? null : wanted, ids, now, id);
     drawNotice();
-    session = store.state().open;
+    session = store.state().open[id];
   }
   let reply;
   try { reply = await fetch(`/api/guest/questions?ids=${session.qids.join(',')}`, { cache: 'no-store' }); } catch { reply = null; }
   if (!reply?.ok) return problem('Could not load these questions.', 'Check your connection and try again.', ['', 'Try again'], ['/guest/practice', 'Pick a chapter']);
   const questions = await reply.json();
+  if (retry) {
+    const got = new Set(questions.map(q => String(q.id)));
+    const missing = session.qids.filter(id => !got.has(String(id)));
+    if (missing.length) {
+      store.forget(session.id, missing);
+      drawNotice();
+      session = store.state().open?.[session.id] ?? { ...session, qids: [], answers: {} };
+    }
+  }
   if (!questions.length) return problem('No questions here yet.', 'Try another chapter.', ['/guest/practice', 'Pick a chapter', 'btn btn-main']);
   state = store.read();
   const now = Date.now(), answers = {};
