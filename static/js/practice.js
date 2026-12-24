@@ -5,6 +5,8 @@ import { postJson as post } from './post.js';
 
 const $ = (sel, from = document) => from.querySelector(sel);
 const readData = doc => JSON.parse($('#practice-data', doc).textContent);
+// How long an answer may take before the student is told and can move on without waiting.
+const PATIENCE = 2500;
 const REASONS = [['concept', 'Did not know it'], ['calculation', 'Calculation slip'], ['misread', 'Misread it'], ['time', 'Ran out of time'], ['guess', 'Guessed']];
 
 export function runPractice(data, sink) {
@@ -13,36 +15,57 @@ export function runPractice(data, sink) {
   const signIn = `/sign-in?next=${encodeURIComponent(location.pathname)}`;
   const done = q => answers.has(String(q.id));
 
-  let at = 0, card = null, shownAt = 0, sending = false;
+  let at = 0, card = null, shownAt = 0;
+  const sending = new Map(); // question id to the answer on its way
+  const slow = new Set(); // those that take too long to wait for
   const skipped = new Set();
 
   // ---- Answering ----
 
   function trouble(...content) {
     $('[data-trouble]', card)?.remove();
-    if (content.length) card.append(make('p', { className: 'notice bad', role: 'alert', 'data-trouble': '' }, ...content));
+    if (!content.length) return;
+    const box = make('p', { className: 'notice bad', role: 'alert', 'data-trouble': '' }, ...content);
+    card.append(box);
+    box.scrollIntoView({ block: 'nearest' }); // on a phone it would be below the screen
   }
 
-  async function answer(value) {
-    const q = questions[at], mine = card;
-    if (sending || done(q) || isHidden(slot)) return;
-    sending = true;
+  function answer(value) {
+    const q = questions[at];
+    if (sending.has(q.id) || done(q) || isHidden(slot)) return;
+    const going = send(q, value).finally(() => { if (sending.get(q.id) === going) sending.delete(q.id); });
+    sending.set(q.id, going);
+    drawNext();
+  }
+
+  async function send(q, value) {
+    const mine = card;
     trouble();
     for (const b of card.querySelectorAll('.opt')) b.setAttribute('aria-pressed', b.dataset.value === value);
+    const late = setTimeout(() => {
+      slow.add(q.id);
+      if (mine !== card) return;
+      trouble('Your connection is slow. This answer is still being marked, and you can go on meanwhile.');
+      $('[data-trouble]', card).classList.remove('bad'); // nothing is wrong yet
+      drawNext();
+    }, PATIENCE);
     let reply;
     try {
       reply = await sink.answer(q, value, Math.round(performance.now() - shownAt));
     } catch { reply = { status: 0 }; }
-    sending = false;
+    clearTimeout(late);
+    slow.delete(q.id);
+    sending.delete(q.id);
     if (reply.status === 200 && reply.body) {
       answers.set(String(q.id), { value, ...reply.body });
       skipped.delete(q.id);
       if (reply.body.stage != null) data.stage = reply.body.stage;
       drawBar();
-      if (mine === card) await feedback(q, true);
+      if (mine === card) { trouble(); await feedback(q, true); }
       return;
     }
     if (mine !== card) return;
+    drawNext();
     if (reply.status === 401) return trouble(make('b', {}, 'You have been signed out. '), make('a', { href: signIn }, 'Sign in again'), ' to carry on from this question.');
     const again = make('button', { type: 'button', className: 'btn' }, 'Try again');
     again.addEventListener('click', () => answer(value));
@@ -100,7 +123,7 @@ export function runPractice(data, sink) {
     const name = `name-${q.id}`;
     const c = make('article', { className: 'q', 'data-card': '' }, make('h1', { className: 'q-name', id: name, tabIndex: -1 }, `Question ${i + 1}, ${q.unit}`), rich(q.stem, 'q-stem'));
     if (q.kind === 'mcq') { c.append(optionButtons(q.options, name, answer), ...figureCredit(q), make('p', { className: 'q-keys' }, singleKeys() ? 'Keyboard: A to D picks an answer, Enter moves on.' : 'Keyboard: Enter moves on once you have answered.')); return c; }
-    const box = numberBox(q.id, () => { help.textContent = ''; help.classList.remove('wrong'); }), input = $('input', box), help = $('small', box);
+    const box = numberBox(q.id, () => { help.textContent = ''; help.classList.remove('wrong'); if (questions[at] === q) drawNext(); }), input = $('input', box), help = $('small', box);
     const check = make('button', { type: 'button', className: 'btn btn-solid', 'data-check': '' }, 'Check answer');
     const go = () => {
       const { value, problem } = readNumber(input.value);
@@ -113,11 +136,13 @@ export function runPractice(data, sink) {
     return c;
   }
 
-  const nextOpen = from => questions.findIndex((q, i) => i > from && !done(q));
+  const nextOpen = from => questions.findIndex((q, i) => i > from && !done(q) && !sending.has(q.id));
+  const typed = () => Boolean($('.q-number input:enabled', card)?.value.trim());
   function drawNext() {
-    const answered = done(questions[at]), last = nextOpen(at) < 0;
-    nextButton.textContent = last && answered ? 'Finish' : answered ? 'Next question' : 'Skip';
-    nextButton.classList.toggle('btn-solid', answered);
+    const q = questions[at], answered = done(q) || slow.has(q.id), marking = sending.has(q.id) && !answered, last = nextOpen(at) < 0;
+    nextButton.textContent = marking ? 'Marking' : last && answered ? 'Finish' : answered ? 'Next question' : typed() ? 'Check' : 'Skip';
+    nextButton.classList.toggle('btn-solid', answered || (!marking && typed()));
+    nextButton.setAttribute('aria-disabled', marking);
   }
   function drawBar() {
     $('[data-at]').textContent = `${at + 1} of ${questions.length}`;
@@ -151,11 +176,24 @@ export function runPractice(data, sink) {
   }
 
   function next() {
-    if (sending || isHidden(slot)) return;
     const q = questions[at];
+    if (isHidden(slot) || (sending.has(q.id) && !slow.has(q.id))) return;
+    // A typed number is an answer, not something to skip.
+    if (!done(q) && !sending.has(q.id) && typed()) return $('[data-check]', card).click();
     if (!done(q)) skipped.add(q.id);
     const i = nextOpen(at);
-    if (i < 0) summary(); else open(i);
+    if (i < 0) finish(); else open(i);
+  }
+
+  // The score needs the answers that are still on their way. Each gives up by itself after a while.
+  async function finish() {
+    if (sending.size) {
+      card = null;
+      nextButton.setAttribute('aria-disabled', 'true');
+      slot.replaceChildren(make('p', { className: 'notice', role: 'status' }, 'Marking your last answers.'));
+      await Promise.allSettled([...sending.values()]);
+    }
+    summary();
   }
 
   // The chapter's island as it was before this session, and as it is now. Its drawing is only fetched for the end.
@@ -241,7 +279,7 @@ export function runPractice(data, sink) {
   });
   setInterval(() => { if (clockOn) drawClock(); }, 1000);
 
-  nextButton.addEventListener('click', next);
+  nextButton.addEventListener('click', () => { if (card) next(); });
   document.addEventListener('keydown', e => {
     if (e.ctrlKey || e.altKey || e.metaKey || !card || isHidden(slot)) return;
     // Enter on a reason already given moves on, like Enter anywhere else.
@@ -263,7 +301,7 @@ export function memberSink(data) {
       let reply = await post(`/api/practice/${data.id}/answer`, { qid: q.id, value, ms });
       // Already marked: an earlier reply was lost, or another tab answered. The page knows the result.
       if (reply.status === 409) {
-        const page = readData(new DOMParser().parseFromString(await (await fetch(location.pathname, { cache: 'no-store' })).text(), 'text/html')), fresh = page.answers[q.id];
+        const page = readData(new DOMParser().parseFromString(await (await fetch(location.pathname, { cache: 'no-store', signal: AbortSignal.timeout?.(10_000) })).text(), 'text/html')), fresh = page.answers[q.id];
         if (fresh) reply = { status: 200, body: { ...fresh, stage: page.stage } };
       }
       return reply;

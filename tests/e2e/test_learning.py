@@ -400,3 +400,73 @@ def test_remaining_maths_fonts_are_there_before_they_are_needed(student):
     there = student.page.evaluate("[...document.fonts].filter(f => f.status === 'loaded').map(f => f.family.replace(/\"/g, '') + ' ' + f.weight)")
     for font in ("KaTeX_Size3 400", "KaTeX_Size4 400", "KaTeX_AMS 400", "KaTeX_Main 700", "KaTeX_Caligraphic 400"): assert font in there, there
     student.page.context.set_offline(False)
+
+
+# ---- Slow and broken connections: a picked answer must never leave the student stuck at "Skip" ----
+
+ANSWER = re.compile(r"/api/practice/[^/]+/answer")
+
+
+def hold_answers(page):
+    """Keeps every answer waiting until the returned function lets them through."""
+    held = []
+    page.route(ANSWER, lambda r: held.append(r))
+    def release():
+        while held: held.pop(0).continue_()
+        page.unroute(ANSWER)
+    return release
+
+
+def test_a_slow_answer_says_so_and_lets_the_student_move_on(student):
+    student.start_with_options()
+    page, button = student.page, student.page.locator("[data-do=next]")
+    where = page.locator("[data-at]").inner_text()
+    release = hold_answers(page)
+    page.locator(".opt").first.click()
+    expect(button).to_have_text("Marking")
+    expect(page.get_by_text("Your connection is slow")).to_be_in_viewport(timeout=5000)
+    expect(button).to_have_text("Next question")
+    button.click()
+    expect(page.locator("[data-at]")).not_to_have_text(where)
+    release()
+    expect(page.locator("[data-bar]")).to_have_js_property("value", 1)  # marked after all
+
+
+def test_a_failed_answer_shows_its_message_on_a_small_screen(student):
+    student.page.set_viewport_size({"width": 360, "height": 560})
+    student.start_with_options()
+    student.page.route(ANSWER, lambda r: r.abort())
+    student.page.locator(".opt").first.click()
+    expect(student.page.get_by_role("button", name="Try again")).to_be_in_viewport(ratio=1)
+    expect(student.page.locator("[data-do=next]")).to_have_text("Skip")
+    student.page.unroute(ANSWER)
+    student.page.get_by_role("button", name="Try again").click()
+    student.page.wait_for_selector("[data-feedback]")
+
+
+def test_the_end_waits_for_answers_still_on_their_way(student):
+    student.start_with_options()
+    page = student.page
+    release = hold_answers(page)
+    page.locator(".opt").first.click()
+    expect(page.locator("[data-do=next]")).to_have_text("Next question", timeout=5000)
+    for _ in range(12):
+        if page.get_by_text("Marking your last answers").count(): break
+        page.locator("[data-do=next]").click(); page.wait_for_timeout(120)
+    expect(page.get_by_text("Marking your last answers")).to_be_visible()
+    release()
+    expect(page.get_by_role("heading", name=re.compile(r"of 1\b|of 10"))).to_be_visible()
+
+
+def test_a_typed_number_is_checked_not_skipped(student):
+    page = student.page
+    for _ in range(30):
+        student.start()
+        while not page.locator(".q-number input").count() and page.locator("[data-do=next]").is_visible() and page.locator("[data-card]").count(): student.next(); page.wait_for_timeout(50)
+        if page.locator(".q-number input").count(): break
+    button = page.locator("[data-do=next]")
+    page.locator(".q-number input").fill("7")
+    expect(button).to_have_text("Check")
+    button.click()
+    page.wait_for_selector("[data-feedback]")
+    page.wait_for_timeout(100)

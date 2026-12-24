@@ -182,7 +182,7 @@ function sessionOf(state, id) {
 
 export function answer(state, sessionId, qid, value) {
   const id = String(sessionId), open = sessionOf(state, id), key = String(qid);
-  if (!open || open.answers[key] || !open.qids.some(id => String(id) === key)) return state;
+  if (!open || (open.answers[key] && open.answers[key].pending !== true) || !open.qids.some(id => String(id) === key)) return state;
   return { ...state, open: { ...state.open, [id]: { ...open, answers: { ...open.answers, [key]: { value, pending: true } } } } };
 }
 
