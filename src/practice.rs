@@ -4,7 +4,7 @@ use serde::Serialize;
 use sqlx::types::Json;
 
 use crate::App;
-use crate::bank::{Kind, has_maths, held, is_possible, is_right, rich};
+use crate::bank::{Kind, Question, has_maths, held, is_possible, is_right, rich};
 use crate::error::Error;
 use crate::marking::CURRENT;
 use crate::progress::{in_days, next, record, unit_stage};
@@ -92,6 +92,24 @@ fn unit_of(source: &str) -> Option<i64> {
     source.strip_prefix("unit:")?.parse().ok()
 }
 
+/// Checks an answer and says whether it is right and what it scores.
+pub(crate) fn mark_answer(question: &Question, value: &str) -> Result<(bool, i64), Error> {
+    let answer = question.answer.as_deref().ok_or(Error::NotFound)?;
+    if value.is_empty() || !is_possible(question.kind, value) {
+        return Err(Error::BadInput(match question.kind {
+            Kind::Mcq => "Pick one of the four answers.".into(),
+            Kind::Num => "Enter a number, such as 12 or 3.5.".into(),
+        }));
+    }
+    let right = is_right(question.kind, answer, value);
+    let marks = match (right, question.kind) {
+        (true, _) => CURRENT.right,
+        (false, Kind::Mcq) => CURRENT.wrong,
+        (false, Kind::Num) => CURRENT.num_wrong,
+    };
+    Ok((right, i64::from(marks)))
+}
+
 /// Marks one answer for good.
 pub async fn answer(app: &App, user: &str, practice: &str, qid: i64, value: &str, ms: i64) -> Result<Marked, Error> {
     let now = app.clock.now();
@@ -102,24 +120,12 @@ pub async fn answer(app: &App, user: &str, practice: &str, qid: i64, value: &str
         return Err(Error::NotFound);
     }
     let question = held(&mut *tx, &[qid]).await?.pop().ok_or(Error::NotFound)?;
-    let correct = question.answer.ok_or(Error::NotFound)?;
-    if value.is_empty() || !is_possible(question.kind, value) {
-        return Err(Error::BadInput(match question.kind {
-            Kind::Mcq => "Pick one of the four answers.".into(),
-            Kind::Num => "Enter a number, such as 12 or 3.5.".into(),
-        }));
-    }
+    let correct = question.answer.clone().ok_or(Error::NotFound)?;
+    let (right, marks) = mark_answer(&question, value)?;
     let answered: i64 = sqlx::query_scalar("SELECT count(*) FROM tries WHERE practice_id=? AND qid=?").bind(practice).bind(qid).fetch_one(&mut *tx).await?;
     if answered > 0 {
         return Err(Error::Answered);
     }
-
-    let right = is_right(question.kind, &correct, value);
-    let marks = match (right, question.kind) {
-        (true, _) => CURRENT.right,
-        (false, Kind::Mcq) => CURRENT.wrong,
-        (false, Kind::Num) => CURRENT.num_wrong,
-    };
     let try_id = sqlx::query_scalar("INSERT INTO tries(user_id,qid,unit_id,value,is_right,marks,ms,at,practice_id) VALUES(?,?,?,?,?,?,?,?,?) RETURNING id")
         .bind(user)
         .bind(qid)

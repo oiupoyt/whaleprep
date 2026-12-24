@@ -1,5 +1,6 @@
 mod account;
 pub(crate) mod front;
+mod guest;
 mod practice;
 mod results;
 mod voyage;
@@ -60,6 +61,7 @@ pub fn app(ctx: Ctx) -> Router {
         .merge(papers::routes())
         .merge(voyage::routes())
         .merge(practice::routes())
+        .merge(guest::routes())
         .merge(results::routes())
         .merge(account::routes())
         .route("/static/{*name}", get(asset))
