@@ -292,6 +292,7 @@ const actions = {
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-do]');
+  if (b && isHidden(body) && ['mark', 'clear', 'back', 'next'].includes(b.dataset.do)) return;
   if (b && (b.dataset.do === 'send' || b.getAttribute('aria-disabled') !== 'true')) actions[b.dataset.do](b);
 });
 document.addEventListener('keydown', e => {

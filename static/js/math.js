@@ -38,6 +38,7 @@ async function loadScripts() {
 
 function load() {
   return ready ??= Promise.all([loadStyles(), loadScripts()]).then(() => {
+    if (!window.katex || !window.renderMathInElement) throw new Error('a maths script came back empty');
     window.katex.render(OLD_TEX, document.createElement('span'), { macros, strict: 'ignore' }); // keeps the definitions in `macros`
   }).catch(e => { ready = undefined; failures += 1; throw e; });
 }
@@ -106,6 +107,7 @@ export async function loadForLater() {
 export async function showWhenDrawn(box, drawn, most = 1500) {
   box.classList.add('settling');
   const late = new Promise(done => setTimeout(done, most));
-  await Promise.race([late, Promise.resolve(drawn).then(() => new Promise(done => requestAnimationFrame(done))).then(() => document.fonts?.ready)]);
-  box.classList.remove('settling');
+  try {
+    await Promise.race([late, Promise.resolve(drawn).then(() => new Promise(done => requestAnimationFrame(done))).then(() => document.fonts?.ready)]);
+  } finally { box.classList.remove('settling'); }
 }

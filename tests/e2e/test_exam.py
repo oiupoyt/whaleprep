@@ -362,7 +362,7 @@ def test_maths_in_one_option_never_takes_another_options_click(exam):
 
 def break_maths(exam, file, how="abort"):
     """Makes one of the maths files fail on a freshly loaded page, until the returned function is called."""
-    fail = {"abort": lambda r: r.abort(), "error": lambda r: r.fulfill(status=500, body=""), "empty": lambda r: r.fulfill(content_type="text/css", body="")}[how]
+    fail = {"abort": lambda r: r.abort(), "error": lambda r: r.fulfill(status=500, body=""), "empty": lambda r: r.fulfill(content_type="text/css", body=""), "empty script": lambda r: r.fulfill(content_type="text/javascript", body="")}[how]
     state = {"broken": True}
     exam.page.route(f"**/{file}*", lambda r: fail(r) if state["broken"] else r.fallback())
     exam.page.reload()
@@ -376,7 +376,7 @@ def maths_questions(exam):
     return exam.page.evaluate(r"JSON.parse(document.querySelector('#exam-data').textContent).questions.flatMap((q, i) => (q.options.length && /\\frac/.test(q.stem + q.options.join('')) ? [i + 1] : []))")
 
 
-@pytest.mark.parametrize("file, how", [("katex.min.css", "abort"), ("katex.min.css", "error"), ("katex.min.css", "empty"), ("katex.min.js", "abort"), ("katex.min.js", "error"), ("auto-render.min.js", "abort")])
+@pytest.mark.parametrize("file, how", [("katex.min.css", "abort"), ("katex.min.css", "error"), ("katex.min.css", "empty"), ("katex.min.js", "abort"), ("katex.min.js", "error"), ("auto-render.min.js", "abort"), ("auto-render.min.js", "empty script")])
 def test_maths_that_does_not_load_is_said_and_can_be_tried_again(exam, file, how):
     mend = break_maths(exam, file, how)
     exam.expect_text("Maths did not load")
@@ -429,6 +429,21 @@ def test_keys_do_nothing_while_the_first_question_is_hidden(exam, key):
     exam.expect_status("Saved")
     assert exam.stored(number) == "B"
 
+
+
+@pytest.mark.parametrize("name", ["Clear answer", "Mark for review", "Save and next"])
+def test_buttons_do_nothing_while_the_first_question_is_hidden(exam, name):
+    number = maths_questions(exam)[0]
+    exam.go(number); exam.pick("B"); exam.expect_status("Saved")
+    exam.page.route("**/katex*.js*", lambda r: (exam.page.wait_for_timeout(1200), r.fallback()))
+    exam.page.reload(wait_until="commit")
+    exam.page.wait_for_selector(".settling .opt", state="attached")
+    exam.page.evaluate("name => [...document.querySelectorAll('.exam-buttons button')].find(b => b.textContent.trim() === name).click()", name)
+    exam.page.wait_for_selector(".q", state="visible")
+    exam.page.wait_for_timeout(300)
+    assert exam.question_number() == number and exam.stored(number) == "B"
+    assert exam.page.locator(".opt[aria-pressed=true]").count() == 1
+    assert exam.page.locator("[data-do=mark]").get_attribute("aria-pressed") == "false"
 
 def test_exam_has_the_remaining_maths_fonts(exam):
     exam.page.wait_for_timeout(3500)
