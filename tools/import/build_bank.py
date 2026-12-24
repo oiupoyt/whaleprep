@@ -62,6 +62,17 @@ REPAIRS = {
     "YOHWYHPs42eHgxmoAW7k9k2k5hhd3jm": [(r"Q<subh>", "Q<sub>H</sub>")],
     "YgHkasDCKsJtSxFH": [(r"<po>", "<p>")],
     "1t1lV3VVbYNVWnJEu8jgy2xukf49l5v7": [(r'<b \$\$\$\$\\beta="-".*?<br="">', r"<br>$$\\beta = - {1 \\over 3}$$<br>")],
+    # misprints found by comparing with NTA's own papers
+    "NGdiQX4MhPGe9ikRQC7k9k2k5itcig0": [(r"places(?=<br>)", r"planes"), (r"= b(?=<br>)", r"= $$\\beta$$")],
+    "m6t9xt54": [(r"(T_1\$+ to \$+T_)\\gamma", r"\1{2}")],
+    "1l6f0troy": [(r"(\\ldots\s*\.*\s*\.*\s*)(?=f\(99\))", r"\\ldots \\geq ")],
+    "1krw6rahd": [(r"refractive index\s*$", r"refractive index, the value of A is :")],
+    "7LjqYLBFSIq2nWK5cW1kls4jij6": [(r"towards the lower", r"towards the tower")],
+    "IedRVvf4ePGbKxJOmkjgy2xukeu3qoi4": [(r"of the are", r"of the waves are")],
+    "7cFUZoeafMOtnxiXOLjgy2xukez7017n": [(r"\(a (?=\$\$\\ne)", r"(a<sub>1</sub> ")],
+    "3NBa8Gu3laVRzWIBoOjgy2xukfurbxh6": [(r"inequality :\s*\{z[^}]*\}", r"inequality :")],
+    "gafN2KKWlOo1S7JqAljgy2xukf3lsk6i": [(r"the p-bonding", r"the $$\\pi$$-bonding"), (r"ion in purple", r"ion is purple")],
+    "1l5w325pc": [(r"\{\{\{Q_1\}\} \\over \{\{Q_2\}\}\}", r"{{{Q_1}} \\over 2}")],
     # formulas that lost a mark, or whose "_" became a tag
     "1p4U7IKhG25B9jE6nSjgy2xukfakf6tf": [(r"=\$\$ \$\$ Y<sub>1", "=$$ Y<sub>1")],
     "8XBpeSuAbU3N3i9RH5jgy2xukf0x1fao": [(r"\$\$\$\$<br><br>=", "$$<br><br>$$=")],

@@ -78,17 +78,18 @@ solution, apart from last-digit differences in three of them.
 Both 2022 keys are titled "Provisional Final Key". They do not name subjects, so
 the subject order of each shift was worked out from the readings.
 
-## Answers compared with NTA's keys (23 December 2026)
+## Answers compared with NTA's keys (December 2026)
 
 NTA's question papers were matched to ours question by question, by their text.
-That ties each question to NTA's own id, and so to its final answer. 65 answers
-that did not fit the key are no longer marked: 53 to multiple choice questions and
+That ties each question to NTA's own id, and so to its final answer. 77 answers
+that did not fit the key are no longer marked: 65 to multiple choice questions and
 12 to numerical ones. NTA had dropped 28 of these questions, and accepted more than one
 answer to ten others.
 `tools/import/disputed.json` and `numeric_disputed.json` give NTA's value for each.
 A key can be wrong too, and the entry says so where we worked it out again. Many
-options are formulas or pictures that could not be compared this way, so an answer
-that is still marked has not always been checked.
+options are formulas or pictures that could not be compared by their text. Another
+1,373 of those questions were compared by eye, by readers who saw neither our answer
+nor NTA's. Marked answers from papers we could not match to NTA's have not been checked.
 
 **The 2020 keys are copies from other sites.** NTA's own copies were not found.
 
