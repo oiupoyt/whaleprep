@@ -42,5 +42,37 @@
    "\\end{itemize}",
    ""
   ]
+ ],
+ "391": [
+  [
+   "(III) If $\\frac{p}{q} \\neq 10$, then the system of linear\n(R)",
+   "(R)"
+  ],
+  [
+   "(IV) If $\\frac{p}{q}=10$, then the system of linear\n(S)",
+   "(S)"
+  ]
+ ],
+ "256": [
+  [
+   "\\mathrm{~mol} \\mathrm{of}_{2}(g)$",
+   "\\mathrm{~mol}$ of $\\mathrm{H}_{2}(g)$"
+  ]
+ ],
+ "394": [
+  [
+   "${ }_{7}{ }_{7} \\mathrm{~N}+$ ${ }_{2}^{4}",
+   "${ }_{7}^{16} \\mathrm{~N}+{ }_{2}^{4}"
+  ],
+  [
+   "930 \\mathrm{MeV}^{-2}",
+   "930 \\mathrm{~MeV} \\mathrm{c}^{-2}"
+  ]
+ ],
+ "430": [
+  [
+   "\\hat{j}) k g \\mathrm{ks}^{-2}$",
+   "\\hat{j}) \\mathrm{~kg} \\mathrm{~m} \\mathrm{~s}^{-2}$"
+  ]
  ]
 }

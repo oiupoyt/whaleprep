@@ -54,3 +54,4 @@ def test_no_tex_is_left_outside_the_maths(added):
 def test_maths_and_tables():
     assert advanced.rich("If $a<b$ then\n\n\\[ x \\]") == "<p>If \\(a< b\\) then</p><p>$$x$$</p>"
     assert advanced.rich("\\begin{tabular}{|c|c|}\\hline a & $b$ \\\\ \\hline 1 & 2 \\\\ \\end{tabular}") == "<table><tr><th>a</th><th>\\(b\\)</th></tr><tr><td>1</td><td>2</td></tr></table>"
+    assert advanced.rich("Match\nList-I\n(I) one\n(II) two\nthat wraps\n\nList-II\n(P) x") == "<p>Match<br>List-I<br>(I) one<br>(II) two that wraps</p><p>List-II<br>(P) x</p>"

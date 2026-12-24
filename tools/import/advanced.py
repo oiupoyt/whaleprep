@@ -64,7 +64,9 @@ def rich(text, inline=False):
 
     text = MATHS.sub(keep, text)
     text = re.sub(r"\\begin\{tabular\}\s*\{[^}]*\}(.*?)\\end\{tabular\}", table, text, flags=re.S)
-    parts = [re.sub(r"\s*\n\s*", " ", _words(p)).strip() for p in re.split(r"\n\s*\n", text)]
+    # Lists to match have one item on each line; other line ends only wrap the text.
+    text = re.sub(r"(?<!\n)\n(?=\((?:I{1,3}|IV|V|[P-T]|[1-5]|i{1,3}|iv|v)\)|List\W|LIST\W)", "\ue006", text)
+    parts = [re.sub(r"\s*\n\s*", " ", _words(p)).strip(" \ue006").replace("\ue006", "<br>") for p in re.split(r"\n\s*\n", text)]
     out = " <br>".join(p for p in parts if p) if inline else "".join(p if p.startswith("\ue004") else f"<p>{p}</p>" for p in parts if p)
 
     def draw(m):
