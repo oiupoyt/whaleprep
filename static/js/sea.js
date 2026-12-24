@@ -2,8 +2,6 @@
 // Colours live in tokens.css and map.css; shapes here only carry class names.
 
 const NS = 'http://www.w3.org/2000/svg';
-// The same whale in two sets of colours. The style sheet shows the one that suits the theme.
-const WHALES = { 'for-light': new URL('../whale.webp', import.meta.url).href, 'for-dark': new URL('../whale-bright.webp', import.meta.url).href };
 export const STAGES = ['Not started', 'Sandbar', 'Greenery', 'Hills', 'Lighthouse lit'];
 
 // What a session did to a chapter's island. '' when there is nothing to say.
@@ -17,19 +15,19 @@ export function growth(name, before, after) {
 // Sizes are in sea units; the phone sea is 390 units wide, the wide sea 760.
 const SEAS = {
   phone: {
-    width: 390, whale: 84, font: 16, line: 19, label: 168, gap: 20,
+    width: 390, boat: 58, font: 16, line: 19, label: 168, gap: 20,
     x: [[80, 306], [86, 311], [79, 302], [84, 309]],
     drop: [[0, 16], [12, 0], [0, 10], [18, 0]],
     r: [36, 38, 40, 42, 44],
   },
   wide: {
-    width: 760, whale: 100, font: 16, line: 19, label: 210, gap: 22,
+    width: 760, boat: 70, font: 16, line: 19, label: 210, gap: 22,
     x: [[112, 378, 642], [122, 384, 650], [108, 374, 640]],
     drop: [[52, 0, 14], [0, 40, 8], [30, 0, 44]],
     r: [42, 45, 48, 51, 54],
   },
 };
-const LOGO_RATIO = 0.575;
+const BOAT = 72; // how tall and wide the drawing below is
 
 export const seaLayoutFor = width => (width >= 640 ? 'wide' : 'phone');
 
@@ -77,18 +75,18 @@ export function planSea(islands, layout) {
     rows.push(row);
     top = bottom + sea.gap;
   }
-  return { layout, width: sea.width, height: Math.max(top + 6, 200), whale: sea.whale, stops, rows };
+  return { layout, width: sea.width, height: Math.max(top + 6, 200), boat: sea.boat, stops, rows };
 }
 
 export const layoutSea = (islands, layout) => planSea(islands, layout).stops.map(({ x, y, r }) => ({ x, y, r }));
 
-// Every row keeps clear water between its columns. The whale rests there, on the side it is heading to.
+// Every row keeps clear water between its columns. The boat waits there, on the side it is heading to.
 export function berth(plan, at, to = at) {
   const s = plan.stops[at], row = plan.rows[s.row], last = row.xs.length - 1, goal = plan.stops[to];
   const right = s.col === 0 || (s.col < last && (goal.row === s.row ? goal.col >= s.col : (s.row % 2 === 0) === (to > at)));
-  const x = (s.x + row.xs[s.col + (right ? 1 : -1)]) / 2, w = plan.whale, h = w * LOGO_RATIO;
+  const x = (s.x + row.xs[s.col + (right ? 1 : -1)]) / 2, w = plan.boat, h = w;
   const y = Math.min(Math.max(s.y - h * 0.6, row.top), row.floor - h - 6);
-  return { x: x - w / 2, y, w, h, flip: goal.x > x }; // the logo faces left
+  return { x: x - w / 2, y, w, h, flip: goal.x > x }; // it is drawn sailing left
 }
 
 export function describe(o) {
@@ -152,6 +150,16 @@ function lighthouse(g, x, y, s) {
   el(p, 'rect', { x: -7.5, y: -39.5, width: 15, height: 2.5, class: 'roof' });
 }
 
+// The boat that marks where the student is.
+function drawBoat(g) {
+  el(g, 'ellipse', { cx: 37, cy: 65, rx: 37, ry: 7, class: 'wake' });
+  el(g, 'path', { d: 'M37 2H40V52H37Z', class: 'trunk' });
+  el(g, 'path', { d: 'M42 6C58 18 66 32 67 46H42Z', class: 'sail' });
+  el(g, 'path', { d: 'M35 12C31 28 22 40 11 46H35Z', class: 'jib' });
+  el(g, 'path', { d: 'M3 50H70C68 58 64 64 58 67H18C10 64 5 58 3 50Z', class: 'hull' });
+  el(g, 'path', { d: 'M3 50H70L69 54.500H4.500Z', class: 'rail' });
+}
+
 function drawArt(g, id, stage, R) {
   const art = el(g, 'g', { class: 'isle-art' }), Y = R * 0.52, k = (id * 1.37) % 6.2832;
   const shape = (scale, dy, c) => el(art, 'path', { d: coast(R, Y, k, scale, dy), class: c });
@@ -194,8 +202,8 @@ function legs(stops, width) {
 }
 
 const touches = (a, b, m = 6) => a.x < b.x + b.w + m && b.x < a.x + a.w + m && a.y < b.y + b.h + m && b.y < a.y + a.h + m;
-function drawWaves(svg, plan, whale) {
-  const taken = plan.stops.flatMap(s => [s.body, s.label]).concat(whale || []);
+function drawWaves(svg, plan, boat) {
+  const taken = plan.stops.flatMap(s => [s.body, s.label]).concat(boat || []);
   let seed = 7;
   const next = n => (seed = (seed * 73 + 41) % 1009) % n;
   for (let y = 24; y < plan.height - 16; y += 34) for (const x of [next(plan.width - 40) + 6, -60 - next(240), plan.width + 30 + next(240)]) {
@@ -251,11 +259,10 @@ export function renderSea(svg, { islands, current, next, layout, onPick, selecte
   if (spot) {
     const place = s => `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px)`;
     const moved = before?.spot && before.layout === layout && islands.some(o => o.unit_id === before.current) && before.current !== islands[at].unit_id;
-    const whale = el(svg, 'g', { class: 'whale' }), { w, h } = spot;
-    el(whale, 'ellipse', { cx: w * 0.5, cy: h * 0.87, rx: w * 0.52, ry: w * 0.13, class: 'wake' });
-    for (const [part, href] of Object.entries(WHALES)) el(whale, 'image', { href, width: w, height: h, class: part, ...(spot.flip && { transform: `translate(${w} 0) scale(-1 1)` }) });
-    if (moved) { whale.style.transform = place(before.spot); whale.getBoundingClientRect(); }
-    whale.style.transform = place(spot);
+    const boat = el(svg, 'g', { class: 'boat' }), scale = spot.w / BOAT;
+    drawBoat(el(boat, 'g', { transform: spot.flip ? `translate(${spot.w} 0) scale(${-scale} ${scale})` : `scale(${scale})` }));
+    if (moved) { boat.style.transform = place(before.spot); boat.getBoundingClientRect(); }
+    boat.style.transform = place(spot);
   }
   frame.append(buttons);
   select(selected);

@@ -40,9 +40,10 @@
 .lamp { fill: var(--sun); }
 .roof { fill: var(--lit-roof); }
 .wake { fill: var(--wake); opacity: var(--wake-alpha); }
-.whale { transition: transform 1.1s cubic-bezier(0.3, 0, 0.2, 1); }
-.whale .for-light { display: var(--whale-light); }
-.whale .for-dark { display: var(--whale-dark); }
+.boat { transition: transform 1.1s cubic-bezier(0.3, 0, 0.2, 1); }
+.sail { fill: var(--sun); }
+.jib, .rail { fill: var(--lit-tower); }
+.hull { fill: var(--lit-stripe); }
 
 .isle-label rect { fill: var(--sea-tag); }
 .isle-label text { font-family: var(--text); font-weight: 600; fill: var(--sea-tag-ink); }
