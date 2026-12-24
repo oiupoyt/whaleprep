@@ -27,7 +27,7 @@
   --isle-hill: #2d8c65; --isle-hill-light: #5cc093; --isle-trunk: #9a6a3c;
   --isle-leaf: #2a8a62; --isle-leaf-light: #48b083; --isle-leaf-dark: #1f7250;
   --lit-tower: #ffffff; --lit-stripe: #e4573d; --lit-roof: #06283d; --lit-beam: #ffe9a3; --beam-alpha: 0.75;
-  --wake: #ffffff; --wake-alpha: 0.55; --whale-body: #0b5388; --whale-belly: #f1fafa; --whale-eye: #f1fafa;
+  --wake: #ffffff; --wake-alpha: 0.55; --mark: url("../whale.webp"); --whale-light: inline; --whale-dark: none;
 }
 
 :root {
@@ -68,7 +68,7 @@
   --isle-hill: #1b6048; --isle-hill-light: #3c9271; --isle-trunk: #6e4f31;
   --isle-leaf: #1f6f50; --isle-leaf-light: #338a68; --isle-leaf-dark: #134f3b;
   --lit-tower: #f1fafa; --lit-roof: #03131e; --beam-alpha: 0.92;
-  --wake: #bdeceb; --wake-alpha: 0.4; --whale-body: #f1fafa; --whale-belly: #5cc3cb; --whale-eye: #0b5388;
+  --wake: #bdeceb; --wake-alpha: 0.4; --mark: url("../whale-bright.webp"); --whale-light: none; --whale-dark: inline;
 }
 
 /* Keep this the same as the block above; a test compares them. */
@@ -95,6 +95,6 @@
     --isle-hill: #1b6048; --isle-hill-light: #3c9271; --isle-trunk: #6e4f31;
     --isle-leaf: #1f6f50; --isle-leaf-light: #338a68; --isle-leaf-dark: #134f3b;
     --lit-tower: #f1fafa; --lit-roof: #03131e; --beam-alpha: 0.92;
-    --wake: #bdeceb; --wake-alpha: 0.4; --whale-body: #f1fafa; --whale-belly: #5cc3cb; --whale-eye: #0b5388;
+    --wake: #bdeceb; --wake-alpha: 0.4; --mark: url("../whale-bright.webp"); --whale-light: none; --whale-dark: inline;
   }
 }
