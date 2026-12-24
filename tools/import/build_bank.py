@@ -16,6 +16,7 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
+import advanced
 from fix_math import fix_matrix, fix_tex_isms
 from load import SOURCE, parse_title, read_source
 from nta_figures import read_list, uses
@@ -38,13 +39,14 @@ SUBJECTS = {"Physics": "Physics", "Chemistry": "Chemistry", "Mathematics": "Math
 RANK = {"Physics": 0, "Chemistry": 1, "Maths": 2}
 LETTER = {"1": "A", "2": "B", "3": "C", "4": "D"}  # one question numbers its options
 MIN_MARKABLE = 0.8
+FIRST_ADVANCED_TOPIC = 100000  # far from the ids Main topics get
 SHOW_SOURCE_FIGURES = False  # True shows the source's undamaged figures again where NTA's papers have no replacement
 
 SCHEMA = """
-CREATE TABLE units(id INTEGER PRIMARY KEY, subject TEXT NOT NULL CHECK(subject IN('Physics','Chemistry','Maths')), name TEXT NOT NULL, ord INTEGER NOT NULL, grade INTEGER NOT NULL CHECK(grade IN(11,12)), UNIQUE(subject,name));
+CREATE TABLE units(id INTEGER PRIMARY KEY, subject TEXT NOT NULL CHECK(subject IN('Physics','Chemistry','Maths')), name TEXT NOT NULL, ord INTEGER NOT NULL, grade INTEGER NOT NULL CHECK(grade IN(11,12)), exam TEXT NOT NULL DEFAULT 'main' CHECK(exam IN('main','advanced')), UNIQUE(exam,subject,name));
 CREATE TABLE topics(id INTEGER PRIMARY KEY, unit_id INTEGER NOT NULL REFERENCES units(id), name TEXT NOT NULL, UNIQUE(unit_id,name));
 CREATE TABLE papers(id INTEGER PRIMARY KEY, title TEXT UNIQUE NOT NULL, date TEXT NOT NULL, shift INTEGER NOT NULL, year INTEGER NOT NULL, minutes INTEGER NOT NULL, expected INTEGER NOT NULL, rules TEXT NOT NULL, published INTEGER NOT NULL DEFAULT 0);
-CREATE TABLE questions(id INTEGER PRIMARY KEY, source_id TEXT UNIQUE NOT NULL, topic_id INTEGER NOT NULL REFERENCES topics(id), paper_id INTEGER REFERENCES papers(id), paper_ord INTEGER, kind TEXT NOT NULL CHECK(kind IN('MCQ','NUM')), stem TEXT NOT NULL, options TEXT NOT NULL DEFAULT '[]', answer TEXT, solution TEXT NOT NULL, difficulty TEXT NOT NULL, year INTEGER NOT NULL, in_syllabus INTEGER NOT NULL);
+CREATE TABLE questions(id INTEGER PRIMARY KEY, source_id TEXT UNIQUE NOT NULL, topic_id INTEGER NOT NULL REFERENCES topics(id), paper_id INTEGER REFERENCES papers(id), paper_ord INTEGER, kind TEXT NOT NULL CHECK(kind IN('MCQ','NUM','MULTI')), stem TEXT NOT NULL, options TEXT NOT NULL DEFAULT '[]', answer TEXT, solution TEXT NOT NULL, difficulty TEXT NOT NULL, year INTEGER NOT NULL, in_syllabus INTEGER NOT NULL, source_label TEXT);
 CREATE INDEX q_topic ON questions(topic_id); CREATE INDEX q_paper ON questions(paper_id,paper_ord);
 """
 
@@ -266,6 +268,16 @@ def _drop_reason(q):
     return None
 
 
+def add_advanced(con):
+    """JEE Advanced questions, in units of their own so that nothing about JEE Main changes."""
+    units, rows = advanced.questions({u["id"]: u for u in _UNITS})
+    step = advanced.UNIT_STEP
+    con.executemany("INSERT INTO units VALUES(?,?,?,?,?,'advanced')", [(u["id"] + step, u["subject"], u["name"], u["ord"], u["grade"]) for u in units])
+    con.executemany("INSERT INTO topics VALUES(?,?,?)", [(FIRST_ADVANCED_TOPIC + u["id"], u["id"] + step, u["name"]) for u in units])
+    con.executemany("INSERT INTO questions(id,source_id,topic_id,kind,stem,options,answer,solution,difficulty,year,in_syllabus,source_label) VALUES(?,?,?,?,?,?,?,'','Hard',?,1,?)", [
+        (q["id"], q["source_id"], FIRST_ADVANCED_TOPIC + q["unit"], q["kind"], q["stem"], json.dumps(q["options"], ensure_ascii=False), q["answer"], q["year"], q["label"]) for q in rows])
+
+
 def build(source, out, ids_path=IDS, numeric=None, strict_figures=False):
     """Write the bank to `out`, record new ids in `ids_path`, and return the log."""
     out, ids_path = Path(out), Path(ids_path)
@@ -346,14 +358,15 @@ def build(source, out, ids_path=IDS, numeric=None, strict_figures=False):
     try:
         con.execute("PRAGMA foreign_keys=ON")
         con.executescript(SCHEMA)
-        con.executemany("INSERT INTO units VALUES(?,?,?,?,?)", [(u["id"], u["subject"], u["name"], u["ord"], u["grade"]) for u in _UNITS if u["id"] in used])
+        con.executemany("INSERT INTO units(id,subject,name,ord,grade) VALUES(?,?,?,?,?)", [(u["id"], u["subject"], u["name"], u["ord"], u["grade"]) for u in _UNITS if u["id"] in used])
         con.executemany("INSERT INTO topics VALUES(?,?,?)", sorted((ids["topics"][k], *v) for k, v in topics.items()))
         con.executemany("INSERT INTO papers VALUES(?,?,?,?,?,?,?,?,?)", sorted(paper_rows))
-        con.executemany("INSERT INTO questions VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)", sorted(
+        con.executemany("INSERT INTO questions(id,source_id,topic_id,paper_id,paper_ord,kind,stem,options,answer,solution,difficulty,year,in_syllabus) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)", sorted(
             (ids["questions"][r["source_id"]], r["source_id"], ids["topics"][f"{r['unit']['id']}/{r['topic']}"],
              ids["papers"][r["paper"]] if r["paper"] else None, r["ord"], r["kind"], r["stem"],
              json.dumps(r["options"], ensure_ascii=False), r["answer"], r["solution"], r["difficulty"], r["year"], r["in_syllabus"])
             for r in rows))
+        add_advanced(con)
         con.commit()
     finally:
         con.close()
