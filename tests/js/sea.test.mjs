@@ -12,7 +12,7 @@ const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b
 const inside = (b, plan) => b.x >= 0 && b.x + b.w <= plan.width && b.y >= 0 && b.y + b.h <= plan.height;
 const stages = { none: () => 0, all: () => 4, mixed: i => i % 5, reversed: i => 4 - i % 5 };
 for (const layout of ['phone', 'wide']) for (const [subject, names] of Object.entries(UNITS)) for (const [kind, stage] of Object.entries(stages)) {
-  test(`${layout} ${subject}, ${kind} stages: labels and whale are clear of everything`, () => {
+  test(`${layout} ${subject}, ${kind} stages: labels and boat are clear of everything`, () => {
     const plan = planSea(names.map((name, i) => ({ unit_id: i + 1, name, stage: stage(i) })), layout), p = plan.stops;
     p.forEach((a, i) => {
       assert.ok(inside(a.body, plan) && inside(a.label, plan), `${names[i]} leaves the sea`);
@@ -22,7 +22,7 @@ for (const layout of ['phone', 'wide']) for (const [subject, names] of Object.en
       for (let to = 0; to < p.length; to++) {
         const w = berth(plan, i, to);
         assert.ok(inside(w, plan));
-        p.forEach((b, j) => assert.ok(!hit(w, b.body) && !hit(w, b.label), `whale at ${names[i]} hits ${names[j]}`));
+        p.forEach((b, j) => assert.ok(!hit(w, b.body) && !hit(w, b.label), `boat at ${names[i]} hits ${names[j]}`));
       }
     });
   });
@@ -31,7 +31,7 @@ test('an island growing does not move the others', () => {
   const a = mk(20), b = a.map(o => ({ ...o, stage: 4 }));
   assert.deepEqual(layoutSea(a, 'phone').map(p => [p.x, p.y]), layoutSea(b, 'phone').map(p => [p.x, p.y]));
 });
-test('the whale faces the island it is heading for', () => {
+test('the boat faces the island it is heading for', () => {
   const plan = planSea(mk(20), 'phone');
   for (let i = 0; i < 20; i++) for (let j = 0; j < 20; j++) { const w = berth(plan, i, j); assert.equal(w.flip, plan.stops[j].x > w.x + w.w / 2); }
 });

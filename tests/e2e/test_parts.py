@@ -129,10 +129,10 @@ def test_list_opens_at_the_marked_chapter(voyage):
     assert page.evaluate(shown)
 
 
-def test_no_whale_where_the_student_has_not_been(voyage):
+def test_no_boat_where_the_student_has_not_been(voyage):
     page = voyage()
     page.evaluate("kit.update({ current: 900, next: 901 })")
-    assert page.locator(".whale").count() == 0 and page.locator(".sea-stop").count() == 20
+    assert page.locator(".boat").count() == 0 and page.locator(".sea-stop").count() == 20
 
 
 def test_maths_that_sets_styles_passes_the_policy(site, maths):
