@@ -41,7 +41,7 @@ export function runPractice(data, sink) {
   async function send(q, value) {
     const mine = card;
     trouble();
-    for (const b of card.querySelectorAll('.opt')) b.setAttribute('aria-pressed', b.dataset.value === value);
+    for (const b of card.querySelectorAll('.opt')) b.setAttribute('aria-pressed', value.includes(b.dataset.value));
     const late = setTimeout(() => {
       slow.add(q.id);
       if (mine !== card) return;
@@ -122,6 +122,24 @@ export function runPractice(data, sink) {
   function build(q, i) {
     const name = `name-${q.id}`;
     const c = make('article', { className: 'q', 'data-card': '' }, make('h1', { className: 'q-name', id: name, tabIndex: -1 }, `Question ${i + 1}, ${q.unit}`), ...sourceLine(q), rich(q.stem, 'q-stem'));
+    if (q.kind === 'multi') {
+      const check = make('button', { type: 'button', className: 'btn btn-solid', 'data-check': '' }, 'Check answer');
+      check.addEventListener('click', () => {
+        const value = picked();
+        if (value) answer(value); else trouble('Pick at least one answer.');
+      });
+      // Each option turns on and off by itself until the answer is checked.
+      const toggle = (_, b) => {
+        if (sending.has(q.id) || done(q) || isHidden(slot)) return;
+        b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true');
+        trouble();
+        drawNext();
+      };
+      const group = optionButtons(q.options, name, toggle);
+      for (const b of group.querySelectorAll('.opt')) b.setAttribute('aria-pressed', 'false');
+      c.append(make('p', { className: 'q-many' }, 'One or more answers are right.'), group, ...figureCredit(q), check, make('p', { className: 'q-keys' }, singleKeys() ? 'Keyboard: A to D picks answers, Enter checks them.' : 'Keyboard: Tab to an option and press Space.'));
+      return c;
+    }
     if (q.kind === 'mcq') { c.append(optionButtons(q.options, name, answer), ...figureCredit(q), make('p', { className: 'q-keys' }, singleKeys() ? 'Keyboard: A to D picks an answer, Enter moves on.' : 'Keyboard: Enter moves on once you have answered.')); return c; }
     const box = numberBox(q.id, () => { help.textContent = ''; help.classList.remove('wrong'); if (questions[at] === q) drawNext(); }), input = $('input', box), help = $('small', box);
     const check = make('button', { type: 'button', className: 'btn btn-solid', 'data-check': '' }, 'Check answer');
@@ -137,7 +155,9 @@ export function runPractice(data, sink) {
   }
 
   const nextOpen = from => questions.findIndex((q, i) => i > from && !done(q) && !sending.has(q.id));
-  const typed = () => Boolean($('.q-number input:enabled', card)?.value.trim());
+  const picked = () => [...card.querySelectorAll('.opt[aria-pressed=true]')].map(b => b.dataset.value).join('');
+  // An answer that is there but not checked yet.
+  const typed = () => Boolean($('.q-number input:enabled', card)?.value.trim()) || Boolean(questions[at].kind === 'multi' && !done(questions[at]) && picked());
   function drawNext() {
     const q = questions[at], answered = done(q) || slow.has(q.id), marking = sending.has(q.id) && !answered, last = nextOpen(at) < 0;
     nextButton.textContent = marking ? 'Marking' : last && answered ? 'Finish' : answered ? 'Next question' : typed() ? 'Check' : 'Skip';
@@ -287,6 +307,7 @@ export function runPractice(data, sink) {
     if (e.target.matches('input, button, a, .figure, table')) return;
     const option = card.querySelectorAll('.opt')[optionForKey(e.key)];
     if (option) option.click();
+    else if (e.key === 'Enter' && typed()) $('[data-check]', card)?.click();
     else if ((e.key === 'Enter' || e.key === 'ArrowRight') && done(questions[at])) next();
   });
 
