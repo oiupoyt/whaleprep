@@ -373,7 +373,10 @@ def slow_maths(page, ms=1200):
 @pytest.mark.parametrize("key", ["b", "2", "Enter", "ArrowRight"])
 def test_keys_do_nothing_while_the_question_is_hidden(student, key):
     """An answer in practice is marked for good, so it must not come from a key pressed before the question can be read."""
-    student.start_with_options()
+    # The page opens on the first question, so that one needs options and maths to wait for.
+    for _ in range(40):
+        student.start()
+        if student.page.locator(".opt").count() and student.page.locator(".q .katex").count(): break
     where = student.page.url
     slow_maths(student.page)
     student.page.goto(where, wait_until="commit")

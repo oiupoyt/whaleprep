@@ -276,7 +276,7 @@ def test_guest_pages_links_and_signed_in_redirect(guest):
     g.page.get_by_role("link", name="Papers", exact=True).click()
     g.page.wait_for_url("**/guest/papers")
     expect(g.page.get_by_role("heading", level=1)).to_have_text("Papers")
-    expect(g.page.locator("main")).to_contain_text("Papers need an account for now.")
+    expect(g.page.locator("main")).to_contain_text("Papers need an account.")
     g.page.get_by_role("navigation", name="Main").get_by_role("link", name="Sign in", exact=True).click()
     g.page.wait_for_url("**/sign-in")
     link = g.page.get_by_role("link", name="Practise without an account", exact=True)

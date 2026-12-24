@@ -252,7 +252,7 @@ async fn guest_pages_are_open_and_have_guest_tabs() {
     let session = t.get("/guest/practice?unit=1").await.text().await.unwrap();
     assert!(session.contains("Unit 1") && session.contains("practice-body"), "{session}");
     let papers = t.get("/guest/papers").await.text().await.unwrap();
-    assert!(papers.contains("Papers need an account for now."), "{papers}");
+    assert!(papers.contains("Papers need an account."), "{papers}");
     assert_eq!(t.get("/guest/practice?unit=999").await.status(), 404);
 }
 
@@ -310,5 +310,5 @@ async fn guest_pages_are_not_counted_and_signed_in_students_go_home() {
         assert_eq!((r.status().as_u16(), r.headers()["location"].to_str().unwrap()), (303, "/"), "{path}");
     }
     let page = c.get("/papers").await.text().await.unwrap();
-    assert!(!page.contains("Papers need an account for now."));
+    assert!(!page.contains("Papers need an account."));
 }
