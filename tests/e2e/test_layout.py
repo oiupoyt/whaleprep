@@ -47,8 +47,8 @@ def test_the_solution_sits_beside_the_question(people):  # noqa: F811
     s.finish_exam(right=1, wrong=1)
     s.page.locator("[data-questions] summary").first.click()
     card = s.page.locator("[data-questions] .q").first
-    stem, working = card.locator(".q-stem").bounding_box(), card.locator(".working").bounding_box()
-    assert working["x"] >= stem["x"] + stem["width"] and abs(working["y"] - stem["y"]) < 60
+    stem, working, name = [card.locator(part).bounding_box() for part in (".q-stem", ".working", ".q-name")]
+    assert working["x"] >= stem["x"] + stem["width"] and abs(working["y"] - name["y"]) < 30
 
 
 def test_the_question_does_not_move_when_it_is_answered(people):  # noqa: F811

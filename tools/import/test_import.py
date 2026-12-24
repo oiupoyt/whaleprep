@@ -248,9 +248,19 @@ def built(source, tmp_path_factory):
     return folder / "bank.db", build(source, folder / "bank.db", folder / "ids.json")
 
 
+def open_main(path):
+    """The bank as these tests know it: JEE Main only. test_advanced.py covers the rest."""
+    con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    con.executescript("""
+        CREATE TEMP VIEW units AS SELECT * FROM main.units WHERE exam='main';
+        CREATE TEMP VIEW topics AS SELECT * FROM main.topics WHERE unit_id IN (SELECT id FROM main.units WHERE exam='main');
+        CREATE TEMP VIEW questions AS SELECT * FROM main.questions WHERE source_label IS NULL;""")
+    return con
+
+
 @pytest.fixture(scope="session")
 def bank(built):
-    con = sqlite3.connect(f"file:{built[0]}?mode=ro", uri=True)
+    con = open_main(built[0])
     yield con
     con.close()
 
@@ -562,7 +572,7 @@ def test_every_unit_has_its_class(bank):
 # Ids that student data relies on
 
 def ids_in(path):
-    con = sqlite3.connect(path)
+    con = open_main(path)
     out = {"questions": dict(con.execute("select source_id,id from questions")), "papers": dict(con.execute("select title,id from papers")),
            "units": dict(con.execute("select subject||name,id from units")), "topics": dict(con.execute("select unit_id||'/'||name,id from topics"))}
     con.close()

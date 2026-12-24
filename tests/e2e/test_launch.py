@@ -127,7 +127,7 @@ def test_asking_for_40_gives_40_as_chosen(site, builder):
 
 
 def test_only_untried_questions(site, builder):
-    unit, = [n for (n,) in site.bank.execute("SELECT u.name FROM units u JOIN topics t ON t.unit_id=u.id JOIN questions q ON q.topic_id=t.id WHERE q.in_syllabus=1 AND q.answer IS NOT NULL GROUP BY u.id HAVING count(*) BETWEEN 40 AND 200 ORDER BY count(*) LIMIT 1")]
+    unit, = [n for (n,) in site.bank.execute("SELECT u.name FROM units u JOIN topics t ON t.unit_id=u.id JOIN questions q ON q.topic_id=t.id WHERE u.exam='main' AND q.in_syllabus=1 AND q.answer IS NOT NULL GROUP BY u.id HAVING count(*) BETWEEN 40 AND 200 ORDER BY count(*) LIMIT 1")]
     first, _ = builder(5, 20, units=[unit])
     begin(builder.page)
     for _ in range(5): give(builder.page, "A"); builder.page.click("[data-do=next]")
@@ -136,7 +136,7 @@ def test_only_untried_questions(site, builder):
     tried = {r[0] for r in site.in_paper(first)}
     assert {q for (q,) in site.db.execute("SELECT qid FROM tries")} == tried
     builder.page.goto(site.origin + "/papers/new")
-    left = site.bank.execute("SELECT count(*) FROM questions q JOIN topics t ON t.id=q.topic_id JOIN units u ON u.id=t.unit_id WHERE u.name=? AND q.in_syllabus=1 AND q.answer IS NOT NULL", (unit,)).fetchone()[0] - 5
+    left = site.bank.execute("SELECT count(*) FROM questions q JOIN topics t ON t.id=q.topic_id JOIN units u ON u.id=t.unit_id WHERE u.exam='main' AND u.name=? AND q.in_syllabus=1 AND q.answer IS NOT NULL", (unit,)).fetchone()[0] - 5
     second, _ = builder(min(left, 90), 60, units=[unit], unseen=True)
     assert not tried & {r[0] for r in site.in_paper(second)}
 

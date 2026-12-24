@@ -24,7 +24,7 @@ class Site(RealSite):
     def __init__(self):
         super().__init__()
         with closing(sqlite3.connect(f"file:{quote(str(self.bank_file))}?mode=ro", uri=True)) as bank:
-            self.widest, = bank.execute("SELECT id FROM units WHERE name='Chemical Thermodynamics'").fetchone()
+            self.widest, = bank.execute("SELECT id FROM units WHERE name='Chemical Thermodynamics' AND exam='main'").fetchone()
 
 
 @pytest.fixture(scope="module")
