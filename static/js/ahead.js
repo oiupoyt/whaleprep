@@ -1,4 +1,4 @@
-// Once a page has been quiet for a moment, fetches what a question needs into the browser's cache, about 170 KB the
+// Once a page has been quiet for a moment, fetches what a question needs into the browser's cache, about 240 KB the
 // first time and nothing after that. The next tap then opens an exam or a practice session without waiting for maths.
 const files = [
   new URL('./exam.js', import.meta.url), new URL('./exam-store.js', import.meta.url), new URL('./exam-clock.js', import.meta.url),
@@ -8,6 +8,8 @@ const files = [
   new URL('../katex/katex.min.css', import.meta.url), new URL('../katex/katex.min.js', import.meta.url), new URL('../katex/auto-render.min.js', import.meta.url),
   new URL('../katex/fonts/KaTeX_Main-Regular.woff2', import.meta.url), new URL('../katex/fonts/KaTeX_Math-Italic.woff2', import.meta.url),
   new URL('../katex/fonts/KaTeX_Size1-Regular.woff2', import.meta.url), new URL('../katex/fonts/KaTeX_Size2-Regular.woff2', import.meta.url),
+  new URL('../katex/fonts/KaTeX_Size3-Regular.woff2', import.meta.url), new URL('../katex/fonts/KaTeX_Size4-Regular.woff2', import.meta.url),
+  new URL('../katex/fonts/KaTeX_AMS-Regular.woff2', import.meta.url), new URL('../katex/fonts/KaTeX_Main-Bold.woff2', import.meta.url), new URL('../katex/fonts/KaTeX_Caligraphic-Regular.woff2', import.meta.url),
 ];
 
 async function fetchAhead() {

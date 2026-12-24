@@ -11,20 +11,46 @@ const inner = tex => tex.replace(/\\(begin|end)\{align\*?\}/g, '\\$1{aligned}').
 const MATHS = /\\\(|\\\[|\$\$/;
 let ready;
 
-function load() {
-  return ready ??= (async () => {
-    // Pages that are sure to have maths already ask for these files in their head.
-    const href = new URL('../katex/katex.min.css', import.meta.url).href, there = [...document.querySelectorAll('link[rel=stylesheet]')].find(l => l.href === href);
-    const link = there || Object.assign(document.createElement('link'), { rel: 'stylesheet', href });
-    const styled = there?.sheet ? null : new Promise((done, fail) => { link.onload = done; link.onerror = () => { link.remove(); fail(new Error('maths styles did not load')); }; });
-    if (!there) document.head.append(link);
-    await Promise.all([styled, import('../katex/katex.min.js').then(() => import('../katex/auto-render.min.js'))]);
-    window.katex.render(OLD_TEX, document.createElement('span'), { macros, strict: 'ignore' }); // keeps the definitions in `macros`
-  })().catch(e => { ready = undefined; throw e; });
+// A browser remembers that a script failed and never asks for the same address again, so each new try has its own.
+let failures = 0;
+function address(url) {
+  if (failures) url.searchParams.set('again', failures);
+  return url.href;
 }
 
-// Inline maths wider than its line gets its own scroll box, so the page never scrolls sideways.
+// Without its styles a formula reads wrong: one half looks like 21. So the styles must be known to be there, and a link
+// alone does not say so: one that failed also has a sheet, but an empty one.
+const works = link => { try { return link.sheet.cssRules.length > 0; } catch { return false; } };
+async function loadStyles() {
+  const url = new URL('../katex/katex.min.css', import.meta.url);
+  // Pages that are sure to have maths ask for the styles in their head, and scripts wait for those to load or fail.
+  const there = [...document.querySelectorAll('link[rel=stylesheet]')].filter(l => new URL(l.href).pathname === url.pathname);
+  if (there.some(works)) return;
+  there.forEach(l => l.remove());
+  const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: address(url) });
+  await new Promise(done => { link.onload = done; link.onerror = done; document.head.append(link); });
+  if (!works(link)) { link.remove(); throw new Error('maths styles did not load'); }
+}
+async function loadScripts() {
+  await import(address(new URL('../katex/katex.min.js', import.meta.url)));
+  await import(address(new URL('../katex/auto-render.min.js', import.meta.url)));
+}
+
+function load() {
+  return ready ??= Promise.all([loadStyles(), loadScripts()]).then(() => {
+    window.katex.render(OLD_TEX, document.createElement('span'), { macros, strict: 'ignore' }); // keeps the definitions in `macros`
+  }).catch(e => { ready = undefined; failures += 1; throw e; });
+}
+
+// Inline maths wider than its line gets its own scroll box, so the page never scrolls sideways. Options that hold such a
+// formula first get the whole width, one below the other, which is often enough.
 function fit(root) {
+  mark(root);
+  const tight = [...root.querySelectorAll('.opts:not(.big)')].filter(group => group.querySelector('.math-long'));
+  tight.forEach(group => group.classList.add('big'));
+  if (tight.length) mark(root);
+}
+function mark(root) {
   for (const m of root.querySelectorAll('.katex')) {
     if (m.closest('.katex-display')) continue;
     let box = m.parentElement;
@@ -62,8 +88,17 @@ export async function renderMath(root = document.body) {
   }));
   say(root);
   // The observer reports once at the next layout, before anything is painted, so measuring here would only do it twice.
-  if (sizes) sizes.observe(root); else fit(root);
+  // It says nothing about a box it already watches, so a second drawing in the same box starts afresh.
+  if (sizes) { sizes.unobserve(root); sizes.observe(root); } else fit(root);
   return true;
+}
+
+// The maths files and the fonts for large brackets, symbols, bold and script letters, for questions still to come. The
+// browser would only ask for a font when a formula needs it, which is too late if the connection has dropped by then.
+export async function loadForLater() {
+  try { await load(); } catch { return; } // the next question with maths tries again, and says so if it fails
+  await Promise.all(['1em KaTeX_Size3', '1em KaTeX_Size4', '1em KaTeX_AMS', 'bold 1em KaTeX_Main', '1em KaTeX_Caligraphic', '1em KaTeX_Main', 'italic 1em KaTeX_Math', '1em KaTeX_Size1', '1em KaTeX_Size2']
+    .map(font => document.fonts?.load(font).catch(() => {})));
 }
 
 // The first question on a page stays hidden until its maths is drawn in the right fonts, so nothing jumps.

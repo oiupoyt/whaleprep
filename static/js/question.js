@@ -1,6 +1,6 @@
 // Drawing a bank question: text, figures, options and the number box. Shared by the exam, practice and the front page.
-import { renderMath, showWhenDrawn } from './math.js';
-export { showWhenDrawn };
+import { renderMath, showWhenDrawn, loadForLater } from './math.js';
+export { showWhenDrawn, loadForLater };
 
 export const LETTERS = ['A', 'B', 'C', 'D'];
 // Single keys can be turned off on the account page: speech input and stray presses can set them off.
@@ -171,14 +171,23 @@ export function numberBox(id, onChange) {
 }
 
 // Draws the maths in one card and, if the maths files are missing, says so with a way to try again.
+// True while showWhenDrawn keeps a question back. Nothing may answer a question that cannot be read yet.
+export const isHidden = box => box.classList.contains('settling');
 // Work that can wait until the page has nothing better to do. Safari has no requestIdleCallback.
 export const whenIdle = work => (window.requestIdleCallback ? requestIdleCallback(work, { timeout: 4000 }) : setTimeout(work, 600));
 
+const undrawn = new Map(); // cards whose maths did not load, each with its message
 export async function drawMaths(card) {
   if (await renderMath(card)) return;
-  if (card.querySelector('[data-maths-help]')) return;
+  if (undrawn.has(card)) return;
   const again = make('button', { type: 'button', className: 'btn' }, 'Try again');
   const box = make('p', { className: 'notice bad', 'data-maths-help': '' }, make('b', {}, 'Maths did not load, so it shows as code. '), again);
-  again.addEventListener('click', async () => { if (await renderMath(card)) box.remove(); });
+  again.addEventListener('click', async () => {
+    if (!await renderMath(card)) return;
+    // The files are here now, so questions that were prepared without them are put right too.
+    for (const [other, message] of undrawn) { message.remove(); if (other !== card) renderMath(other); }
+    undrawn.clear();
+  });
+  undrawn.set(card, box);
   card.prepend(box);
 }

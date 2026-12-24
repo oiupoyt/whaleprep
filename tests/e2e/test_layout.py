@@ -74,3 +74,38 @@ def test_theme_switch_is_a_symbol_that_says_what_it_does(people, width):  # noqa
     s.page.reload()
     expect(s.page.get_by_role("button", name="Use light theme", exact=True)).to_be_visible()
     assert s.page.get_by_role("button", name="Use dark theme").count() == 0
+
+
+LONG = [r"\(E = 4.8 \times 10^{2} \cos \left( 2\pi \times 10^{7} t - 2\pi \times 10^{-1} x \right) \hat{k} \; V m^{-1} \quad B = 1.6 \times 10^{-6} \cos \left( 2\pi \times 10^{7} t \right)\)"] * 4
+
+
+@pytest.mark.skipif(bool(BINARY), reason="sets its own question text")
+@pytest.mark.parametrize("width", [390, 1024, 1440, 1920])
+def test_long_formulas_in_options_stay_inside(people, monkeypatch, width):  # noqa: F811
+    """Two columns of options must not grow with a long formula. It gets the whole width first, and slides only if that is not enough."""
+    for module in ("mock_learn", "mock_papers"): monkeypatch.setattr(f"{module}.OPTIONS", LONG)
+    s = people(width=width)
+    s.page.set_viewport_size({"width": width, "height": 800})
+    s.start()
+    while not s.page.locator(".opt").count(): s.page.locator("[data-do=next]").click()
+    s.page.wait_for_selector(".opt .katex"); s.page.wait_for_timeout(300)
+    group, first = s.page.locator(".opts").bounding_box(), s.page.locator(".opt").first.bounding_box()
+    assert s.page.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0
+    assert abs(first["width"] - group["width"]) < 1, "one column"
+    sliding = s.page.locator(".opt .math-long").count()
+    assert sliding == (4 if width == 390 else 0 if width >= 1440 else sliding)
+    s.page.locator(".opt").first.click(); s.page.wait_for_selector("[data-feedback]"); s.page.wait_for_timeout(300)
+    assert s.page.locator(".opt").first.bounding_box()["width"] == first["width"]
+    assert s.page.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0
+
+
+@pytest.mark.parametrize("width", [390, 1024, 1280, 1440, 1920])
+def test_the_score_is_one_line_inside_its_panel(people, width):  # noqa: F811
+    s = people(width=width)
+    s.page.set_viewport_size({"width": width, "height": 800})
+    s.finish_exam(right=1, wrong=1) if width >= 900 else s.open(f"/result/{s.server.finished(s)}")
+    for score, most in (("131", "296"), ("300", "300"), ("-60", "300")):
+        got = s.page.evaluate("""([score, most]) => { const line = document.querySelector('.score-line'), panel = document.querySelector('.score'); line.firstElementChild.textContent = score; line.lastChild.data = ` of ${most}`;
+          const r = document.createRange(); r.selectNodeContents(line); const box = r.getBoundingClientRect(), end = document.createRange(); end.selectNodeContents(line.lastChild);
+          return { over: Math.round(box.right - (panel.getBoundingClientRect().right - parseFloat(getComputedStyle(panel).paddingRight))), lines: end.getClientRects().length, big: parseFloat(getComputedStyle(line.firstElementChild).fontSize), drop: Math.abs(end.getBoundingClientRect().bottom - line.firstElementChild.getBoundingClientRect().bottom) }; }""", [score, most])
+        assert got["over"] <= 0 and got["lines"] == 1 and got["drop"] < 40 and got["big"] >= 50, (score, got)

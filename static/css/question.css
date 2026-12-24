@@ -20,9 +20,10 @@
 @media (min-width: 1100px), (min-width: 900px) and (min-height: 560px) and (orientation: landscape) {
   .q-name { font-size: 18px; }
   .q-stem { max-width: 720px; font-size: 21px; }
-  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 760px; }
+  /* minmax(0, ...): a plain 1fr would grow with a long formula and push the page sideways. */
+  .opts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; max-width: 760px; }
   .opts .opt { margin: 0; }
-  .opts.big { grid-template-columns: 1fr; }
+  .opts.big { grid-template-columns: minmax(0, 1fr); }
   .opts > .figure-hint { grid-column: 1 / -1; margin: 0; }
   .q-keys { display: block; }
 }

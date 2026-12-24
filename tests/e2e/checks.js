@@ -54,10 +54,15 @@
     const worst = Math.min(...backs.map(b => ratio(over(ink, b), b)));
     if (worst < need) problems.push(`contrast ${worst.toFixed(2)} (needs ${need}) on "${text.slice(0, 40)}" ${e.tagName}.${e.className.baseVal ?? e.className}`);
   }
-  const wide = document.documentElement.scrollWidth - innerWidth;
-  if (wide > 0) {
-    const who = [...document.querySelectorAll('body *')].find(e => e.getBoundingClientRect().right > innerWidth + 1 && seen(e));
-    problems.push(`scrolls sideways by ${wide}: ${who?.tagName}.${who?.className}`);
+  // The page itself, and the exam's question, which scrolls in a box of its own.
+  for (const box of [document.documentElement, ...document.querySelectorAll('.exam-body')]) {
+    const wide = box.scrollWidth - box.clientWidth, edge = box.getBoundingClientRect().left + box.clientWidth;
+    if (wide <= 0) continue;
+    // The first thing past the edge that no box in between scrolls or cuts off. Questions are drawn at random, so say which one it was.
+    const held = e => { for (let p = e.parentElement; p && p !== box; p = p.parentElement) if (getComputedStyle(p).overflowX !== 'visible') return true; return false; };
+    const who = [...box.querySelectorAll('*')].find(e => e.getBoundingClientRect().right > edge + 1 && seen(e) && !held(e));
+    const question = who?.closest('.q')?.querySelector('.q-name')?.id.match(/\d+$/);
+    problems.push(`scrolls sideways by ${wide}: ${who?.tagName}.${who?.className.baseVal ?? who?.className} "${who?.textContent.trim().slice(0, 40)}"${question ? ` in question ${question[0]}` : ''}`);
   }
   for (const img of document.images) if (seen(img) && img.complete && !img.naturalWidth) problems.push(`broken picture ${img.src}`);
   for (const h of document.querySelectorAll('h1, h2, h3, button, .tag')) if (seen(h) && h.scrollWidth > h.clientWidth + 1 && getComputedStyle(h).display !== 'inline') problems.push(`"${h.textContent.trim().slice(0, 40)}" is wider than its box`);

@@ -58,7 +58,8 @@
 
 /* A result */
 .result-top { display: grid; gap: 14px; }
-.score-line { margin: 0 0 14px; font: 700 24px/1 var(--head); }
+.score { container-type: inline-size; }
+.score-line { margin: 0 0 14px; font: 700 24px/1 var(--head); white-space: nowrap; }
 .score-line strong { font-size: 76px; font-weight: 800; letter-spacing: -0.03em; }
 .score dl, .score dd { margin: 0; }
 .score dl > div { display: flex; justify-content: space-between; padding: 9px 0; border-top: 2px solid var(--line); }
@@ -127,7 +128,7 @@
   .builder-foot .btn-main { flex: none; }
   .builder-foot .notice { flex: 0 1 auto; order: -1; }
   .result-top { grid-template-columns: 5fr 7fr; }
-  .score-line strong { font-size: 92px; }
+  .score-line strong { font-size: min(92px, 30cqi); } /* "300 of 300" and "-60 of 300" fit on one line */
   .asks summary { grid-template-columns: 44px minmax(0, 1fr) auto 50px; }
 }
 
@@ -140,7 +141,7 @@
 }
 @media (min-width: 1280px) {
   .papers-parts { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 3fr); gap: 56px; align-items: start; }
-  .result-top { grid-template-columns: minmax(0, 3fr) minmax(0, 5fr) minmax(0, 5fr); }
+  .result-top { grid-template-columns: minmax(248px, 3fr) minmax(0, 5fr) minmax(0, 5fr); }
   .builder-years .picks { grid-template-columns: repeat(12, 1fr); }
   .builder-set > .builder-new { grid-column: auto; align-self: start; min-height: 54px; margin-top: 27px; }
   .builder .subjects { gap: 24px; font-size: 17px; }

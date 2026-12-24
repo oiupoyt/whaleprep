@@ -2,7 +2,7 @@
 import { createStore } from './exam-store.js';
 import { createClock, show, notice } from './exam-clock.js';
 import { postJson } from './post.js';
-import { make, readNumber, rich, figureCredit, optionButtons, optionForKey, singleKeys, numberBox, drawMaths, showWhenDrawn, whenIdle } from './question.js';
+import { make, readNumber, rich, figureCredit, optionButtons, optionForKey, singleKeys, numberBox, drawMaths, showWhenDrawn, isHidden, whenIdle, loadForLater } from './question.js';
 
 const $ = (sel, from = document) => from.querySelector(sel);
 const readData = doc => JSON.parse($('#exam-data', doc).textContent);
@@ -295,7 +295,7 @@ document.addEventListener('click', e => {
   if (b && (b.dataset.do === 'send' || b.getAttribute('aria-disabled') !== 'true')) actions[b.dataset.do](b);
 });
 document.addEventListener('keydown', e => {
-  if (e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog[open]')) return;
+  if (e.ctrlKey || e.altKey || e.metaKey || isHidden(body) || document.querySelector('dialog[open]')) return;
   if (map.classList.contains('open')) { if (e.key === 'Escape') closeMap(); return; }
   if (e.target.matches('input, textarea, select, .figure, table')) return; // arrow keys slide a wide figure or table
   if (e.key === 'ArrowRight') return void open(at + 1);
@@ -334,6 +334,7 @@ await open(at);
 // drops. The open question and the next one have loaded theirs already.
 const figures = [];
 whenIdle(async () => {
+  await loadForLater();
   for (const q of questions) for (const [, src] of [q.stem, ...(q.options || [])].join(' ').matchAll(/<img[^>]*\ssrc="([^"]+)"/g)) {
     const img = new Image();
     img.fetchPriority = 'low';

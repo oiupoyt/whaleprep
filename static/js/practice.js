@@ -1,5 +1,5 @@
 // A practice session: one question at a time, marked at once.
-import { make, readNumber, figureCredit, optionButtons, optionForKey, singleKeys, numberBox, rich, stemStart, drawMaths, showWhenDrawn, whenIdle } from './question.js';
+import { make, readNumber, figureCredit, optionButtons, optionForKey, singleKeys, numberBox, rich, stemStart, drawMaths, showWhenDrawn, isHidden, whenIdle, loadForLater } from './question.js';
 import { reveal } from './feedback.js';
 import { postJson as post } from './post.js';
 
@@ -23,7 +23,7 @@ function trouble(...content) {
 
 async function answer(value) {
   const q = questions[at], mine = card;
-  if (sending || done(q)) return;
+  if (sending || done(q) || isHidden(slot)) return;
   sending = true;
   trouble();
   for (const b of card.querySelectorAll('.opt')) b.setAttribute('aria-pressed', b.dataset.value === value);
@@ -154,7 +154,7 @@ async function open(i, focus = true) {
 }
 
 function next() {
-  if (sending) return;
+  if (sending || isHidden(slot)) return;
   const q = questions[at];
   if (!done(q)) skipped.add(q.id);
   const i = nextOpen(at);
@@ -244,7 +244,7 @@ setInterval(() => { if (clockOn) drawClock(); }, 1000);
 
 nextButton.addEventListener('click', next);
 document.addEventListener('keydown', e => {
-  if (e.ctrlKey || e.altKey || e.metaKey || !card) return;
+  if (e.ctrlKey || e.altKey || e.metaKey || !card || isHidden(slot)) return;
   // Enter on a reason already given moves on, like Enter anywhere else.
   if (e.key === 'Enter' && e.target.matches('.reasons [aria-pressed=true]')) { e.preventDefault(); return next(); }
   if (e.target.matches('input, button, a, .figure, table')) return;
@@ -255,4 +255,4 @@ document.addEventListener('keydown', e => {
 
 drawClock();
 const first = questions.findIndex(q => !done(q));
-if (first < 0) summary(); else open(first, false);
+if (first < 0) summary(); else open(first, false).then(() => whenIdle(loadForLater));
