@@ -269,10 +269,10 @@ export function runPractice(data, sink) {
       const b = make('button', { type: 'button', className: 'btn' }, `Do the ${left.length} you skipped`);
       b.addEventListener('click', () => { $('.practice').classList.remove('over'); open(questions.indexOf(left[0])); });
       buttons.append(b);
-    } else if (data.unit_id != null) {
+    } else if (data.unit_id != null && data.again !== false) {
       buttons.append(data.again_url
-        ? make('a', { className: 'btn', href: data.again_url }, data.exam === 'advanced' ? 'Do more' : 'Do 10 more')
-        : make('form', { method: 'post', action: '/practice' }, make('input', { type: 'hidden', name: 'unit', value: data.unit_id }), make('button', { className: 'btn' }, data.exam === 'advanced' ? 'Do more' : 'Do 10 more')));
+        ? make('a', { className: 'btn', href: data.again_url }, ['advanced', 'neet'].includes(data.exam) ? 'Do more' : 'Do 10 more')
+        : make('form', { method: 'post', action: '/practice' }, make('input', { type: 'hidden', name: 'unit', value: data.unit_id }), make('button', { className: 'btn' }, ['advanced', 'neet'].includes(data.exam) ? 'Do more' : 'Do 10 more')));
     }
     main.append(buttons);
     $('.practice').classList.add('over');

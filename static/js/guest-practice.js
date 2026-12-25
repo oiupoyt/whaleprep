@@ -2,12 +2,12 @@
 import { runPractice } from './practice.js';
 import { make } from './question.js';
 import { postJson as post } from './post.js';
-import { createStore, choose, dueIds, pending, resume, islands, current, inDays, istDay } from './guest-store.js';
+import { createStore, keyFor, choose, dueIds, pending, resume, islands, current, inDays, istDay } from './guest-store.js';
 
 const $ = sel => document.querySelector(sel);
 const data = JSON.parse($('#guest-data').textContent), units = data.units;
-const advanced = data.exam === 'advanced', chapters = `/guest/practice${advanced ? '?exam=advanced' : ''}`;
-const store = (() => { try { return createStore(globalThis.localStorage); } catch { return createStore(null); } })();
+const main = data.exam === 'main', chapters = `/guest/practice${main ? '' : `?exam=${data.exam}`}`;
+const store = (() => { try { return createStore(globalThis.localStorage, keyFor(data.exam)); } catch { return createStore(null); } })();
 const slot = $('[data-slot]'), bar = $('[data-bar]'), foot = $('.practice-foot');
 
 function drawNotice() {
@@ -43,7 +43,7 @@ async function flush() {
 function saveBaseline(state) {
   try {
     const table = islands(units, state.tries);
-    sessionStorage.setItem(advanced ? 'wp-guest-sea-advanced' : 'wp-guest-sea', JSON.stringify({ current: current(units, state.tries), stages: Object.fromEntries(table.map(o => [o.unit_id, o.stage])) }));
+    sessionStorage.setItem(`wp-guest-sea${main ? '' : `-${data.exam}`}`, JSON.stringify({ current: current(units, state.tries), stages: Object.fromEntries(table.map(o => [o.unit_id, o.stage])) }));
   } catch { /* the map just will not animate */ }
 }
 
@@ -87,7 +87,7 @@ async function start() {
       ids = choose(await found.json(), state.tries, 10);
     }
     if (!ids.length) {
-      if (retry) return problem('Nothing to retry today.', 'Questions you get wrong come back here the next day.', [chapters, 'Pick a chapter', 'btn btn-main'], ['/guest', 'Back to the map']);
+      if (retry) return problem('Nothing to retry today.', 'Questions you get wrong come back here the next day.', [chapters, 'Pick a chapter', 'btn btn-main'], [data.map_url, 'Back to the map']);
       return problem('No questions here yet.', 'Try another chapter.', [chapters, 'Pick a chapter', 'btn btn-main']);
     }
     saveBaseline(state);

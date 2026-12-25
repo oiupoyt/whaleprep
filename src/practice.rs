@@ -219,6 +219,8 @@ pub struct Session {
     pub maths: bool,
     pub exam: Exam,
     pub map_url: String,
+    /// Whether another session of the unit can start. Not for the exam the student has switched away from.
+    pub again: bool,
 }
 
 #[derive(Serialize)]
@@ -317,5 +319,6 @@ pub async fn session(app: &App, user: &str, id: &str) -> Result<Session, Error> 
             options: question.options.iter().map(|option| rich(option, &app.figures)).collect(),
         });
     }
-    Ok(Session { id: id.into(), unit_id, stage_before, stage, questions, answers, title, maths: maths.unwrap_or(false), exam, map_url })
+    let track: Track = sqlx::query_scalar("SELECT track FROM users WHERE id=?").bind(user).fetch_one(&app.db).await?;
+    Ok(Session { id: id.into(), unit_id, stage_before, stage, questions, answers, title, maths: maths.unwrap_or(false), exam, map_url, again: unit_id.is_some() && exam.track() == track })
 }

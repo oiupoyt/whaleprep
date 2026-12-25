@@ -1,13 +1,13 @@
 {% extends "base.html" %}
-{% block title %}WhalePrep: practice for JEE Main{% endblock %}
-{% block head %}{% for module in page.modules("js/landing.js") %}<link rel="modulepreload" href="{{ module }}">{% endfor %}{% if maths %}{% include "maths_head.html" %}{% endif %}<meta name="description" content="Practise real JEE Main questions by chapter, or sit past papers with one clock. Free."><meta property="og:title" content="WhalePrep: practice for JEE Main"><meta property="og:description" content="Practise real JEE Main questions by chapter, or sit past papers with one clock. Free."><link rel="stylesheet" href="{{ page.asset("css/map.css") }}"><link rel="stylesheet" href="{{ page.asset("css/question.css") }}"><link rel="stylesheet" href="{{ page.asset("css/learn.css") }}">{% endblock %}
+{% block title %}WhalePrep: practice for JEE and NEET{% endblock %}
+{% block head %}{% for module in page.modules("js/landing.js") %}<link rel="modulepreload" href="{{ module }}">{% endfor %}{% if maths %}{% include "maths_head.html" %}{% endif %}<meta name="description" content="Practise real JEE Main, JEE Advanced and NEET questions by chapter, or sit past JEE Main papers. Free."><meta property="og:title" content="WhalePrep: practice for JEE and NEET"><meta property="og:description" content="Practise real JEE Main, JEE Advanced and NEET questions by chapter, or sit past JEE Main papers. Free."><link rel="stylesheet" href="{{ page.asset("css/map.css") }}"><link rel="stylesheet" href="{{ page.asset("css/question.css") }}"><link rel="stylesheet" href="{{ page.asset("css/learn.css") }}">{% endblock %}
 {% block main %}
 <script type="application/json" id="sample-data">{{ sample|json|safe }}</script>
 <div class="landing">
   <section class="landing-top">
     <div class="landing-words">
-      <h1>Practise with real JEE Main questions</h1>
-      <p class="lead">Pick a chapter and get each answer marked at once, with the working. Or sit a past paper with one clock for the whole paper, as in the exam.</p>
+      <h1>Practise with real JEE and NEET questions</h1>
+      <p class="lead">Pick a chapter and get each answer marked at once. JEE Main questions come with the working, and you can sit past papers with one clock, as in the exam.</p>
       <div class="btns"><a class="btn btn-main" href="/sign-in">Sign in to start</a><a class="btn" href="/guest">Practise without an account</a></div>
       <p class="mute">It is free. Signing in keeps your answers together on every device.</p>
     </div>
@@ -32,7 +32,8 @@
     <dl>
       <div><dt>{{ questions }} questions</dt><dd>From JEE Main and AIEEE papers, {{ years }}, sorted into the official chapters.</dd></div>
       <div><dt>{{ advanced }} from JEE Advanced</dt><dd>From 2016 to 2023, kept apart from JEE Main. Answers only, no worked solutions yet.</dd></div>
-      <div><dt>{{ papers }} full papers</dt><dd>By date and shift. Answers save as you go, and the paper submits itself when time is up.</dd></div>
+      {% if neet != "0" %}<div><dt>{{ neet }} from NEET</dt><dd>Biology, Physics and Chemistry from 2017 to 2024, with progress of its own. Answers only, no worked solutions yet.</dd></div>{% endif %}
+      <div><dt>{{ papers }} full papers</dt><dd>JEE Main, by date and shift. Answers save as you go, and the paper submits itself when time is up.</dd></div>
       <div><dt>Mistakes come back</dt><dd>A question you get wrong returns the next day, then once more 3 days after you get it right.</dd></div>
     </dl>
     <a class="btn btn-main" href="/sign-in">Sign in to start</a>

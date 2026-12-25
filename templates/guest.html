@@ -6,9 +6,9 @@
 <script type="application/json" id="guest-data">{{ data|json|safe }}</script>
 <p class="notice bad guest-notice" data-store-notice hidden></p>
 <div class="voyage">
-  <nav class="exams" aria-label="Exam" data-exams><a href="/guest"{% if page.exam == "main" %} aria-current="page"{% endif %}>JEE Main</a><a href="/guest?exam=advanced"{% if page.exam == "advanced" %} aria-current="page"{% endif %}>Advanced</a></nav>
+  <nav class="exams" aria-label="Exam" data-exams><a href="/guest"{% if page.exam == "main" %} aria-current="page"{% endif %}>JEE Main</a><a href="/guest?exam=advanced"{% if page.exam == "advanced" %} aria-current="page"{% endif %}>Advanced</a><a href="/guest?exam=neet"{% if page.exam == "neet" %} aria-current="page"{% endif %}>NEET</a></nav>
   <section class="sea" id="sea" aria-label="Your chapters">
-    <noscript><p class="notice">The map needs JavaScript. <a href="/guest/practice">Pick a chapter from the list instead</a>.</p></noscript>
+    <noscript><p class="notice">The map needs JavaScript. <a href="/guest/practice{{ page.exam_query() }}">Pick a chapter from the list instead</a>.</p></noscript>
   </section>
   <section class="voyage-next" aria-label="Next step">
     <p class="week" data-week="full"></p>
@@ -17,7 +17,7 @@
       <h2 data-stop>Next stop</h2>
       <p class="mute" data-why></p>
     </div>
-    <a class="btn btn-main btn-wide" href="/guest/practice" data-start>{% if page.exam == "advanced" %}Start practice{% else %}Start 10 questions{% endif %}</a>
+    <a class="btn btn-main btn-wide" href="/guest/practice" data-start>{% if page.exam == "main" %}Start 10 questions{% else %}Start practice{% endif %}</a>
     <a class="row" href="/guest/practice?retry" data-mistakes><b data-mistakes-label>Mistakes</b><span data-mistakes-note>Nothing to retry today</span></a>
     <div class="guest-note">
       <p>Your progress is kept on this device only. Clearing the browser deletes it.</p>
@@ -31,7 +31,7 @@
 </div>
 <dialog class="guest-delete" id="delete-progress" aria-labelledby="delete-title">
   <h2 id="delete-title">Delete your progress?</h2>
-  <p>This removes your answers, map and mistakes on this device. It cannot be undone.</p>
+  <p>This removes your {% if page.track == "neet" %}NEET{% else %}JEE{% endif %} answers, map and mistakes on this device. It cannot be undone. {% if page.track == "neet" %}JEE{% else %}NEET{% endif %} progress stays.</p>
   <div class="btns"><button type="button" class="btn" data-keep>Keep my progress</button><button type="button" class="btn danger" data-confirm>Delete my progress</button></div>
 </dialog>
 {% endblock %}

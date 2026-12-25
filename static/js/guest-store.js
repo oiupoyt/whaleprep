@@ -1,5 +1,7 @@
 // Progress kept on this device for a visitor. Time is passed in so the rules stay testable.
 export const KEY = 'whaleprep-guest';
+// JEE Main and Advanced share a store. NEET has its own, so the two never mix.
+export const keyFor = exam => (exam === 'neet' ? `${KEY}-neet` : KEY);
 export const NOTICE = 'This browser is not keeping your progress.';
 
 const MAX_TRIES = 5000, MAX_OPEN = 5, RECENT = 20, STUDY_DAY = 10, IST_OFFSET = 330 * 60_000, DAY = 24 * 3_600_000;
@@ -274,12 +276,12 @@ function clean(parsed) {
   return { state: normalize({ v: 1, tries, retries, open, goal: parsed.goal }), bad };
 }
 
-export function createStore(storage = globalThis.localStorage) {
+export function createStore(storage = globalThis.localStorage, key = KEY) {
   let state = empty(), kept = true, synced = true;
 
   function load() {
     try {
-      const raw = storage.getItem(KEY);
+      const raw = storage.getItem(key);
       if (raw == null) { state = empty(); synced = true; return true; }
       const { state: cleaned, bad } = clean(JSON.parse(raw));
       state = cleaned;
@@ -296,7 +298,7 @@ export function createStore(storage = globalThis.localStorage) {
 
   function probe() {
     if (!kept) return;
-    const slot = `${KEY}:probe`;
+    const slot = `${key}:probe`;
     try {
       storage.setItem(slot, '1');
       storage.removeItem(slot);
@@ -313,7 +315,7 @@ export function createStore(storage = globalThis.localStorage) {
     state = normalize(next);
     if (kept) {
       try {
-        storage.setItem(KEY, JSON.stringify(state));
+        storage.setItem(key, JSON.stringify(state));
       } catch {
         kept = false;
         synced = false;
@@ -335,7 +337,7 @@ export function createStore(storage = globalThis.localStorage) {
       state = empty();
       kept = true;
       synced = true;
-      try { storage.removeItem(KEY); } catch { kept = false; synced = false; }
+      try { storage.removeItem(key); } catch { kept = false; synced = false; }
       return state;
     },
     kept: () => kept,

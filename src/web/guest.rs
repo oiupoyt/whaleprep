@@ -114,7 +114,7 @@ async fn papers_page(State(ctx): State<Ctx>, viewer: Viewer, Query(query): Query
         let page = NeetPapers { page: viewer.guest_page(&ctx, "papers").with_exam(exam) };
         return Ok(Html(page.render()?).into_response());
     }
-    let page = GuestPapers { page: viewer.guest_page(&ctx, "papers") };
+    let page = GuestPapers { page: viewer.guest_page(&ctx, "papers").with_exam(exam) };
     Ok(Html(page.render()?).into_response())
 }
 

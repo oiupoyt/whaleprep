@@ -21,6 +21,7 @@ pub struct Front {
     sample_from: String,
     questions: String,
     advanced: String,
+    neet: String,
     papers: String,
     years: String,
 }
@@ -47,6 +48,7 @@ struct LandingPage<'a> {
     sample_from: &'a str,
     questions: &'a str,
     advanced: &'a str,
+    neet: &'a str,
     papers: &'a str,
     years: &'a str,
 }
@@ -60,6 +62,7 @@ pub(super) async fn landing(app: &App, viewer: &Viewer) -> Result<Response, Erro
         sample_from: &front.sample_from,
         questions: &front.questions,
         advanced: &front.advanced,
+        neet: &front.neet,
         papers: &front.papers,
         years: &front.years,
     };
@@ -76,6 +79,12 @@ async fn load(app: &App) -> Result<Front, Error> {
     let advanced: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM bank.questions q JOIN bank.topics t ON t.id=q.topic_id
          JOIN bank.units u ON u.id=t.unit_id WHERE u.exam='advanced' AND q.in_syllabus=1 AND q.answer IS NOT NULL",
+    )
+    .fetch_one(&app.db)
+    .await?;
+    let neet: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM bank.questions q JOIN bank.topics t ON t.id=q.topic_id
+         JOIN bank.units u ON u.id=t.unit_id WHERE u.exam='neet' AND q.in_syllabus=1 AND q.answer IS NOT NULL",
     )
     .fetch_one(&app.db)
     .await?;
@@ -98,6 +107,7 @@ async fn load(app: &App) -> Result<Front, Error> {
         sample_from: format!("JEE Main, {}", from.when()),
         questions: grouped(count),
         advanced: grouped(advanced),
+        neet: grouped(neet),
         papers: grouped(papers.len() as i64),
         years: format!("{first} to {last}"),
         sample: Sample {

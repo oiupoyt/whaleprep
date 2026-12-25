@@ -6,12 +6,12 @@
 <p class="notice bad guest-notice" data-store-notice hidden></p>
 <div class="page">
   <h1>Practice</h1>
-  <nav class="exams" aria-label="Exam" data-exams><a href="/guest/practice"{% if page.exam == "main" %} aria-current="page"{% endif %}>JEE Main</a><a href="/guest/practice?exam=advanced"{% if page.exam == "advanced" %} aria-current="page"{% endif %}>Advanced</a></nav>
+  <nav class="exams" aria-label="Exam" data-exams><a href="/guest/practice"{% if page.exam == "main" %} aria-current="page"{% endif %}>JEE Main</a><a href="/guest/practice?exam=advanced"{% if page.exam == "advanced" %} aria-current="page"{% endif %}>Advanced</a><a href="/guest/practice?exam=neet"{% if page.exam == "neet" %} aria-current="page"{% endif %}>NEET</a></nav>
   <div class="starts">
     <section class="panel">
       <h2 data-next-title>Next stop</h2>
       <p class="mute" data-next-reason></p>
-      <a class="btn btn-main" href="/guest/practice" data-next-start>{% if page.exam == "advanced" %}Start practice{% else %}Start 10 questions{% endif %}</a>
+      <a class="btn btn-main" href="/guest/practice" data-next-start>{% if page.exam == "main" %}Start 10 questions{% else %}Start practice{% endif %}</a>
     </section>
     <section class="panel">
       <h2>Mistakes</h2>
@@ -20,7 +20,7 @@
     </section>
   </div>
   <h2 class="gap">Or pick a chapter</h2>
-  <p class="mute">Each one starts {% if page.exam == "advanced" %}up to {% endif %}10 questions, marked as you go. No clock unless you want one.</p>
+  <p class="mute">Each one starts {% if page.exam != "main" %}up to {% endif %}10 questions, marked as you go. No clock unless you want one.</p>
   <nav class="jumps" aria-label="Subjects">{% for subject in subjects %}<a class="btn" href="#{{ subject.name }}">{{ subject.name }}</a>{% endfor %}</nav>
   <div class="subjects">
     {% for subject in subjects %}

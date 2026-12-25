@@ -1,10 +1,10 @@
 // The guest practice start: next stop, mistakes and chapters from this device.
-import { createStore, islands, nextStop, due } from './guest-store.js';
+import { createStore, keyFor, islands, nextStop, due } from './guest-store.js';
 import { STAGES } from './sea.js';
 
 const $ = sel => document.querySelector(sel);
 const data = JSON.parse($('#guest-data').textContent), units = data.units;
-const store = (() => { try { return createStore(globalThis.localStorage); } catch { return createStore(null); } })();
+const store = (() => { try { return createStore(globalThis.localStorage, keyFor(data.exam)); } catch { return createStore(null); } })();
 const state = store.read(), now = Date.now();
 const next = nextStop(units, state.tries, now), count = due(state.retries, now);
 
@@ -19,6 +19,7 @@ $('[data-next-start]').href = next ? `/guest/practice?unit=${next.unit_id}` : `/
 const retry = $('[data-retry]'), note = $('[data-due-note]');
 if (count) {
   retry.hidden = false;
+  if (data.exam === 'neet') retry.href = '/guest/practice?exam=neet&retry';
   retry.textContent = `Retry ${count} ${count === 1 ? 'mistake' : 'mistakes'}`;
   note.textContent = 'Right twice clears each one.';
 } else {

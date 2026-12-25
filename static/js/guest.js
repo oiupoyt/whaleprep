@@ -1,13 +1,13 @@
 // The guest home: the map and next step kept on this device.
 import { make } from './question.js';
 import { mountSea, growth } from './sea.js';
-import { createStore, islands, current, nextStop, week, due } from './guest-store.js';
+import { createStore, keyFor, islands, current, nextStop, week, due } from './guest-store.js';
 
 const $ = sel => document.querySelector(sel);
 const data = JSON.parse($('#guest-data').textContent), units = data.units;
-const store = (() => { try { return createStore(globalThis.localStorage); } catch { return createStore(null); } })();
+const store = (() => { try { return createStore(globalThis.localStorage, keyFor(data.exam)); } catch { return createStore(null); } })();
 const subjects = [...new Set(units.map(o => o.subject))];
-const exams = $('[data-exams]'), SEEN = `wp-guest-sea${new URLSearchParams(location.search).get('exam') === 'advanced' ? '-advanced' : ''}`;
+const exams = $('[data-exams]'), SEEN = `wp-guest-sea${data.exam === 'main' ? '' : `-${data.exam}`}`;
 const WORDS = ['Not started. Ten questions will find land.', 'You have landed. Keep going to grow it.', 'Growing.', 'Nearly there. A few more good sessions light the lighthouse.', 'Lighthouse lit. A quick check now and then keeps it on.'];
 
 let seen = null;
@@ -93,6 +93,8 @@ function drawAll() {
   showNext();
   $('#sea').dataset.settled = '';
 }
+
+if (data.exam === 'neet') $('[data-mistakes]').href = '/guest/practice?exam=neet&retry';
 
 const dialog = $('#delete-progress');
 $('[data-delete]').addEventListener('click', () => dialog.showModal());

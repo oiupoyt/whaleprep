@@ -3,12 +3,12 @@ import { mountSea, growth } from './sea.js';
 import { make } from './question.js';
 
 const $ = sel => document.querySelector(sel);
-const { islands, next, current } = JSON.parse($('#voyage-data').textContent);
+const { islands, next, current, exam } = JSON.parse($('#voyage-data').textContent);
 const subjects = [...new Set(islands.map(o => o.subject))], subjectOf = id => islands.find(o => o.unit_id === id)?.subject;
 const WORDS = ['Not started. Ten questions will find land.', 'You have landed. Keep going to grow it.', 'Growing.', 'Nearly there. A few more good sessions light the lighthouse.', 'Lighthouse lit. A quick check now and then keeps it on.'];
 
 // What this tab last drew, so a session's result can be seen happening.
-const exams = $('[data-exams]'), SEEN = `wp-sea${new URLSearchParams(location.search).get('exam') === 'advanced' ? '-advanced' : ''}`;
+const exams = $('[data-exams]'), SEEN = `wp-sea${exam === 'main' ? '' : `-${exam}`}`;
 let seen = null;
 try { seen = JSON.parse(sessionStorage.getItem(SEEN)); } catch { /* nothing to compare with */ }
 try { sessionStorage.setItem(SEEN, JSON.stringify({ current, stages: Object.fromEntries(islands.map(o => [o.unit_id, o.stage])) })); } catch { /* the map just will not animate */ }

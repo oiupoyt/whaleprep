@@ -615,7 +615,8 @@ async fn a_new_student_is_welcomed_once() {
 #[tokio::test]
 async fn the_class_is_kept_when_no_chapter_was_picked() {
     let (_, c) = user().await;
-    let checked = |page: &str| page.matches(" checked").count();
+    // One is always checked: the exam.
+    let checked = |page: &str| page.matches(" checked").count() - 1;
     assert_eq!(checked(&c.page("/").await), 0);
     let page = c.post_fields("/welcome", "class=12").await.text().await.unwrap();
     assert!(page.contains(r#"name="class" value="12" checked"#) && checked(&page) == 1, "{page}");

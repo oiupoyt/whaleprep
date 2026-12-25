@@ -61,6 +61,15 @@ impl Page<'_> {
         self.assets.modules(name)
     }
 
+    /// What keeps a link on the exam shown. A member's track is in the account, so NEET needs nothing there.
+    pub fn exam_query(&self) -> &'static str {
+        match self.exam {
+            "advanced" => "?exam=advanced",
+            "neet" if self.guest => "?exam=neet",
+            _ => "",
+        }
+    }
+
     pub fn with_exam(mut self, exam: Exam) -> Self {
         self.exam = exam.name();
         self.track = exam.track().name();
