@@ -22,8 +22,8 @@ Restart=always
 RestartSec=3
 KillMode=mixed
 TimeoutStopSec=20
-MemoryHigh=100M
-MemoryMax=160M
+MemoryHigh=200M
+MemoryMax=280M
 OOMScoreAdjust=100
 
 NoNewPrivileges=yes

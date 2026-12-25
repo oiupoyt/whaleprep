@@ -40,6 +40,7 @@ pub struct App {
     pub(crate) facts: Mutex<Option<Arc<bank::Facts>>>,
     writing: Arc<Mutex<()>>,
     pub(crate) limiter: Limiter,
+    pub gate: web::busy::Gate,
 }
 
 pub type Ctx = Arc<App>;
@@ -53,7 +54,7 @@ impl App {
             tracing::warn!("nobody can sign in with Google: GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must both be set");
         }
         let (assets, figures) = (Assets::load(&cfg.static_dir)?, Figures::new(&cfg.static_dir));
-        Ok(Self { db, cfg, google, clock, assets, figures, front: OnceCell::new(), facts: Mutex::default(), writing: Arc::default(), limiter: Limiter::default() })
+        Ok(Self { db, cfg, google, clock, assets, figures, front: OnceCell::new(), facts: Mutex::default(), writing: Arc::default(), limiter: Limiter::default(), gate: web::busy::Gate::default() })
     }
 
     /// Begins a change to the student database. It takes the write lock at once, so whatever is read

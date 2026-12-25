@@ -1,4 +1,5 @@
 mod account;
+pub mod busy;
 pub(crate) mod front;
 mod guest;
 mod practice;
@@ -104,6 +105,7 @@ pub fn app(ctx: Ctx) -> Router {
         .method_not_allowed_fallback(async || Error::NotFound)
         .layer(from_fn_with_state(ctx.clone(), same_origin))
         .layer(from_fn_with_state(ctx.clone(), show_errors))
+        .layer(from_fn_with_state(ctx.clone(), busy::gate))
         .layer(from_fn_with_state((ctx.clone(), policy), set_headers))
         .layer(CompressionLayer::new().compress_when(DefaultPredicate::new().and(NotForContentType::const_new("font/"))))
         .with_state(ctx)
