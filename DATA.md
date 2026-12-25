@@ -110,3 +110,18 @@ figure and no worked solutions. `tools/import/advanced/` keeps it as published, 
 `fixes.json` lists the misprints we corrected. The answers are JEEBench's: we have
 not compared them with the official keys. Two independent readings sorted the
 questions into chapters and agreed on 92% of them; the rest were settled by hand.
+
+## NEET
+
+1,080 questions from NEET 2017 to 2024 come from
+[dipikakhullar/neet](https://huggingface.co/datasets/dipikakhullar/neet) (MIT), which
+collected them from a coaching site and calls them "fair use". `tools/import/neet/` keeps
+the English file as published; `keep.json` lists the questions used, with the chapter.
+
+- **Answers:** a model solved every text question without seeing the given answer. Only
+  questions where both agreed are used. For 2017 to 2024 they agreed on about 96%. The
+  2021 answers were also compared with NTA's final key: 187 of 200 match by question number.
+- **2016 is left out.** Its answers agreed only 28% of the time, so they are wrong in the source.
+- **Pictures:** questions that need one are left out.
+- **Syllabus:** 46 of the 1,080, from Chemistry chapters NTA has removed, are not offered.
+- **Chapters** were sorted by the same model, once.

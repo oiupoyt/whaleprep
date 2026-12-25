@@ -10,7 +10,7 @@
     <h2>Exam</h2>
     <p>Your JEE and NEET progress are kept apart. Switching deletes nothing.</p>
     <div class="classes">
-      <label class="opt"><input type="radio" name="track" value="jee"{% if page.track == "jee" %} checked{% endif %}><span>JEE</span></label>
+      <label class="opt"><input type="radio" name="track" value="jee"{% if page.track == "jee" %} checked{% endif %}><span>JEE<span class="mute">, Main and Advanced</span></span></label>
       <label class="opt"><input type="radio" name="track" value="neet"{% if page.track == "neet" %} checked{% endif %}><span>NEET</span></label>
     </div>
     <button class="btn">Save exam</button>

@@ -4,7 +4,7 @@
 
 <h3 align="center"><a href="https://whaleprep.oiupoyt.space">Open WhalePrep</a></h3>
 
-<p align="center">Free practice for JEE Main, on a phone or a computer. Try a question on the front page without signing in.</p>
+<p align="center">Free practice for JEE Main, JEE Advanced and NEET, on a phone or a computer. Try a question on the front page without signing in.</p>
 
 ## What it does
 
@@ -32,4 +32,4 @@ WHALEPREP_TEST_LOGIN=1 cargo run
 
 ## Credits
 
-The questions come from [jee_mains_pyqs_data_base](https://github.com/HostServer001/jee_mains_pyqs_data_base) (MIT), and the JEE Advanced ones from [JEEBench](https://github.com/dair-iitd/jeebench) (MIT). Question figures: National Testing Agency, Government of India. WhalePrep is not connected with NTA. The fonts and KaTeX have their licences beside them in `static/`.
+The questions come from [jee_mains_pyqs_data_base](https://github.com/HostServer001/jee_mains_pyqs_data_base) (MIT), and the JEE Advanced ones from [JEEBench](https://github.com/dair-iitd/jeebench) (MIT). NEET questions come from [dipikakhullar/neet](https://huggingface.co/datasets/dipikakhullar/neet) (MIT). Question figures: National Testing Agency, Government of India. WhalePrep is not connected with NTA. The fonts and KaTeX have their licences beside them in `static/`.

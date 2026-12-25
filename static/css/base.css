@@ -45,6 +45,7 @@ main:focus { outline: 0; }
 .sea > .exams { margin: 12px 16px 0; }
 .page > .exams { margin-bottom: 18px; }
 .exam-now { display: inline-flex; align-items: center; gap: 14px; align-self: flex-start; min-height: 44px; margin: 0 0 18px; padding: 0 16px; color: var(--ink); background: var(--panel); border: 2px solid var(--strong-edge); }
+.classes + .btn { margin-top: 14px; }
 .sea > .exam-now { margin: 12px 16px 0; }
 
 .opt { position: relative; display: flex; gap: 13px; align-items: center; width: 100%; min-height: 52px; margin: 0 0 9px; padding: 10px 14px; font: 400 17px/1.4 var(--text); text-align: left; color: var(--ink); background: var(--panel); border: 2px solid var(--edge); cursor: pointer; }

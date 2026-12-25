@@ -39,9 +39,9 @@ class Member:
 
     def switch(self, exam):
         self.go("/you")
-        self.page.get_by_role("radio", name=exam, exact=True).check()
+        self.page.get_by_role("radio", name=re.compile(f"^{exam}")).check()
         self.page.get_by_role("button", name="Save exam").click()
-        expect(self.page.get_by_role("radio", name=exam, exact=True)).to_be_checked()
+        expect(self.page.get_by_role("radio", name=re.compile(f"^{exam}"))).to_be_checked()
 
     def state(self):
         return self.page.evaluate("fetch('/api/me').then(r => r.json())")
@@ -91,7 +91,7 @@ def test_neet_is_chosen_at_the_start(member):
     page.get_by_text("Class 12", exact=True).click()
     page.get_by_role("radio", name="NEET", exact=True).check(force=True, no_wait_after=True)
     expect(page.get_by_role("heading", name="Biology")).to_be_visible()
-    expect(page.get_by_role("radio", name="Class 12")).to_be_checked()
+    expect(page.get_by_role("radio", name="Class 12", exact=True)).to_be_checked()
     assert page.evaluate(FITS)
     page.get_by_label("Biology Unit 1").check()
     page.get_by_role("button", name="Continue").click()
@@ -105,7 +105,7 @@ def test_neet_is_chosen_at_the_start(member):
 
 def test_the_exam_can_be_chosen_by_keyboard(member):
     page = member.go("/").page
-    page.get_by_role("radio", name="JEE", exact=True).focus()
+    page.get_by_role("radio", name=re.compile("^JEE")).focus()
     page.keyboard.press("ArrowRight")
     expect(page.get_by_role("heading", name="Biology")).to_be_visible()
     expect(page.get_by_role("radio", name="NEET", exact=True)).to_be_focused()
