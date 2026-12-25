@@ -75,7 +75,7 @@ class Site:
     def render(self, source, **context):
         env = jinja2.Environment(autoescape=True, loader=jinja2.FunctionLoader(lambda name: as_jinja((ROOT / "templates" / name).read_text())))
         env.filters["json"] = to_json
-        page = SimpleNamespace(theme=context.pop("theme", "auto"), asset=lambda name: "/static/" + name, modules=lambda name: [], active=context.pop("active", "voyage"), user=SimpleNamespace(name="Asha", letter_keys=self.letter_keys) if context.pop("member", True) else None, stats_origin=None, origin="")
+        page = SimpleNamespace(exam_query=lambda: "", exam="main", track="jee", theme=context.pop("theme", "auto"), asset=lambda name: "/static/" + name, modules=lambda name: [], active=context.pop("active", "voyage"), user=SimpleNamespace(name="Asha", letter_keys=self.letter_keys) if context.pop("member", True) else None, stats_origin=None, origin="")
         return env.from_string(as_jinja(source)).render(**{"page": page, "title": "WhalePrep", **context})
 
     def show(self, handler, template, status=200, **context):
