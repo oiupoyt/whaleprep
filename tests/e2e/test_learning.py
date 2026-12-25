@@ -486,3 +486,25 @@ def test_year_and_shift_can_be_shown_and_stay_shown(student):
     expect(line).to_contain_text(re.compile(r"JEE Main,? .*20\d\d"))
     page.get_by_role("button", name="Hide year and shift").click()
     expect(line).to_have_text("Show year and shift")
+
+
+# ---- Reporting a question ----
+
+@pytest.mark.skipif(not BINARY, reason="needs the real server: set WHALEPREP_BIN")
+def test_a_question_can_be_reported_without_answering(student):
+    student.start_with_options()
+    page, card = student.page, student.page.locator("[data-card]")
+    choices = card.get_by_role("group", name="What is wrong with this question?")
+    expect(choices).to_be_hidden()
+    card.get_by_role("button", name="Report").click()
+    expect(choices.get_by_role("button")).to_have_count(3)
+    page.route("**/api/report", lambda r: r.abort())
+    choices.get_by_role("button", name="Wrong answer").click()
+    expect(card.get_by_text("That did not send. Try again.")).to_be_visible()
+    page.unroute("**/api/report")
+    choices.get_by_role("button", name="Wrong answer").click()
+    expect(card.get_by_text("Thanks. We will check it.")).to_be_visible()
+    expect(card.get_by_role("button", name="Report")).to_have_count(0)
+    assert page.locator("[data-feedback]").count() == 0
+    student.pick()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")

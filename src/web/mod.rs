@@ -2,6 +2,7 @@ mod account;
 pub(crate) mod front;
 mod guest;
 mod practice;
+mod report;
 mod results;
 mod voyage;
 
@@ -94,6 +95,7 @@ pub fn app(ctx: Ctx) -> Router {
         .merge(practice::routes())
         .merge(guest::routes())
         .merge(results::routes())
+        .merge(report::routes())
         .merge(account::routes())
         .route("/static/{*name}", get(asset))
         .nest_service("/static/qimg", ServeDir::new(ctx.cfg.static_dir.join("qimg")))

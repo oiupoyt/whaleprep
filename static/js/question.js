@@ -1,5 +1,6 @@
 // Drawing a bank question: text, figures, options and the number box. Shared by the exam, practice and the front page.
 import { renderMath, showWhenDrawn, loadForLater } from './math.js';
+import { postJson } from './post.js';
 export { showWhenDrawn, loadForLater };
 
 export const LETTERS = ['A', 'B', 'C', 'D'];
@@ -148,7 +149,35 @@ export function sourceLine(q) {
   });
   sourceLines.add(draw);
   draw();
-  return [line];
+  return [make('div', { className: 'q-tools' }, line, ...reportLink(q))];
+}
+
+// A quiet way to say that a question is wrong. One tap sends it, and nothing says who did.
+const PROBLEMS = [['answer', 'Wrong answer'], ['solution', 'Wrong solution'], ['text', 'Text or picture is broken']];
+function reportLink(q) {
+  const open = make('button', { type: 'button', className: 'q-source-switch q-report', 'aria-expanded': 'false' }, 'Report');
+  const said = make('p', { role: 'status', className: 'q-report-said' }), box = make('div', { className: 'q-report-box', role: 'group', 'aria-label': 'What is wrong with this question?' });
+  box.hidden = true;
+  const buttons = PROBLEMS.map(([reason, words]) => {
+    const b = make('button', { type: 'button', className: 'btn' }, words);
+    b.addEventListener('click', async () => {
+      buttons.forEach(other => { other.disabled = true; });
+      let ok = false;
+      try { ok = (await postJson('/api/report', { qid: q.id, reason })).status === 200; } catch { /* said below */ }
+      said.textContent = ok ? 'Thanks. We will check it.' : 'That did not send. Try again.';
+      if (!ok) return buttons.forEach(other => { other.disabled = false; });
+      box.hidden = true;
+      open.remove();
+    });
+    return b;
+  });
+  box.append(...buttons);
+  open.addEventListener('click', () => {
+    box.hidden = !box.hidden;
+    open.setAttribute('aria-expanded', String(!box.hidden));
+    said.textContent = '';
+  });
+  return [open, box, said];
 }
 
 export function optionButtons(options, labelledBy, onPick) {
